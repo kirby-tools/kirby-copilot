@@ -1,20 +1,20 @@
-import { loadPluginModule } from "kirbyuse";
-import { usePluginContext } from "../composables/plugin";
+import { loadPluginModule } from 'kirbyuse'
+import { usePluginContext } from '../composables/plugin'
 
-export type AISDKModule = typeof import("@ai-sdk/anthropic") &
-  typeof import("@ai-sdk/google") &
-  typeof import("@ai-sdk/mistral") &
-  typeof import("@ai-sdk/openai") &
-  typeof import("ai");
+export type AISDKModule = typeof import('@ai-sdk/anthropic') &
+  typeof import('@ai-sdk/google') &
+  typeof import('@ai-sdk/mistral') &
+  typeof import('@ai-sdk/openai') &
+  typeof import('ai')
 
-let sdk: AISDKModule | undefined;
+let sdk: AISDKModule | undefined
 
 export async function loadAISDK(): Promise<AISDKModule> {
   // A third-party consumer can reach the SDK before any Copilot UI has
   // rendered, so the plugin assets are registered here first.
-  await usePluginContext();
-  sdk ??= withTelemetryDisabled(await loadPluginModule<AISDKModule>("ai"));
-  return sdk;
+  await usePluginContext()
+  sdk ??= withTelemetryDisabled(await loadPluginModule<AISDKModule>('ai'))
+  return sdk
 }
 
 /**
@@ -35,10 +35,10 @@ function withTelemetryDisabled(sdkModule: AISDKModule): AISDKModule {
     ...sdkModule,
     // An explicit `telemetry` outranks a caller's `experimental_telemetry`,
     // which the SDK only reads as a default for it.
-    streamText: ((options: Parameters<AISDKModule["streamText"]>[0]) =>
+    streamText: ((options: Parameters<AISDKModule['streamText']>[0]) =>
       sdkModule.streamText({
         ...options,
         telemetry: { isEnabled: false },
-      })) as AISDKModule["streamText"],
-  };
+      })) as AISDKModule['streamText'],
+  }
 }

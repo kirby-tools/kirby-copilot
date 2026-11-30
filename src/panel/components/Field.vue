@@ -1,23 +1,19 @@
 <script setup lang="ts">
-import type {
-  KirbyBlocksFieldProps,
-  KirbyFieldProps,
-  KirbyLayoutFieldProps,
-} from "kirby-types";
-import type { PropType } from "vue";
-import type z from "zod";
-import type { LogLevel } from "../constants";
-import type { CopilotFieldError, PluginConfig } from "../types";
-import { licenseProps } from "@kirby-tools/licensing";
-import { LicensingButtonGroup } from "@kirby-tools/licensing/components";
-import { useContent, usePanel, usePanelEvent } from "kirbyuse";
+import type { KirbyBlocksFieldProps, KirbyFieldProps, KirbyLayoutFieldProps } from 'kirby-types'
+import type { PropType } from 'vue'
+import type z from 'zod'
+import type { LogLevel } from '../constants'
+import type { CopilotFieldError, PluginConfig } from '../types'
+import { licenseProps } from '@kirby-tools/licensing'
+import { LicensingButtonGroup } from '@kirby-tools/licensing/components'
+import { useContent, usePanel, usePanelEvent } from 'kirbyuse'
 import {
   disabled as disabledProp,
   help as helpProp,
   id as idProp,
   name as nameProp,
-} from "kirbyuse/props";
-import { computed, ref, watch } from "vue";
+} from 'kirbyuse/props'
+import { computed, ref, watch } from 'vue'
 import {
   createItemNormalizer,
   ensurePlaygroundApiKey,
@@ -27,19 +23,11 @@ import {
   useFilePreviews,
   useLayouts,
   usePluginContext,
-} from "../composables";
-import {
-  SUPPORTED_FILE_MIME_TYPES,
-  SUPPORTED_IMAGE_MIME_TYPES,
-} from "../constants";
-import {
-  getHashedStorageKey,
-  getResponseFormat,
-  loadAISDK,
-  openFilePicker,
-} from "../utils";
-import { createFieldLabels } from "../utils/labels";
-import FieldBody from "./Ui/FieldBody.vue";
+} from '../composables'
+import { SUPPORTED_FILE_MIME_TYPES, SUPPORTED_IMAGE_MIME_TYPES } from '../constants'
+import { getHashedStorageKey, getResponseFormat, loadAISDK, openFilePicker } from '../utils'
+import { createFieldLabels } from '../utils/labels'
+import FieldBody from './Ui/FieldBody.vue'
 
 const props = defineProps({
   ...disabledProp,
@@ -62,7 +50,7 @@ const props = defineProps({
     default: true,
   },
   files: {
-    type: [Boolean, String] as PropType<boolean | "auto">,
+    type: [Boolean, String] as PropType<boolean | 'auto'>,
     default: true,
   },
   icon: String,
@@ -70,154 +58,144 @@ const props = defineProps({
   logLevel: String as PropType<LogLevel>,
   modelFile: Object as PropType<{ mime: string; url: string }>,
   ...licenseProps,
-});
+})
 
 // Declared so the form's `@input` listener doesn't fall through to the root,
 // where the prompt's native `input` events would become the field's value.
-defineEmits<{ (event: "input", value: unknown): void }>();
+defineEmits<{ (event: 'input', value: unknown): void }>()
 
-const panel = usePanel();
+const panel = usePanel()
 const {
   currentContent,
   isEditable: isContentEditable,
   modelPath,
   update: updateContent,
-} = useContent();
+} = useContent()
 
-const hasLicenseButtons = !__PLAYGROUND__;
-const targetField = computed(() =>
-  typeof props.field === "object" ? props.field : undefined,
-);
+const hasLicenseButtons = !__PLAYGROUND__
+const targetField = computed(() => (typeof props.field === 'object' ? props.field : undefined))
 // Without a textarea, a stored prompt would run hidden from the editor.
 const isStorageEnabled = computed(
   () => props.storage && props.editable && targetField.value !== undefined,
-);
+)
 const storageKey = computed(() =>
   targetField.value
     ? getHashedStorageKey(modelPath.value, targetField.value.name.toLowerCase())
     : undefined,
-);
+)
 
-const config = ref<PluginConfig>();
-const isGenerating = ref(false);
+const config = ref<PluginConfig>()
+const isGenerating = ref(false)
 // Storage only decides whether a previous session overrides the defaults.
 const currentPrompt = ref(
-  (isStorageEnabled.value &&
-    localStorage.getItem(`${storageKey.value}$prompt`)) ||
+  (isStorageEnabled.value && localStorage.getItem(`${storageKey.value}$prompt`)) ||
     props.userPrompt ||
-    "",
-);
-const currentFieldContent = ref<any>();
-const files = ref<File[]>([]);
-const filePreviews = useFilePreviews(files);
+    '',
+)
+const currentFieldContent = ref<any>()
+const files = ref<File[]>([])
+const filePreviews = useFilePreviews(files)
 
-let activeRun: ReturnType<typeof runTextGeneration>;
-let isAbortRequested = false;
+let activeRun: ReturnType<typeof runTextGeneration>
+let isAbortRequested = false
 
-const canUndo = computed(
-  () => !isGenerating.value && currentFieldContent.value !== undefined,
-);
+const canUndo = computed(() => !isGenerating.value && currentFieldContent.value !== undefined)
 
-const labels = createFieldLabels(panel.t);
+const labels = createFieldLabels(panel.t)
 const error = computed<CopilotFieldError | undefined>(() => {
-  if (!config.value) return;
+  if (!config.value) return
 
   if (!config.value.providers?.[config.value.provider]?.model) {
-    return { type: "model", provider: config.value.provider };
+    return { type: 'model', provider: config.value.provider }
   }
 
-  if (
-    !targetField.value ||
-    !(targetField.value.name.toLowerCase() in currentContent.value)
-  ) {
+  if (!targetField.value || !(targetField.value.name.toLowerCase() in currentContent.value)) {
     return {
-      type: "field",
+      type: 'field',
       field: targetField.value?.name ?? String(props.field),
-    };
+    }
   }
 
   if (!props.editable && !props.userPrompt) {
-    return { type: "userPrompt" };
+    return { type: 'userPrompt' }
   }
 
-  return undefined;
-});
+  return undefined
+})
 const modelFileText = computed(() => {
-  if (!props.modelFile) return;
+  if (!props.modelFile) return
 
   return panel.t(
     `johannschopplich.copilot.context.file.${
-      SUPPORTED_IMAGE_MIME_TYPES.includes(props.modelFile.mime)
-        ? "model"
-        : "unsupported"
+      SUPPORTED_IMAGE_MIME_TYPES.includes(props.modelFile.mime) ? 'model' : 'unsupported'
     }`,
-  );
-});
+  )
+})
 
 watch(currentPrompt, (value) => {
-  if (!isStorageEnabled.value) return;
+  if (!isStorageEnabled.value) return
 
   if (value && value !== props.userPrompt) {
-    localStorage.setItem(`${storageKey.value}$prompt`, value);
+    localStorage.setItem(`${storageKey.value}$prompt`, value)
   } else {
-    localStorage.removeItem(`${storageKey.value}$prompt`);
+    localStorage.removeItem(`${storageKey.value}$prompt`)
   }
-});
+})
 
 if (props.modelFile) {
-  const { mime, url } = props.modelFile;
+  const { mime, url } = props.modelFile
 
   if (SUPPORTED_IMAGE_MIME_TYPES.includes(mime)) {
     fetch(url)
       .then((response) => response.blob())
       .then((blob) => {
-        const filename = url.split("/").pop() || "file";
-        files.value = [new File([blob], filename, { type: mime })];
-      });
+        const filename = url.split('/').pop() || 'file'
+        files.value = [new File([blob], filename, { type: mime })]
+      })
   }
 }
 
-(async () => {
+;(async () => {
   try {
-    config.value = (await usePluginContext()).config;
+    config.value = (await usePluginContext()).config
   } catch (error) {
-    panel.error(error as Error);
+    panel.error(error as Error)
   }
-})();
+})()
 
-usePanelEvent("view.save", onModelSave);
+usePanelEvent('view.save', onModelSave)
 
 async function generate() {
-  if (isGenerating.value) return;
-  if (!ensurePlaygroundApiKey()) return;
+  if (isGenerating.value) return
+  if (!ensurePlaygroundApiKey()) return
 
   if (!currentPrompt.value) {
-    panel.notification.info(panel.t("johannschopplich.copilot.prompt.empty"));
-    return;
+    panel.notification.info(panel.t('johannschopplich.copilot.prompt.empty'))
+    return
   }
 
-  const field = targetField.value;
-  if (!field) return;
+  const field = targetField.value
+  if (!field) return
 
-  const fieldName = field.name.toLowerCase();
-  currentFieldContent.value = currentContent.value[fieldName];
+  const fieldName = field.name.toLowerCase()
+  currentFieldContent.value = currentContent.value[fieldName]
 
-  isGenerating.value = true;
-  isAbortRequested = false;
+  isGenerating.value = true
+  isAbortRequested = false
 
   try {
-    const { getZodSchema: getBlocksZodSchema } = useBlocks();
-    const { getZodSchema: getLayoutZodSchema } = useLayouts();
-    const { Output } = await loadAISDK();
+    const { getZodSchema: getBlocksZodSchema } = useBlocks()
+    const { getZodSchema: getLayoutZodSchema } = useLayouts()
+    const { Output } = await loadAISDK()
 
-    const fieldType = field.type;
+    const fieldType = field.type
 
-    if (fieldType === "layout" || fieldType === "blocks") {
-      const normalizeItems = createItemNormalizer();
+    if (fieldType === 'layout' || fieldType === 'blocks') {
+      const normalizeItems = createItemNormalizer()
       const schema =
-        fieldType === "layout"
+        fieldType === 'layout'
           ? await getLayoutZodSchema(field as KirbyLayoutFieldProps)
-          : await getBlocksZodSchema(field as KirbyBlocksFieldProps);
+          : await getBlocksZodSchema(field as KirbyBlocksFieldProps)
 
       activeRun = runStructuredGeneration({
         streamOptions: {
@@ -230,7 +208,7 @@ async function generate() {
         escapeToAbort: true,
         sink: {
           writePartial: async (partialOutput) => {
-            if (!partialOutput || !Array.isArray(partialOutput)) return;
+            if (!partialOutput || !Array.isArray(partialOutput)) return
 
             await updateContent(
               {
@@ -241,24 +219,20 @@ async function generate() {
               },
               // Only the final output is saved.
               false,
-            );
+            )
           },
           persistFinal: (structuredOutput) =>
             updateContent({
               [fieldName]: [
                 ...currentFieldContent.value,
-                ...normalizeItems(
-                  fieldType,
-                  (structuredOutput as unknown[]) ?? [],
-                  fieldName,
-                ),
+                ...normalizeItems(fieldType, (structuredOutput as unknown[]) ?? [], fieldName),
               ],
             }),
         },
-      });
+      })
     } else {
-      const responseFormat = getResponseFormat(fieldType);
-      let text = "";
+      const responseFormat = getResponseFormat(fieldType)
+      let text = ''
 
       activeRun = runTextGeneration({
         streamOptions: {
@@ -271,57 +245,57 @@ async function generate() {
         escapeToAbort: true,
         sink: {
           write: async (textPart) => {
-            text += textPart;
+            text += textPart
 
             await updateContent(
               { [fieldName]: currentFieldContent.value + text },
               // Only the final output is saved.
               false,
-            );
+            )
           },
           persistFinal: () =>
             updateContent({
               [fieldName]: currentFieldContent.value + text,
             }),
         },
-      });
+      })
     }
 
     // The Stop button goes live with `isGenerating`, but the run only exists
     // once the SDK chunk and any schema request have loaded.
-    if (isAbortRequested) activeRun?.abort();
+    if (isAbortRequested) activeRun?.abort()
 
-    await activeRun?.done;
+    await activeRun?.done
   } finally {
-    isGenerating.value = false;
-    activeRun = undefined;
+    isGenerating.value = false
+    activeRun = undefined
   }
 }
 
 function abort() {
-  isAbortRequested = true;
-  activeRun?.abort();
-  activeRun = undefined;
+  isAbortRequested = true
+  activeRun?.abort()
+  activeRun = undefined
 }
 
 function undo() {
-  if (!targetField.value) return;
+  if (!targetField.value) return
   updateContent({
     [targetField.value.name.toLowerCase()]: currentFieldContent.value,
-  });
-  currentFieldContent.value = undefined;
+  })
+  currentFieldContent.value = undefined
 }
 
 async function pickFiles() {
   const selectedFiles = await openFilePicker({
-    accept: SUPPORTED_FILE_MIME_TYPES.join(","),
-  });
-  files.value = [...files.value, ...selectedFiles];
+    accept: SUPPORTED_FILE_MIME_TYPES.join(','),
+  })
+  files.value = [...files.value, ...selectedFiles]
 }
 
 function onModelSave() {
   if (canUndo.value) {
-    currentFieldContent.value = undefined;
+    currentFieldContent.value = undefined
   }
 }
 </script>

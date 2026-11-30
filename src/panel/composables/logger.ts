@@ -1,8 +1,8 @@
-import type { Logger } from "kirbyuse";
-import { createLogger } from "kirbyuse";
+import type { Logger } from 'kirbyuse'
+import { createLogger } from 'kirbyuse'
 
-let instance: Logger | undefined;
+let instance: Logger | undefined
 
 export function useLogger() {
-  return (instance ??= createLogger("copilot"));
+  return (instance ??= createLogger('copilot'))
 }

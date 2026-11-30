@@ -1,4 +1,4 @@
-import { template, TEMPLATE_PLACEHOLDER_RE } from "utilful";
+import { template, TEMPLATE_PLACEHOLDER_RE } from 'utilful'
 
 /**
  * Lowercases all placeholder keys in a template string to match
@@ -9,10 +9,7 @@ import { template, TEMPLATE_PLACEHOLDER_RE } from "utilful";
  * // => "Summarize {title} and {description}"
  */
 export function normalizePlaceholders(input: string) {
-  return input.replace(
-    TEMPLATE_PLACEHOLDER_RE,
-    (_, key: string) => `{${key.toLowerCase()}}`,
-  );
+  return input.replace(TEMPLATE_PLACEHOLDER_RE, (_, key: string) => `{${key.toLowerCase()}}`)
 }
 
 /**
@@ -20,13 +17,6 @@ export function normalizePlaceholders(input: string) {
  * `context`, and trims the result. A placeholder without a value keeps its
  * braces, so the prompt preview and the prompt sent to the model read the same.
  */
-export function resolvePlaceholders(
-  prompt: string,
-  context: Record<string, string>,
-) {
-  return template(
-    normalizePlaceholders(prompt),
-    context,
-    (key) => `{${key}}`,
-  ).trim();
+export function resolvePlaceholders(prompt: string, context: Record<string, string>) {
+  return template(normalizePlaceholders(prompt), context, (key) => `{${key}}`).trim()
 }

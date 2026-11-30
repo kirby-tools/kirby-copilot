@@ -1,19 +1,12 @@
-import type { OpenAIProvider } from "@ai-sdk/openai";
-import type {
-  LanguageModelV4,
-  SharedV4ProviderOptions,
-} from "@ai-sdk/provider";
-import type { FlexibleSchema, Output as OutputNamespace } from "ai";
-import type { LogLevel } from "kirbyuse";
-import type {
-  ModelProvider,
-  ProviderDefinition,
-  ReasoningEffort,
-} from "../constants";
-import type { OutputFormat, PluginConfig, ProviderConfig } from "../types";
-import { useContent, usePanel } from "kirbyuse";
-import { isObject } from "utilful";
-import { toReducedBlob } from "utilful/image";
+import type { OpenAIProvider } from '@ai-sdk/openai'
+import type { LanguageModelV4, SharedV4ProviderOptions } from '@ai-sdk/provider'
+import type { FlexibleSchema, Output as OutputNamespace } from 'ai'
+import type { LogLevel } from 'kirbyuse'
+import type { ModelProvider, ProviderDefinition, ReasoningEffort } from '../constants'
+import type { OutputFormat, PluginConfig, ProviderConfig } from '../types'
+import { useContent, usePanel } from 'kirbyuse'
+import { isObject } from 'utilful'
+import { toReducedBlob } from 'utilful/image'
 import {
   DEFAULT_REASONING_EFFORT,
   PLUGIN_PROXY_API_ROUTE,
@@ -22,27 +15,20 @@ import {
   REASONING_EFFORTS,
   STORAGE_KEY_PREFIX,
   SUPPORTED_PROVIDERS,
-} from "../constants";
-import { loadAISDK } from "../utils/ai";
-import {
-  createContentContext,
-  createReferencePageContent,
-} from "../utils/content";
-import { CopilotError } from "../utils/error";
-import { createHtmlChunking } from "../utils/html-chunking";
-import { parseGatewayPrefix } from "../utils/models";
-import { watchForProxyError } from "../utils/proxy";
-import { resolvePlaceholders } from "../utils/template";
-import { useLogger } from "./logger";
-import { extractPageRefIds } from "./pages";
-import { usePluginContext } from "./plugin";
-import {
-  extractSkillRefIds,
-  resolveSkillRefs,
-  stripSkillRefTokens,
-} from "./skills";
+} from '../constants'
+import { loadAISDK } from '../utils/ai'
+import { createContentContext, createReferencePageContent } from '../utils/content'
+import { CopilotError } from '../utils/error'
+import { createHtmlChunking } from '../utils/html-chunking'
+import { parseGatewayPrefix } from '../utils/models'
+import { watchForProxyError } from '../utils/proxy'
+import { resolvePlaceholders } from '../utils/template'
+import { useLogger } from './logger'
+import { extractPageRefIds } from './pages'
+import { usePluginContext } from './plugin'
+import { extractSkillRefIds, resolveSkillRefs, stripSkillRefTokens } from './skills'
 
-const DEFAULT_PLAYGROUND_MODEL_PROVIDER = "google";
+const DEFAULT_PLAYGROUND_MODEL_PROVIDER = 'google'
 
 export async function useStreamText({
   userPrompt,
@@ -56,25 +42,25 @@ export async function useStreamText({
   model: injectedModel,
   providerOptions: injectedProviderOptions,
 }: {
-  userPrompt: string;
-  systemPrompt?: string;
-  output?: OutputNamespace.Output;
+  userPrompt: string
+  systemPrompt?: string
+  output?: OutputNamespace.Output
   /**
    * Plain schema alternative to `output` for third-party plugins, so no raw
    * AI SDK values cross the plugin seam (which would couple both plugins to
    * the same SDK version).
    */
-  outputSchema?: FlexibleSchema;
-  responseFormat?: OutputFormat;
-  files?: File[];
-  logLevel?: LogLevel;
-  abortSignal?: AbortSignal;
+  outputSchema?: FlexibleSchema
+  responseFormat?: OutputFormat
+  files?: File[]
+  logLevel?: LogLevel
+  abortSignal?: AbortSignal
   /** Language model to use instead of the configured one (useful for testing). */
-  model?: LanguageModelV4;
+  model?: LanguageModelV4
   /** Provider options to use instead of the configured ones (useful for testing). */
-  providerOptions?: SharedV4ProviderOptions;
+  providerOptions?: SharedV4ProviderOptions
 }) {
-  const logger = useLogger();
+  const logger = useLogger()
 
   const { model, reasoning, providerOptions } = injectedModel
     ? {
@@ -82,48 +68,44 @@ export async function useStreamText({
         reasoning: undefined,
         providerOptions: injectedProviderOptions,
       }
-    : await resolveLanguageModel();
+    : await resolveLanguageModel()
 
   if (import.meta.env.DEV) {
-    logLevel = 3;
+    logLevel = 3
   }
 
-  const { Output, streamText, smoothStream } = await loadAISDK();
+  const { Output, streamText, smoothStream } = await loadAISDK()
   const resolvedOutput =
-    output ??
-    (outputSchema ? Output.object({ schema: outputSchema }) : undefined);
+    output ?? (outputSchema ? Output.object({ schema: outputSchema }) : undefined)
 
   const fileParts = await Promise.all(
     files
-      .filter(
-        (file) =>
-          file.type.startsWith("image/") || file.type === "application/pdf",
-      )
+      .filter((file) => file.type.startsWith('image/') || file.type === 'application/pdf')
       .map(async (file) => {
-        if (file.type === "application/pdf") {
+        if (file.type === 'application/pdf') {
           return {
-            type: "file" as const,
-            mediaType: "application/pdf" as const,
+            type: 'file' as const,
+            mediaType: 'application/pdf' as const,
             data: new Uint8Array(await file.arrayBuffer()),
-          };
+          }
         }
 
-        const reducedBlob = await toReducedBlob(file, { maxDimension: 2048 });
+        const reducedBlob = await toReducedBlob(file, { maxDimension: 2048 })
         return {
-          type: "file" as const,
+          type: 'file' as const,
           // Subtype is auto-detected from the binary data.
-          mediaType: "image" as const,
+          mediaType: 'image' as const,
           data: new Uint8Array(await reducedBlob.arrayBuffer()),
-        };
+        }
       }),
-  );
+  )
 
   if (logLevel > 1) {
-    logger.info("System prompt:", systemPrompt);
-    logger.info("User prompt:", userPrompt);
+    logger.info('System prompt:', systemPrompt)
+    logger.info('User prompt:', userPrompt)
   }
 
-  let firstStreamError: unknown;
+  let firstStreamError: unknown
 
   const result = await streamText({
     model,
@@ -135,11 +117,8 @@ export async function useStreamText({
       ? {
           messages: [
             {
-              role: "user" as const,
-              content: [
-                { type: "text" as const, text: userPrompt },
-                ...fileParts,
-              ],
+              role: 'user' as const,
+              content: [{ type: 'text' as const, text: userPrompt }, ...fileParts],
             },
           ],
         }
@@ -148,8 +127,7 @@ export async function useStreamText({
         }),
     ...(!resolvedOutput && {
       experimental_transform: smoothStream({
-        chunking:
-          responseFormat === "rich-text" ? createHtmlChunking() : "line",
+        chunking: responseFormat === 'rich-text' ? createHtmlChunking() : 'line',
       }),
     }),
     abortSignal,
@@ -158,98 +136,96 @@ export async function useStreamText({
     // with the SDK's own `NoOutputGeneratedError` or settle with what arrived
     // before the failure.
     onError({ error }) {
-      firstStreamError ??= error;
+      firstStreamError ??= error
     },
-  });
+  })
 
   // Surface silent SDK coercions, e.g. reasoning dropped for models that
   // don't support it (stream errors are already recorded via `onError`).
   Promise.resolve(result.warnings)
     .then((warnings) => {
       if (warnings?.length) {
-        logger.warn("AI SDK call warnings:", warnings);
+        logger.warn('AI SDK call warnings:', warnings)
       }
     })
-    .catch(() => {});
+    .catch(() => {})
 
   async function* surfaceRunFailure<T>(stream: AsyncIterable<T>) {
-    yield* stream;
+    yield* stream
     // Parts also run out when the provider fails mid-stream, so the stream
     // ending is no proof that the run succeeded.
-    if (firstStreamError) throw firstStreamError;
+    if (firstStreamError) throw firstStreamError
   }
 
   async function resolveOutput() {
-    let output: Awaited<typeof result.output>;
+    let output: Awaited<typeof result.output>
 
     try {
-      output = await result.output;
+      output = await result.output
     } catch (error) {
-      throw firstStreamError ?? error;
+      throw firstStreamError ?? error
     }
 
     // The text that arrived before the failure can still parse into a complete
     // output, which would hand the consumer a result the provider disowned.
-    if (firstStreamError) throw firstStreamError;
+    if (firstStreamError) throw firstStreamError
 
-    return output;
+    return output
   }
 
   return {
     get textStream() {
-      return surfaceRunFailure(result.textStream);
+      return surfaceRunFailure(result.textStream)
     },
     get partialOutputStream() {
-      return surfaceRunFailure(result.partialOutputStream);
+      return surfaceRunFailure(result.partialOutputStream)
     },
     get output() {
-      return resolveOutput();
+      return resolveOutput()
     },
-  };
+  }
 }
 
 export async function resolveLanguageModel({
   isInlineSuggestion = false,
 }: {
-  isInlineSuggestion?: boolean;
+  isInlineSuggestion?: boolean
 } = {}) {
-  const panel = usePanel();
-  const { config } = await usePluginContext();
+  const panel = usePanel()
+  const { config } = await usePluginContext()
 
   const { provider, providerConfig, isPlayground, reasoningEffortOverride } =
-    resolveProviderSelection(config, isInlineSuggestion);
+    resolveProviderSelection(config, isInlineSuggestion)
   const api = await createProviderClient({
     provider,
     providerConfig,
     isPlayground,
     panel,
-  });
+  })
   const modelId = resolveModelId({
     provider,
     providerConfig,
     isInlineSuggestion,
-  });
+  })
 
   // Support for OpenAI-compatible gateways that don't support `/v1/responses`,
   // e.g. Cloudflare AI Gateway.
   const model =
-    provider === "openai" && providerConfig.api === "chat"
+    provider === 'openai' && providerConfig.api === 'chat'
       ? (api as OpenAIProvider).chat(modelId)
-      : api.languageModel(modelId);
+      : api.languageModel(modelId)
   const reasoning: ReasoningEffort = isInlineSuggestion
-    ? "none"
-    : (reasoningEffortOverride ??
-      config.reasoningEffort ??
-      DEFAULT_REASONING_EFFORT);
+    ? 'none'
+    : (reasoningEffortOverride ?? config.reasoningEffort ?? DEFAULT_REASONING_EFFORT)
   const providerOptions = isObject(providerConfig.options)
     ? { [provider]: providerConfig.options }
-    : undefined;
+    : undefined
 
   return {
     model,
     reasoning,
     providerOptions,
-  };
+  }
 }
 
 /**
@@ -268,43 +244,39 @@ export async function resolveEditorPrompt({
   selection,
   responseFormat,
 }: {
-  systemPrompt?: string;
-  userPrompt: string;
-  selection?: string;
-  responseFormat?: OutputFormat;
+  systemPrompt?: string
+  userPrompt: string
+  selection?: string
+  responseFormat?: OutputFormat
 }) {
-  const { config } = await usePluginContext();
+  const { config } = await usePluginContext()
 
   const { resolvedSkills, unknownSkillIds } = resolveSkillRefs(
     config.skills ?? [],
     extractSkillRefIds(userPrompt),
-  );
+  )
 
   if (unknownSkillIds.length > 0) {
     useLogger().warn(
-      `Unknown skill id(s) stripped without injecting instructions: ${unknownSkillIds.join(", ")}`,
-    );
+      `Unknown skill id(s) stripped without injecting instructions: ${unknownSkillIds.join(', ')}`,
+    )
   }
 
   const skillBlocks = resolvedSkills.map(
-    (skill) =>
-      `<skill name="${escapeXmlAttr(skill.label)}">\n${skill.instructions}\n</skill>`,
-  );
+    (skill) => `<skill name="${escapeXmlAttr(skill.label)}">\n${skill.instructions}\n</skill>`,
+  )
 
   const systemPromptWithContext =
-    [systemPrompt, ...skillBlocks].filter(Boolean).join("\n\n") || undefined;
+    [systemPrompt, ...skillBlocks].filter(Boolean).join('\n\n') || undefined
 
   let userPromptWithContext = buildUserPrompt(
-    resolvePlaceholders(
-      stripSkillRefTokens(userPrompt),
-      createContentContext(),
-    ),
+    resolvePlaceholders(stripSkillRefTokens(userPrompt), createContentContext()),
     { responseFormat, selection },
-  );
+  )
 
-  const uniquePageIds = [...new Set(extractPageRefIds(userPrompt))];
+  const uniquePageIds = [...new Set(extractPageRefIds(userPrompt))]
   if (uniquePageIds.length > 0) {
-    const panel = usePanel();
+    const panel = usePanel()
 
     const referencedPages = await Promise.all(
       uniquePageIds.map(async (requestedPageId) => {
@@ -313,33 +285,26 @@ export async function resolveEditorPrompt({
         try {
           return {
             requestedPageId,
-            page: (await panel.api.pages.get(
-              panel.api.pages.id(requestedPageId),
-              { select: ["id", "title", "content"] },
-            )) as {
-              id: string;
-              title: string;
-              content: Record<string, unknown>;
+            page: (await panel.api.pages.get(panel.api.pages.id(requestedPageId), {
+              select: ['id', 'title', 'content'],
+            })) as {
+              id: string
+              title: string
+              content: Record<string, unknown>
             },
-          };
+          }
         } catch {}
       }),
-    );
+    )
 
-    const resolvedPages = referencedPages.filter(
-      (reference) => reference !== undefined,
-    );
-    const resolvedPageIds = new Set(
-      resolvedPages.map((reference) => reference.requestedPageId),
-    );
-    const unreadablePageIds = uniquePageIds.filter(
-      (id) => !resolvedPageIds.has(id),
-    );
+    const resolvedPages = referencedPages.filter((reference) => reference !== undefined)
+    const resolvedPageIds = new Set(resolvedPages.map((reference) => reference.requestedPageId))
+    const unreadablePageIds = uniquePageIds.filter((id) => !resolvedPageIds.has(id))
 
     if (unreadablePageIds.length > 0) {
       useLogger().warn(
-        `Unreadable page id(s) left out of the prompt context: ${unreadablePageIds.join(", ")}`,
-      );
+        `Unreadable page id(s) left out of the prompt context: ${unreadablePageIds.join(', ')}`,
+      )
     }
 
     const pageContextBlocks = resolvedPages
@@ -347,17 +312,17 @@ export async function resolveEditorPrompt({
         ({ requestedPageId, page }) =>
           `<reference_page id="${escapeXmlAttr(requestedPageId)}">\n${JSON.stringify(createReferencePageContent(page))}\n</reference_page>`,
       )
-      .join("\n\n");
+      .join('\n\n')
 
     if (pageContextBlocks) {
-      userPromptWithContext += `\n\n${pageContextBlocks}`;
+      userPromptWithContext += `\n\n${pageContextBlocks}`
     }
   }
 
   return {
     systemPrompt: systemPromptWithContext,
     userPrompt: userPromptWithContext,
-  };
+  }
 }
 
 function buildUserPrompt(
@@ -366,8 +331,8 @@ function buildUserPrompt(
     responseFormat,
     selection,
   }: {
-    responseFormat?: OutputFormat;
-    selection?: string;
+    responseFormat?: OutputFormat
+    selection?: string
   },
 ) {
   return [
@@ -376,64 +341,52 @@ function buildUserPrompt(
     prompt,
   ]
     .filter(Boolean)
-    .join("\n\n");
+    .join('\n\n')
 }
 
 /**
  * Applies playground overrides and validates the provider selection.
  */
-function resolveProviderSelection(
-  config: PluginConfig,
-  isInlineSuggestion: boolean,
-) {
+function resolveProviderSelection(config: PluginConfig, isInlineSuggestion: boolean) {
   // Direct browser transport (session-stored key) is only for the deployed
   // playground, where no server-side keys exist – on localhost, requests keep
   // going through the PHP proxy with the keys from the Kirby config.
-  const isPlayground =
-    __PLAYGROUND__ && !window.location.hostname.includes("localhost");
-  let reasoningEffortOverride: ReasoningEffort | undefined;
+  const isPlayground = __PLAYGROUND__ && !window.location.hostname.includes('localhost')
+  let reasoningEffortOverride: ReasoningEffort | undefined
 
   if (!isInlineSuggestion && __PLAYGROUND__) {
-    config = JSON.parse(JSON.stringify(config));
-    const { currentContent } = useContent();
+    config = JSON.parse(JSON.stringify(config))
+    const { currentContent } = useContent()
 
-    const selectedProvider =
-      currentContent.value.modelprovider || DEFAULT_PLAYGROUND_MODEL_PROVIDER;
-    config.provider = selectedProvider;
+    const selectedProvider = currentContent.value.modelprovider || DEFAULT_PLAYGROUND_MODEL_PROVIDER
+    config.provider = selectedProvider
 
     // Widened lookup: the content-sourced provider is unvalidated here.
-    const providerDefinitions: Record<string, ProviderDefinition | undefined> =
-      PROVIDER_REGISTRY;
-    const modelField =
-      providerDefinitions[selectedProvider]?.playgroundModelField;
-    const selectedModel = modelField
-      ? currentContent.value[modelField]
-      : undefined;
+    const providerDefinitions: Record<string, ProviderDefinition | undefined> = PROVIDER_REGISTRY
+    const modelField = providerDefinitions[selectedProvider]?.playgroundModelField
+    const selectedModel = modelField ? currentContent.value[modelField] : undefined
 
     if (selectedModel) {
-      config.providers[selectedProvider] ??= {};
-      config.providers[selectedProvider].model = selectedModel;
+      config.providers[selectedProvider] ??= {}
+      config.providers[selectedProvider].model = selectedModel
     }
 
-    const selectedReasoningEffort = currentContent.value.reasoningeffort;
+    const selectedReasoningEffort = currentContent.value.reasoningeffort
     if (REASONING_EFFORTS.includes(selectedReasoningEffort)) {
-      reasoningEffortOverride = selectedReasoningEffort;
+      reasoningEffortOverride = selectedReasoningEffort
     }
   }
 
-  if (
-    !config.provider ||
-    !SUPPORTED_PROVIDERS.includes(config.provider as ModelProvider)
-  ) {
+  if (!config.provider || !SUPPORTED_PROVIDERS.includes(config.provider as ModelProvider)) {
     throw new CopilotError(
-      `Unsupported provider "${config.provider}". Supported providers: ${SUPPORTED_PROVIDERS.join(", ")}. Check "johannschopplich.copilot.provider" in your Kirby config.`,
-    );
+      `Unsupported provider "${config.provider}". Supported providers: ${SUPPORTED_PROVIDERS.join(', ')}. Check "johannschopplich.copilot.provider" in your Kirby config.`,
+    )
   }
 
-  const provider = config.provider as ModelProvider;
-  const providerConfig = config.providers[provider] ?? {};
+  const provider = config.provider as ModelProvider
+  const providerConfig = config.providers[provider] ?? {}
 
-  return { provider, providerConfig, isPlayground, reasoningEffortOverride };
+  return { provider, providerConfig, isPlayground, reasoningEffortOverride }
 }
 
 /**
@@ -446,18 +399,18 @@ async function createProviderClient({
   isPlayground,
   panel,
 }: {
-  provider: ModelProvider;
-  providerConfig: ProviderConfig;
-  isPlayground: boolean;
-  panel: ReturnType<typeof usePanel>;
+  provider: ModelProvider
+  providerConfig: ProviderConfig
+  isPlayground: boolean
+  panel: ReturnType<typeof usePanel>
 }) {
-  const sdk = await loadAISDK();
-  const createProvider = sdk[PROVIDER_REGISTRY[provider].factory];
+  const sdk = await loadAISDK()
+  const createProvider = sdk[PROVIDER_REGISTRY[provider].factory]
 
   if (!isPlayground && !providerConfig.hasApiKey) {
     throw new CopilotError(
       `Missing API key for the "${provider}" provider. Add "apiKey" to "johannschopplich.copilot.providers.${provider}" in your Kirby config.`,
-    );
+    )
   }
 
   const proxyFetch: typeof globalThis.fetch = async (url, options) => {
@@ -465,18 +418,18 @@ async function createProviderClient({
       `${panel.api.endpoint}/${PLUGIN_PROXY_API_ROUTE}?provider=${provider}`,
       {
         ...options,
-        credentials: "same-origin",
+        credentials: 'same-origin',
         headers: mergeHeaders(options?.headers, {
-          "X-CSRF": panel.api.csrf,
-          "X-Proxy-Target": String(url),
+          'X-CSRF': panel.api.csrf,
+          'X-Proxy-Target': String(url),
         }),
       },
-    );
+    )
 
     return response.body
       ? new Response(response.body.pipeThrough(watchForProxyError()), response)
-      : response;
-  };
+      : response
+  }
 
   return createProvider({
     baseURL: providerConfig.baseUrl || undefined,
@@ -484,10 +437,10 @@ async function createProviderClient({
       ? PROXY_API_KEY_MARKER
       : (sessionStorage.getItem(`${STORAGE_KEY_PREFIX}apiKey`) ?? undefined),
     fetch: !isPlayground ? proxyFetch : undefined,
-    ...(provider === "anthropic" && isPlayground
-      ? { headers: { "anthropic-dangerous-direct-browser-access": "true" } }
+    ...(provider === 'anthropic' && isPlayground
+      ? { headers: { 'anthropic-dangerous-direct-browser-access': 'true' } }
       : undefined),
-  });
+  })
 }
 
 /**
@@ -498,51 +451,44 @@ function resolveModelId({
   providerConfig,
   isInlineSuggestion,
 }: {
-  provider: ModelProvider;
-  providerConfig: ProviderConfig;
-  isInlineSuggestion: boolean;
+  provider: ModelProvider
+  providerConfig: ProviderConfig
+  isInlineSuggestion: boolean
 }): string {
-  const { prefix } = parseGatewayPrefix(providerConfig.model ?? "");
+  const { prefix } = parseGatewayPrefix(providerConfig.model ?? '')
 
   // Cross-provider gateway prefix: require explicit `completionModel` rather
   // than derive a 404 (e.g. `google-ai-studio/gpt-5.6-luna`).
-  if (
-    isInlineSuggestion &&
-    !providerConfig.completionModel &&
-    prefix &&
-    prefix !== provider
-  ) {
+  if (isInlineSuggestion && !providerConfig.completionModel && prefix && prefix !== provider) {
     throw new CopilotError(
       `Cannot derive a default completionModel for the "${provider}" provider with gateway-prefixed model "${providerConfig.model}". Set "completionModel" explicitly in "johannschopplich.copilot.providers.${provider}" in your Kirby config.`,
-    );
+    )
   }
 
   // The default `completionModel` stays on the same AI gateway as the primary model.
-  const defaultCompletion = PROVIDER_REGISTRY[provider].defaultCompletionModel;
-  const gatewayPrefix = prefix ? `${prefix}/` : "";
+  const defaultCompletion = PROVIDER_REGISTRY[provider].defaultCompletionModel
+  const gatewayPrefix = prefix ? `${prefix}/` : ''
   const modelId = isInlineSuggestion
     ? providerConfig.completionModel || gatewayPrefix + defaultCompletion
-    : providerConfig.model;
+    : providerConfig.model
 
   if (!modelId) {
     throw new CopilotError(
-      `Missing ${isInlineSuggestion ? "completionModel" : "model"} for the "${provider}" provider. Add it to "johannschopplich.copilot.providers.${provider}" in your Kirby config.`,
-    );
+      `Missing ${isInlineSuggestion ? 'completionModel' : 'model'} for the "${provider}" provider. Add it to "johannschopplich.copilot.providers.${provider}" in your Kirby config.`,
+    )
   }
 
-  return modelId;
+  return modelId
 }
 
 function mergeHeaders(...headers: (HeadersInit | undefined)[]) {
-  return new Headers(
-    headers.filter(Boolean).flatMap((h) => [...new Headers(h)]),
-  );
+  return new Headers(headers.filter(Boolean).flatMap((h) => [...new Headers(h)]))
 }
 
 function escapeXmlAttr(value: string) {
   return value
-    .replaceAll("&", "&amp;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;");
+    .replaceAll('&', '&amp;')
+    .replaceAll('"', '&quot;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
 }

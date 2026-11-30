@@ -1,16 +1,12 @@
 <script setup lang="ts">
-import type { PropType } from "vue";
-import type { AgentConnection } from "../types";
-import type { AgentsSetupProblem } from "../utils/agents";
-import { licenseProps } from "@kirby-tools/licensing";
-import { LicensingButtonGroup } from "@kirby-tools/licensing/components";
-import { useHelpers, usePanel } from "kirbyuse";
-import { computed, onMounted, ref } from "vue";
-import {
-  checkAgentsSetup,
-  formatRelativeTime,
-  summarizeLabels,
-} from "../utils/agents";
+import type { PropType } from 'vue'
+import type { AgentConnection } from '../types'
+import type { AgentsSetupProblem } from '../utils/agents'
+import { licenseProps } from '@kirby-tools/licensing'
+import { LicensingButtonGroup } from '@kirby-tools/licensing/components'
+import { useHelpers, usePanel } from 'kirbyuse'
+import { computed, onMounted, ref } from 'vue'
+import { checkAgentsSetup, formatRelativeTime, summarizeLabels } from '../utils/agents'
 
 const props = defineProps({
   mcpUrl: { type: String, required: true },
@@ -20,69 +16,69 @@ const props = defineProps({
     default: () => [],
   },
   ...licenseProps,
-});
+})
 
-const DOCS_URL = "https://kirby.tools/docs/copilot/agents";
+const DOCS_URL = 'https://kirby.tools/docs/copilot/agents'
 
-const panel = usePanel();
-const docsLinkText = panel.t("johannschopplich.copilot.agents.docs");
-const helpers = useHelpers();
-const hasLicenseButtons = !__PLAYGROUND__;
-const setupProblems = ref<AgentsSetupProblem[]>([]);
+const panel = usePanel()
+const docsLinkText = panel.t('johannschopplich.copilot.agents.docs')
+const helpers = useHelpers()
+const hasLicenseButtons = !__PLAYGROUND__
+const setupProblems = ref<AgentsSetupProblem[]>([])
 
 onMounted(async () => {
   setupProblems.value = await checkAgentsSetup({
     mcpUrl: props.mcpUrl,
     pageProtocol: window.location.protocol,
-  });
-});
+  })
+})
 
 const columns = computed(() => ({
   agent: {
-    label: panel.t("johannschopplich.copilot.agents.agent"),
-    type: "copilot-agent",
+    label: panel.t('johannschopplich.copilot.agents.agent'),
+    type: 'copilot-agent',
   },
   ...(props.isAdmin && {
-    account: { label: panel.t("account"), type: "text" },
+    account: { label: panel.t('account'), type: 'text' },
   }),
   permissions: {
-    label: panel.t("johannschopplich.copilot.agents.permissions"),
-    type: "text",
+    label: panel.t('johannschopplich.copilot.agents.permissions'),
+    type: 'text',
   },
   lastUsedAt: {
-    label: panel.t("johannschopplich.copilot.agents.lastActive"),
-    type: "text",
-    width: "1/6",
+    label: panel.t('johannschopplich.copilot.agents.lastActive'),
+    type: 'text',
+    width: '1/6',
   },
-}));
+}))
 
 const rows = computed(() => {
-  const now = Date.now();
+  const now = Date.now()
 
   return props.connections.map((connection) => ({
     ...connection,
     permissions: summarizeLabels(connection.permissions, (count) =>
-      panel.t("johannschopplich.copilot.agents.more", { count }),
+      panel.t('johannschopplich.copilot.agents.more', { count }),
     ),
     lastUsedAt: !connection.hasRoleAccess
-      ? panel.t("johannschopplich.copilot.agents.lastActive.noRoleAccess")
+      ? panel.t('johannschopplich.copilot.agents.lastActive.noRoleAccess')
       : connection.lastUsedAt
         ? formatRelativeTime(connection.lastUsedAt, now, panel.translation.code)
-        : panel.t("johannschopplich.copilot.agents.lastActive.never"),
-  }));
-});
+        : panel.t('johannschopplich.copilot.agents.lastActive.never'),
+  }))
+})
 
 function copyMcpUrl() {
   // Works without a secure context, unlike `navigator.clipboard`.
-  helpers.clipboard.write(props.mcpUrl);
-  panel.notification.success(panel.t("copy.success"));
+  helpers.clipboard.write(props.mcpUrl)
+  panel.notification.success(panel.t('copy.success'))
 }
 </script>
 
 <template>
   <k-panel-inside class="k-copilot-agents-view">
     <k-header>
-      {{ panel.t("johannschopplich.copilot.agents") }}
+      {{ panel.t('johannschopplich.copilot.agents') }}
 
       <template v-if="hasLicenseButtons" #buttons>
         <LicensingButtonGroup
@@ -101,11 +97,9 @@ function copyMcpUrl() {
         <k-box theme="text">
           <code class="kai-select-all">{{ mcpUrl }}</code>
         </k-box>
-        <k-text
-          class="kai-mt-[var(--spacing-2)] kai-text-[var(--color-text-dimmed)]"
-        >
+        <k-text class="kai-mt-[var(--spacing-2)] kai-text-[var(--color-text-dimmed)]">
           <p>
-            {{ panel.t("johannschopplich.copilot.agents.mcpUrl.help") }}
+            {{ panel.t('johannschopplich.copilot.agents.mcpUrl.help') }}
             <k-link :to="DOCS_URL" target="_blank">{{ docsLinkText }}</k-link>.
           </p>
         </k-text>
@@ -115,29 +109,17 @@ function copyMcpUrl() {
           class="kai-mt-[var(--spacing-3)]"
           theme="negative"
           icon="alert"
-          :text="
-            panel.th(
-              `johannschopplich.copilot.agents.setup.${problem.type}`,
-              problem,
-            )
-          "
+          :text="panel.th(`johannschopplich.copilot.agents.setup.${problem.type}`, problem)"
         />
       </k-section>
 
       <k-section :label="panel.t('johannschopplich.copilot.agents')">
-        <k-table
-          v-if="rows.length > 0"
-          :columns="columns"
-          :rows="rows"
-          :index="false"
-        />
+        <k-table v-if="rows.length > 0" :columns="columns" :rows="rows" :index="false" />
         <k-empty v-else icon="ai">
           <k-text>
             <p>
-              {{ panel.t("johannschopplich.copilot.agents.empty") }}
-              <k-link :to="DOCS_URL" target="_blank">{{
-                docsLinkText
-              }}</k-link>.
+              {{ panel.t('johannschopplich.copilot.agents.empty') }}
+              <k-link :to="DOCS_URL" target="_blank">{{ docsLinkText }}</k-link>.
             </p>
           </k-text>
         </k-empty>

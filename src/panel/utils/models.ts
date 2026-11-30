@@ -8,14 +8,14 @@
  * sites add the slash explicitly.
  */
 export function parseGatewayPrefix(modelId: string) {
-  const index = modelId.indexOf("/");
+  const index = modelId.indexOf('/')
 
   if (index <= 0) {
-    return { prefix: "", nativeModelId: modelId };
+    return { prefix: '', nativeModelId: modelId }
   }
 
   return {
     prefix: modelId.slice(0, index),
     nativeModelId: modelId.slice(index + 1),
-  };
+  }
 }

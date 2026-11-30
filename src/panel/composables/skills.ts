@@ -1,14 +1,14 @@
-import type { Skill } from "../types";
-import { createGlobalState } from "kirbyuse";
-import { ref } from "vue";
+import type { Skill } from '../types'
+import { createGlobalState } from 'kirbyuse'
+import { ref } from 'vue'
 import {
   createRefTokenRegex,
   extractRefIds,
   REF_TOKEN_BOUNDARY_SOURCE,
-} from "../utils/reference-tokens";
+} from '../utils/reference-tokens'
 
 // Keep in sync with the id check in `PanelContext::normalizeSkills`.
-const SKILL_ID_CHARSET = String.raw`[\w\-]`;
+const SKILL_ID_CHARSET = String.raw`[\w\-]`
 
 /**
  * Pattern source for `@skill://<query>` at the end of a text slice, preceded
@@ -16,18 +16,18 @@ const SKILL_ID_CHARSET = String.raw`[\w\-]`;
  * compute `from = cursor - match[0].length`. Caller must pass the slice
  * from block-start to caret.
  */
-const SKILL_TRIGGER_REGEX_SOURCE = String.raw`${REF_TOKEN_BOUNDARY_SOURCE}@skill:\/\/(${SKILL_ID_CHARSET}*)$`;
+const SKILL_TRIGGER_REGEX_SOURCE = String.raw`${REF_TOKEN_BOUNDARY_SOURCE}@skill:\/\/(${SKILL_ID_CHARSET}*)$`
 
 export function createSkillRefTokenRegex() {
-  return createRefTokenRegex("skill", SKILL_ID_CHARSET);
+  return createRefTokenRegex('skill', SKILL_ID_CHARSET)
 }
 
 export function createSkillTriggerRegex() {
-  return new RegExp(SKILL_TRIGGER_REGEX_SOURCE);
+  return new RegExp(SKILL_TRIGGER_REGEX_SOURCE)
 }
 
 export function extractSkillRefIds(text: string) {
-  return extractRefIds(text, createSkillRefTokenRegex());
+  return extractRefIds(text, createSkillRefTokenRegex())
 }
 
 /**
@@ -37,12 +37,9 @@ export function extractSkillRefIds(text: string) {
  */
 export function stripSkillRefTokens(text: string): string {
   return text.replace(
-    new RegExp(
-      String.raw`${REF_TOKEN_BOUNDARY_SOURCE}@skill://${SKILL_ID_CHARSET}+[ \t]*`,
-      "g",
-    ),
-    "",
-  );
+    new RegExp(String.raw`${REF_TOKEN_BOUNDARY_SOURCE}@skill://${SKILL_ID_CHARSET}+[ \t]*`, 'g'),
+    '',
+  )
 }
 
 /**
@@ -51,60 +48,60 @@ export function stripSkillRefTokens(text: string): string {
  * report them.
  */
 export function resolveSkillRefs(skills: readonly Skill[], tokenIds: string[]) {
-  const seenIds = new Set<string>();
-  const resolvedSkills: Skill[] = [];
-  const unknownSkillIds: string[] = [];
+  const seenIds = new Set<string>()
+  const resolvedSkills: Skill[] = []
+  const unknownSkillIds: string[] = []
 
   for (const id of tokenIds) {
-    if (!id || seenIds.has(id)) continue;
-    seenIds.add(id);
+    if (!id || seenIds.has(id)) continue
+    seenIds.add(id)
 
-    const skill = skills.find((entry) => entry.id === id);
+    const skill = skills.find((entry) => entry.id === id)
 
     if (skill) {
-      resolvedSkills.push(skill);
+      resolvedSkills.push(skill)
     } else {
-      unknownSkillIds.push(id);
+      unknownSkillIds.push(id)
     }
   }
 
-  return { resolvedSkills, unknownSkillIds };
+  return { resolvedSkills, unknownSkillIds }
 }
 
 export function filterSkills(skills: readonly Skill[], query: string) {
-  if (!query) return skills;
-  const lowercaseQuery = query.toLowerCase();
+  if (!query) return skills
+  const lowercaseQuery = query.toLowerCase()
 
   return skills.filter(
     (skill) =>
       skill.id.toLowerCase().includes(lowercaseQuery) ||
       skill.label.toLowerCase().includes(lowercaseQuery),
-  );
+  )
 }
 
 export const useSkills = createGlobalState(() => {
-  const skills = ref<Skill[]>([]);
+  const skills = ref<Skill[]>([])
 
   function setConfigSkills(input: Skill[]) {
-    const seenIds = new Set<string>();
-    const uniqueSkills: Skill[] = [];
+    const seenIds = new Set<string>()
+    const uniqueSkills: Skill[] = []
 
     for (const skill of input) {
-      if (seenIds.has(skill.id)) continue;
-      seenIds.add(skill.id);
-      uniqueSkills.push(skill);
+      if (seenIds.has(skill.id)) continue
+      seenIds.add(skill.id)
+      uniqueSkills.push(skill)
     }
 
-    skills.value = uniqueSkills;
+    skills.value = uniqueSkills
   }
 
   function hasSkill(id: string) {
-    return skills.value.some((skill) => skill.id === id);
+    return skills.value.some((skill) => skill.id === id)
   }
 
   return {
     skills,
     setConfigSkills,
     hasSkill,
-  };
-});
+  }
+})

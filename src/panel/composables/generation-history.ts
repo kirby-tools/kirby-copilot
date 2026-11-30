@@ -1,80 +1,78 @@
-import { ref } from "vue";
-import { getHashedStorageKey } from "../utils/shared";
+import { ref } from 'vue'
+import { getHashedStorageKey } from '../utils/shared'
 
-const MAX_HISTORY = 50;
+const MAX_HISTORY = 50
 
 export function useGenerationHistory() {
-  const storageKey = getHashedStorageKey("history", window.location.hostname);
-  const history = ref<string[]>(
-    JSON.parse(localStorage.getItem(storageKey) || "[]"),
-  );
-  const lastPrompt = ref("");
-  const currentIndex = ref(-1);
+  const storageKey = getHashedStorageKey('history', window.location.hostname)
+  const history = ref<string[]>(JSON.parse(localStorage.getItem(storageKey) || '[]'))
+  const lastPrompt = ref('')
+  const currentIndex = ref(-1)
 
   function saveHistory() {
-    localStorage.setItem(storageKey, JSON.stringify(history.value));
+    localStorage.setItem(storageKey, JSON.stringify(history.value))
   }
 
   function addToHistory(prompt: string) {
-    if (!prompt || typeof prompt !== "string" || !prompt.trim()) {
-      return;
+    if (!prompt || typeof prompt !== 'string' || !prompt.trim()) {
+      return
     }
 
-    const trimmedPrompt = prompt.trim();
+    const trimmedPrompt = prompt.trim()
 
     // Move existing entries to the front so ArrowUp cycles don't repeat.
-    const existingIndex = history.value.indexOf(trimmedPrompt);
+    const existingIndex = history.value.indexOf(trimmedPrompt)
     if (existingIndex !== -1) {
-      history.value.splice(existingIndex, 1);
+      history.value.splice(existingIndex, 1)
     }
 
-    history.value.unshift(trimmedPrompt);
+    history.value.unshift(trimmedPrompt)
 
     if (history.value.length > MAX_HISTORY) {
-      history.value = history.value.slice(0, MAX_HISTORY);
+      history.value = history.value.slice(0, MAX_HISTORY)
     }
 
-    saveHistory();
-    currentIndex.value = -1;
+    saveHistory()
+    currentIndex.value = -1
   }
 
-  function navigateHistory(direction: "up" | "down") {
-    if (history.value.length === 0) return;
+  function navigateHistory(direction: 'up' | 'down') {
+    if (history.value.length === 0) return
 
-    if (direction === "up") {
+    if (direction === 'up') {
       if (currentIndex.value + 1 < history.value.length) {
-        currentIndex.value++;
-        return history.value[currentIndex.value];
+        currentIndex.value++
+        return history.value[currentIndex.value]
       }
-    } else if (direction === "down") {
+    } else if (direction === 'down') {
       if (currentIndex.value > 0) {
-        currentIndex.value--;
-        return history.value[currentIndex.value];
+        currentIndex.value--
+        return history.value[currentIndex.value]
       } else if (currentIndex.value === 0) {
         // Past the freshest entry: return the in-progress prompt so typing isn't lost.
-        currentIndex.value = -1;
-        return lastPrompt.value;
+        currentIndex.value = -1
+        return lastPrompt.value
       }
     }
   }
 
   function deleteEntry(prompt: string) {
-    const index = history.value.indexOf(prompt);
-    if (index === -1) return false;
+    const index = history.value.indexOf(prompt)
+    if (index === -1) return false
 
-    history.value.splice(index, 1);
-    saveHistory();
-    return true;
+    history.value.splice(index, 1)
+    saveHistory()
+    return true
   }
 
   function clearHistory() {
-    history.value = [];
-    saveHistory();
-    currentIndex.value = -1;
+    history.value = []
+    saveHistory()
+    currentIndex.value = -1
   }
 
   function getRecentEntries(limit = 10) {
-    return history.value.slice(0, limit);
+    return history.value.slice(0, limit)
   }
 
   return {
@@ -86,5 +84,5 @@ export function useGenerationHistory() {
     deleteEntry,
     clearHistory,
     getRecentEntries,
-  };
+  }
 }

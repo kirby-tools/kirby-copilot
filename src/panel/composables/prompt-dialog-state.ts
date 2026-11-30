@@ -1,22 +1,22 @@
-import type { PromptContext } from "../types";
-import { createGlobalState } from "kirbyuse";
-import { ref } from "vue";
+import type { PromptContext } from '../types'
+import { createGlobalState } from 'kirbyuse'
+import { ref } from 'vue'
 
 export const usePromptDialogState = createGlobalState(() => {
-  const prompt = ref("");
-  const files = ref<File[]>([]);
-  const selectedFieldNames = ref<string[]>([]);
-  const insertOption = ref<NonNullable<PromptContext["insertMode"]>>("replace");
+  const prompt = ref('')
+  const files = ref<File[]>([])
+  const selectedFieldNames = ref<string[]>([])
+  const insertOption = ref<NonNullable<PromptContext['insertMode']>>('replace')
 
-  function reset(initialPrompt = "") {
-    prompt.value = initialPrompt;
-    files.value = [];
-    resetSelection();
+  function reset(initialPrompt = '') {
+    prompt.value = initialPrompt
+    files.value = []
+    resetSelection()
   }
 
   function resetSelection() {
-    selectedFieldNames.value = [];
-    insertOption.value = "replace";
+    selectedFieldNames.value = []
+    insertOption.value = 'replace'
   }
 
   return {
@@ -26,5 +26,5 @@ export const usePromptDialogState = createGlobalState(() => {
     insertOption,
     reset,
     resetSelection,
-  };
-});
+  }
+})

@@ -22,8 +22,8 @@ fields:
     options:
       type: query
       query: page.siblings
-      text: "{{ page.title }}"
-      value: "{{ page.id }}"
+      text: '{{ page.title }}'
+      value: '{{ page.id }}'
   limit:
     label: Maximum Pages
     type: number

@@ -1,23 +1,23 @@
-import type { ChunkDetector } from "ai";
+import type { ChunkDetector } from 'ai'
 
 // The full HTML void set: an element missing here never yields a chunk,
 // because the detector waits forever for a closing tag that cannot arrive.
 const HTML_VOID_ELEMENTS = new Set([
-  "area",
-  "base",
-  "br",
-  "col",
-  "embed",
-  "hr",
-  "img",
-  "input",
-  "link",
-  "meta",
-  "param",
-  "source",
-  "track",
-  "wbr",
-]);
+  'area',
+  'base',
+  'br',
+  'col',
+  'embed',
+  'hr',
+  'img',
+  'input',
+  'link',
+  'meta',
+  'param',
+  'source',
+  'track',
+  'wbr',
+])
 
 /**
  * Creates a chunk detector for rich-text streaming that buffers complete HTML elements.
@@ -29,13 +29,13 @@ const HTML_VOID_ELEMENTS = new Set([
  */
 export function createHtmlChunking(): ChunkDetector {
   return (buffer) => {
-    if (!buffer) return null;
+    if (!buffer) return null
 
-    const tagIndex = buffer.indexOf("<");
-    const newlineIndex = buffer.indexOf("\n");
+    const tagIndex = buffer.indexOf('<')
+    const newlineIndex = buffer.indexOf('\n')
 
     if (tagIndex === -1 && newlineIndex === -1) {
-      return buffer;
+      return buffer
     }
 
     const firstSpecialIndex =
@@ -43,49 +43,49 @@ export function createHtmlChunking(): ChunkDetector {
         ? newlineIndex
         : newlineIndex === -1
           ? tagIndex
-          : Math.min(tagIndex, newlineIndex);
+          : Math.min(tagIndex, newlineIndex)
 
     if (firstSpecialIndex > 0) {
-      return buffer.slice(0, firstSpecialIndex);
+      return buffer.slice(0, firstSpecialIndex)
     }
 
     // Release a newline run as a single chunk so paragraph breaks stay intact.
     if (firstSpecialIndex === newlineIndex) {
-      return buffer.match(/^\n+/)![0];
+      return buffer.match(/^\n+/)![0]
     }
 
-    return parseHtmlElement(buffer);
-  };
+    return parseHtmlElement(buffer)
+  }
 }
 
 function parseHtmlElement(buffer: string): string | null {
   // A lone `<` or `</` is still undecided – releasing `<` here would strand
   // the rest of the closing tag in the stream as literal text.
-  if (buffer === "<" || buffer === "</") {
-    return null;
+  if (buffer === '<' || buffer === '</') {
+    return null
   }
 
   // Tag-like text that is not a tag (e.g. `<123>`, `<>`) – release `<` as plain text.
   if (!/^<\/?[a-z]/i.test(buffer)) {
-    return "<";
+    return '<'
   }
 
-  if (buffer.startsWith("</")) {
-    const closeEnd = buffer.indexOf(">");
-    return closeEnd === -1 ? null : buffer.slice(0, closeEnd + 1);
+  if (buffer.startsWith('</')) {
+    const closeEnd = buffer.indexOf('>')
+    return closeEnd === -1 ? null : buffer.slice(0, closeEnd + 1)
   }
 
-  const tagMatch = buffer.match(/^<([a-z][a-z0-9-]*)(?:\s[^>]*)?(\/?)>/i);
-  if (!tagMatch) return null;
+  const tagMatch = buffer.match(/^<([a-z][a-z0-9-]*)(?:\s[^>]*)?(\/?)>/i)
+  if (!tagMatch) return null
 
-  const [fullMatch, tagName, selfClosing] = tagMatch;
-  const tagLower = tagName!.toLowerCase();
+  const [fullMatch, tagName, selfClosing] = tagMatch
+  const tagLower = tagName!.toLowerCase()
 
   if (selfClosing || HTML_VOID_ELEMENTS.has(tagLower)) {
-    return fullMatch;
+    return fullMatch
   }
 
-  return findMatchingCloseTag(buffer, tagLower, fullMatch.length);
+  return findMatchingCloseTag(buffer, tagLower, fullMatch.length)
 }
 
 /**
@@ -101,35 +101,35 @@ function findMatchingCloseTag(
   tagName: string,
   startPosition: number,
 ): string | null {
-  const lowerBuffer = buffer.toLowerCase();
-  const openTag = `<${tagName}`;
-  const closeTag = `</${tagName}>`;
+  const lowerBuffer = buffer.toLowerCase()
+  const openTag = `<${tagName}`
+  const closeTag = `</${tagName}>`
   // The delimiter keeps a longer name from counting as a nested open tag,
   // which would otherwise let `<br>` raise the depth of an open `<b>`.
-  const openTagPattern = new RegExp(`${openTag}(?=[\\s/>])`, "g");
+  const openTagPattern = new RegExp(`${openTag}(?=[\\s/>])`, 'g')
 
-  let depth = 1;
-  let pos = startPosition;
+  let depth = 1
+  let pos = startPosition
 
   while (depth > 0) {
-    openTagPattern.lastIndex = pos;
-    const nextOpen = openTagPattern.exec(lowerBuffer)?.index ?? -1;
-    const nextClose = lowerBuffer.indexOf(closeTag, pos);
+    openTagPattern.lastIndex = pos
+    const nextOpen = openTagPattern.exec(lowerBuffer)?.index ?? -1
+    const nextClose = lowerBuffer.indexOf(closeTag, pos)
 
     // Wait for more input rather than emitting a half element.
-    if (nextClose === -1) return null;
+    if (nextClose === -1) return null
 
     if (nextOpen !== -1 && nextOpen < nextClose) {
-      depth++;
-      pos = nextOpen + openTag.length;
+      depth++
+      pos = nextOpen + openTag.length
     } else {
-      depth--;
+      depth--
       if (depth === 0) {
-        return buffer.slice(0, nextClose + closeTag.length);
+        return buffer.slice(0, nextClose + closeTag.length)
       }
-      pos = nextClose + closeTag.length;
+      pos = nextClose + closeTag.length
     }
   }
 
-  return null;
+  return null
 }

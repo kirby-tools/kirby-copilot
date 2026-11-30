@@ -1,189 +1,181 @@
-import type { WriterMarkContext, WriterMarkExtension } from "kirby-types";
-import type { EditorState, PluginSpec, Transaction } from "prosemirror-state";
-import type { EditorView } from "prosemirror-view";
-import type { CompletionConfig } from "../../types";
-import { showLicenseToastOnce } from "@kirby-tools/licensing";
-import { usePanel } from "kirbyuse";
-import { PluginKey } from "prosemirror-state";
-import { Decoration, DecorationSet } from "prosemirror-view";
-import { resolveLanguageModel, usePluginContext } from "../../composables";
+import type { WriterMarkContext, WriterMarkExtension } from 'kirby-types'
+import type { EditorState, PluginSpec, Transaction } from 'prosemirror-state'
+import type { EditorView } from 'prosemirror-view'
+import type { CompletionConfig } from '../../types'
+import { showLicenseToastOnce } from '@kirby-tools/licensing'
+import { usePanel } from 'kirbyuse'
+import { PluginKey } from 'prosemirror-state'
+import { Decoration, DecorationSet } from 'prosemirror-view'
+import { resolveLanguageModel, usePluginContext } from '../../composables'
 import {
   STORAGE_KEY_PREFIX,
   SUGGESTION_ERROR_COOLDOWN_MS,
   SUGGESTION_PREFIX_LENGTH,
   SUGGESTION_SUFFIX_LENGTH,
   SUGGESTION_SYSTEM_PROMPT,
-} from "../../constants";
-import { loadAISDK } from "../../utils";
+} from '../../constants'
+import { loadAISDK } from '../../utils'
 
-const LICENSE_TOAST_THRESHOLD = 3;
-const ACCEPTED_SUGGESTION_COUNT_STORAGE_KEY = `${STORAGE_KEY_PREFIX}acceptedSuggestionCount`;
+const LICENSE_TOAST_THRESHOLD = 3
+const ACCEPTED_SUGGESTION_COUNT_STORAGE_KEY = `${STORAGE_KEY_PREFIX}acceptedSuggestionCount`
 
 export interface SuggestionPluginState {
-  suggestion: string | null;
-  position: number | null;
-  isLoading: boolean;
+  suggestion: string | null
+  position: number | null
+  isLoading: boolean
 }
 
 type SuggestionMeta =
-  | { type: "startLoading"; position: number }
-  | { type: "streamChunk"; suggestion: string; position: number }
-  | { type: "complete"; suggestion: string; position: number }
-  | { type: "dismiss" };
+  | { type: 'startLoading'; position: number }
+  | { type: 'streamChunk'; suggestion: string; position: number }
+  | { type: 'complete'; suggestion: string; position: number }
+  | { type: 'dismiss' }
 
 const EMPTY_PLUGIN_STATE: SuggestionPluginState = {
   suggestion: null,
   position: null,
   isLoading: false,
-};
+}
 
-let suggestionConfig: false | CompletionConfig | undefined;
+let suggestionConfig: false | CompletionConfig | undefined
 
-const suggestionPluginKey = new PluginKey<SuggestionPluginState>(
-  "copilot-suggestions",
-);
+const suggestionPluginKey = new PluginKey<SuggestionPluginState>('copilot-suggestions')
 
-const triggerHandles = new WeakMap<EditorView, () => void>();
+const triggerHandles = new WeakMap<EditorView, () => void>()
 
 export function setSuggestionMeta(tr: Transaction, meta: SuggestionMeta) {
-  tr.setMeta(suggestionPluginKey, meta);
-  return tr;
+  tr.setMeta(suggestionPluginKey, meta)
+  return tr
 }
 
 export function getSuggestionState(state: EditorState) {
-  return suggestionPluginKey.getState(state);
+  return suggestionPluginKey.getState(state)
 }
 
 export function triggerSuggestion(view: EditorView): boolean {
-  const trigger = triggerHandles.get(view);
-  if (!trigger) return false;
-  trigger();
-  return true;
+  const trigger = triggerHandles.get(view)
+  if (!trigger) return false
+  trigger()
+  return true
 }
 
 interface CopilotSuggestionsMark extends WriterMarkExtension {
-  _acceptSuggestion: () => boolean;
-  _dismissSuggestion: () => boolean;
-  _triggerSuggestion: () => boolean;
+  _acceptSuggestion: () => boolean
+  _dismissSuggestion: () => boolean
+  _triggerSuggestion: () => boolean
 }
 
 export const copilotSuggestions: CopilotSuggestionsMark = {
   get name() {
-    return "copilot-suggestions";
+    return 'copilot-suggestions'
   },
 
   keys(this: CopilotSuggestionsMark, _context: WriterMarkContext) {
     return {
       Tab: () => this._acceptSuggestion(),
       Escape: () => this._dismissSuggestion(),
-      "Mod-,": () => this._triggerSuggestion(),
-    };
+      'Mod-,': () => this._triggerSuggestion(),
+    }
   },
 
   plugins(this: CopilotSuggestionsMark, _context: WriterMarkContext) {
-    return [createSuggestionPlugin(this)];
+    return [createSuggestionPlugin(this)]
   },
 
   _acceptSuggestion(this: CopilotSuggestionsMark) {
-    const { view } = this.editor!;
-    const pluginState = getSuggestionState(view.state);
-    if (!pluginState?.suggestion) return false;
+    const { view } = this.editor!
+    const pluginState = getSuggestionState(view.state)
+    if (!pluginState?.suggestion) return false
 
-    const tr = view.state.tr.insertText(
-      pluginState.suggestion,
-      pluginState.position!,
-    );
-    setSuggestionMeta(tr, { type: "dismiss" });
-    view.dispatch(tr);
+    const tr = view.state.tr.insertText(pluginState.suggestion, pluginState.position!)
+    setSuggestionMeta(tr, { type: 'dismiss' })
+    view.dispatch(tr)
 
     if (!__PLAYGROUND__) {
       showLicenseToastOnce({
         storageKey: ACCEPTED_SUGGESTION_COUNT_STORAGE_KEY,
         threshold: LICENSE_TOAST_THRESHOLD,
         resolveContext: usePluginContext,
-        message: usePanel().t("johannschopplich.copilot.licenseToast"),
-      });
+        message: usePanel().t('johannschopplich.copilot.licenseToast'),
+      })
     }
 
-    return true;
+    return true
   },
 
   _dismissSuggestion(this: CopilotSuggestionsMark) {
-    const { view } = this.editor!;
-    const pluginState = getSuggestionState(view.state);
+    const { view } = this.editor!
+    const pluginState = getSuggestionState(view.state)
 
-    view.dispatch(setSuggestionMeta(view.state.tr, { type: "dismiss" }));
+    view.dispatch(setSuggestionMeta(view.state.tr, { type: 'dismiss' }))
 
-    return Boolean(pluginState?.suggestion || pluginState?.isLoading);
+    return Boolean(pluginState?.suggestion || pluginState?.isLoading)
   },
 
   _triggerSuggestion(this: CopilotSuggestionsMark) {
-    return triggerSuggestion(this.editor!.view);
+    return triggerSuggestion(this.editor!.view)
   },
-};
+}
 
-function createSuggestionPlugin(
-  mark: CopilotSuggestionsMark,
-): PluginSpec<SuggestionPluginState> {
-  let debounceTimer: ReturnType<typeof setTimeout>;
-  let abortController: AbortController | undefined;
-  let hasTypedText = false;
-  let cooldownDeadline = 0;
+function createSuggestionPlugin(mark: CopilotSuggestionsMark): PluginSpec<SuggestionPluginState> {
+  let debounceTimer: ReturnType<typeof setTimeout>
+  let abortController: AbortController | undefined
+  let hasTypedText = false
+  let cooldownDeadline = 0
 
   const abortActiveRequest = () => {
     if (abortController) {
-      abortController.abort();
-      abortController = undefined;
+      abortController.abort()
+      abortController = undefined
     }
-  };
+  }
 
   return {
     key: suggestionPluginKey,
 
     state: {
       init() {
-        return { ...EMPTY_PLUGIN_STATE };
+        return { ...EMPTY_PLUGIN_STATE }
       },
       apply(tr, value) {
-        const meta = tr.getMeta(suggestionPluginKey) as
-          SuggestionMeta | undefined;
+        const meta = tr.getMeta(suggestionPluginKey) as SuggestionMeta | undefined
 
         if (meta) {
           switch (meta.type) {
-            case "startLoading":
+            case 'startLoading':
               return {
                 suggestion: null,
                 position: meta.position,
                 isLoading: true,
-              };
-            case "streamChunk":
+              }
+            case 'streamChunk':
               return {
                 suggestion: meta.suggestion,
                 position: meta.position,
                 isLoading: true,
-              };
-            case "complete":
+              }
+            case 'complete':
               return {
                 suggestion: meta.suggestion,
                 position: meta.position,
                 isLoading: false,
-              };
-            case "dismiss":
-              abortActiveRequest();
-              return { ...EMPTY_PLUGIN_STATE };
+              }
+            case 'dismiss':
+              abortActiveRequest()
+              return { ...EMPTY_PLUGIN_STATE }
             default: {
-              const _exhaustive: never = meta;
-              void _exhaustive;
+              const _exhaustive: never = meta
+              void _exhaustive
             }
           }
         }
 
         if (tr.docChanged || tr.selectionSet) {
-          abortActiveRequest();
-          return { ...EMPTY_PLUGIN_STATE };
+          abortActiveRequest()
+          return { ...EMPTY_PLUGIN_STATE }
         }
 
-        return value;
+        return value
       },
     },
 
@@ -191,136 +183,124 @@ function createSuggestionPlugin(
       // `completion: false` turns off the suggestions that interrupt typing,
       // not the shortcut, which stays available on demand.
       triggerHandles.set(editorView, () => {
-        clearTimeout(debounceTimer);
-        generateSuggestion(editorView, { includeSuffix: true });
-      });
+        clearTimeout(debounceTimer)
+        generateSuggestion(editorView, { includeSuffix: true })
+      })
 
       if (suggestionConfig === undefined) {
         usePluginContext().then(({ config }) => {
-          suggestionConfig = config.completion;
-        });
+          suggestionConfig = config.completion
+        })
       }
 
       return {
         update(view) {
-          const hasTypedTextBeforeUpdate = hasTypedText;
-          hasTypedText = false;
+          const hasTypedTextBeforeUpdate = hasTypedText
+          hasTypedText = false
 
-          clearTimeout(debounceTimer);
+          clearTimeout(debounceTimer)
 
-          if (!hasTypedTextBeforeUpdate) return;
+          if (!hasTypedTextBeforeUpdate) return
 
           // A composition still assembles the text it will leave behind.
-          if (view.composing) return;
+          if (view.composing) return
 
-          if (!suggestionConfig) return;
+          if (!suggestionConfig) return
 
           debounceTimer = setTimeout(() => {
-            if (Date.now() < cooldownDeadline) return;
+            if (Date.now() < cooldownDeadline) return
 
-            const { $head } = view.state.selection;
+            const { $head } = view.state.selection
 
-            const isAtEndOfBlock =
-              $head.parentOffset === $head.parent.content.size;
-            const isEmptyBlock = $head.parent.textContent.length === 0;
-            if (!isAtEndOfBlock || isEmptyBlock) return;
+            const isAtEndOfBlock = $head.parentOffset === $head.parent.content.size
+            const isEmptyBlock = $head.parent.textContent.length === 0
+            if (!isAtEndOfBlock || isEmptyBlock) return
 
-            generateSuggestion(view);
-          }, suggestionConfig.debounce);
+            generateSuggestion(view)
+          }, suggestionConfig.debounce)
         },
         destroy() {
-          clearTimeout(debounceTimer);
-          abortActiveRequest();
-          triggerHandles.delete(editorView);
+          clearTimeout(debounceTimer)
+          abortActiveRequest()
+          triggerHandles.delete(editorView)
         },
-      };
+      }
     },
 
     props: {
       decorations(state) {
-        const pluginState = getSuggestionState(state);
+        const pluginState = getSuggestionState(state)
 
-        if (
-          pluginState?.isLoading &&
-          !pluginState?.suggestion &&
-          pluginState.position !== null
-        ) {
+        if (pluginState?.isLoading && !pluginState?.suggestion && pluginState.position !== null) {
           const loader = Decoration.widget(
             pluginState.position,
             () => {
-              const span = document.createElement("span");
-              span.className = "k-copilot-suggestion-indicator";
-              return span;
+              const span = document.createElement('span')
+              span.className = 'k-copilot-suggestion-indicator'
+              return span
             },
             { side: 1 },
-          );
-          return DecorationSet.create(state.doc, [loader]);
+          )
+          return DecorationSet.create(state.doc, [loader])
         }
 
         if (pluginState?.suggestion && pluginState.position !== null) {
           const widget = Decoration.widget(
             pluginState.position,
             () => {
-              const span = document.createElement("span");
-              span.className = "k-copilot-suggestion-text";
-              span.textContent = pluginState.suggestion;
-              return span;
+              const span = document.createElement('span')
+              span.className = 'k-copilot-suggestion-text'
+              span.textContent = pluginState.suggestion
+              return span
             },
             { side: 1 },
-          );
-          return DecorationSet.create(state.doc, [widget]);
+          )
+          return DecorationSet.create(state.doc, [widget])
         }
 
-        return DecorationSet.empty;
+        return DecorationSet.empty
       },
       // Typing is what asks for a suggestion, and a programmatic insertion
       // reaches the same document change without passing here. The update
       // this input dispatches consumes the flag.
       handleTextInput() {
-        hasTypedText = true;
-        return false;
+        hasTypedText = true
+        return false
       },
       handleDOMEvents: {
         blur: () => {
-          mark._dismissSuggestion();
+          mark._dismissSuggestion()
         },
       },
     },
-  };
+  }
 
-  async function generateSuggestion(
-    view: EditorView,
-    { includeSuffix = false } = {},
-  ) {
-    abortActiveRequest();
+  async function generateSuggestion(view: EditorView, { includeSuffix = false } = {}) {
+    abortActiveRequest()
 
-    const { state } = view;
-    const position = state.selection.head;
+    const { state } = view
+    const position = state.selection.head
 
     const { prefix, suffix } = getCursorContext(state, {
       suffixLength: includeSuffix ? SUGGESTION_SUFFIX_LENGTH : 0,
-    });
-    if (!prefix.trim()) return;
+    })
+    if (!prefix.trim()) return
 
-    abortController = new AbortController();
+    abortController = new AbortController()
 
-    view.dispatch(
-      setSuggestionMeta(state.tr, { type: "startLoading", position }),
-    );
+    view.dispatch(setSuggestionMeta(state.tr, { type: 'startLoading', position }))
 
-    const { signal } = abortController;
+    const { signal } = abortController
 
     try {
       const { model, reasoning } = await resolveLanguageModel({
         isInlineSuggestion: true,
-      });
-      const { streamText } = await loadAISDK();
+      })
+      const { streamText } = await loadAISDK()
 
-      const prompt = suffix
-        ? `<prefix>${prefix}</prefix>\n<suffix>${suffix}</suffix>`
-        : prefix;
+      const prompt = suffix ? `<prefix>${prefix}</prefix>\n<suffix>${suffix}</suffix>` : prefix
 
-      let firstStreamError: unknown;
+      let firstStreamError: unknown
 
       const { textStream } = streamText({
         model,
@@ -331,64 +311,60 @@ function createSuggestionPlugin(
         // Error parts never enter `textStream`, so this is the only place the
         // provider's own error can be picked up.
         onError({ error }) {
-          firstStreamError ??= error;
+          firstStreamError ??= error
         },
-      });
+      })
 
-      const shouldPrependSpace = prefix.length > 0 && !/\s$/.test(prefix);
-      let streamedText = "";
+      const shouldPrependSpace = prefix.length > 0 && !/\s$/.test(prefix)
+      let streamedText = ''
 
       for await (const chunk of textStream) {
-        if (signal.aborted) return;
+        if (signal.aborted) return
 
-        streamedText += chunk;
+        streamedText += chunk
 
         const suggestion =
-          shouldPrependSpace && !streamedText.startsWith(" ")
-            ? ` ${streamedText}`
-            : streamedText;
+          shouldPrependSpace && !streamedText.startsWith(' ') ? ` ${streamedText}` : streamedText
 
         view.dispatch(
           setSuggestionMeta(view.state.tr, {
-            type: "streamChunk",
+            type: 'streamChunk',
             suggestion,
             position,
           }),
-        );
+        )
       }
 
-      if (signal.aborted) return;
+      if (signal.aborted) return
 
       // Chunks also run out when the provider fails mid-stream, which would
       // otherwise offer the truncated text as a finished suggestion.
-      if (firstStreamError) throw firstStreamError;
+      if (firstStreamError) throw firstStreamError
 
       const finalSuggestion =
-        shouldPrependSpace && !streamedText.startsWith(" ")
-          ? ` ${streamedText}`
-          : streamedText;
+        shouldPrependSpace && !streamedText.startsWith(' ') ? ` ${streamedText}` : streamedText
 
       view.dispatch(
         setSuggestionMeta(view.state.tr, {
-          type: "complete",
+          type: 'complete',
           suggestion: finalSuggestion,
           position,
         }),
-      );
+      )
     } catch (error) {
       // An intentional abort runs `abortActiveRequest`, which cleared the state
       // already.
-      if (signal.aborted) return;
+      if (signal.aborted) return
 
-      console.error("Failed to generate an inline suggestion:", error);
-      cooldownDeadline = Date.now() + SUGGESTION_ERROR_COOLDOWN_MS;
+      console.error('Failed to generate an inline suggestion:', error)
+      cooldownDeadline = Date.now() + SUGGESTION_ERROR_COOLDOWN_MS
 
-      view.dispatch(setSuggestionMeta(view.state.tr, { type: "dismiss" }));
+      view.dispatch(setSuggestionMeta(view.state.tr, { type: 'dismiss' }))
     } finally {
       // A superseded run must not clear the controller of the run that
       // replaced it, which would leave the newer one impossible to abort.
       if (abortController?.signal === signal) {
-        abortController = undefined;
+        abortController = undefined
       }
     }
   }
@@ -404,23 +380,18 @@ function getCursorContext(
     prefixLength = SUGGESTION_PREFIX_LENGTH,
     suffixLength = 0,
   }: {
-    prefixLength?: number;
-    suffixLength?: number;
+    prefixLength?: number
+    suffixLength?: number
   } = {},
 ) {
-  const { $head } = state.selection;
-  const cursorPos = $head.pos;
+  const { $head } = state.selection
+  const cursorPos = $head.pos
 
-  const prefix = state.doc
-    .textBetween(0, cursorPos, "\n\n")
-    .slice(-prefixLength);
+  const prefix = state.doc.textBetween(0, cursorPos, '\n\n').slice(-prefixLength)
 
-  const blockText = $head.parent.textContent;
-  const offset = $head.parentOffset;
-  const suffix =
-    suffixLength > 0
-      ? blockText.slice(offset, offset + suffixLength)
-      : undefined;
+  const blockText = $head.parent.textContent
+  const offset = $head.parentOffset
+  const suffix = suffixLength > 0 ? blockText.slice(offset, offset + suffixLength) : undefined
 
-  return { prefix, suffix };
+  return { prefix, suffix }
 }

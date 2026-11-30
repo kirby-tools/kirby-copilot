@@ -23,12 +23,12 @@ tabs:
               - underline
               - strike
               - code
-              - "|"
+              - '|'
               - link
               - email
-              - "|"
+              - '|'
               - clear
-              - "|"
+              - '|'
               - copilot
               - copilot-suggestions
             help: Step-by-step cooking instructions with rich formatting

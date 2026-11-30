@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import type { PropType } from "vue";
-import type { Skill } from "../../types";
-import { usePanel } from "kirbyuse";
+import type { PropType } from 'vue'
+import type { Skill } from '../../types'
+import { usePanel } from 'kirbyuse'
 
 defineProps({
   skills: {
@@ -32,14 +32,14 @@ defineProps({
     type: String,
     required: true,
   },
-});
+})
 
 const emit = defineEmits<{
-  (event: "select", id: string): void;
-  (event: "hover", index: number): void;
-}>();
+  (event: 'select', id: string): void
+  (event: 'hover', index: number): void
+}>()
 
-const panel = usePanel();
+const panel = usePanel()
 </script>
 
 <template>
@@ -49,9 +49,7 @@ const panel = usePanel();
     :aria-label="panel.t('johannschopplich.copilot.skill.suggestions')"
     class="k-dropdown k-dropdown-content kai-fixed kai-z-[var(--z-dropdown)] kai-max-h-[16rem] kai-max-w-[24rem] kai-min-w-[14rem] kai-overflow-y-auto"
     :class="[
-      bottom !== null
-        ? 'kai-mb-[var(--spacing-1)]'
-        : 'kai-mt-[var(--spacing-1)]',
+      bottom !== null ? 'kai-mb-[var(--spacing-1)]' : 'kai-mt-[var(--spacing-1)]',
       anchorInToken && 'kai-ml-[calc(-1*var(--spacing-1))]',
     ]"
     :style="{
@@ -71,14 +69,9 @@ const panel = usePanel();
       @mousedown.prevent="emit('select', skill.id)"
     >
       <k-dropdown-item
-        :class="[
-          index === selectedIndex &&
-            'kai-[--button-color-back:var(--dropdown-color-hr)]',
-        ]"
+        :class="[index === selectedIndex && 'kai-[--button-color-back:var(--dropdown-color-hr)]']"
       >
-        <span
-          class="kai-w-full kai-inline-flex kai-items-center kai-gap-[var(--spacing-3)]"
-        >
+        <span class="kai-w-full kai-inline-flex kai-items-center kai-gap-[var(--spacing-3)]">
           <span class="kai-truncate kai-leading-[1.5]">{{ skill.label }}</span>
           <span
             class="kai-truncate kai-text-[length:var(--text-xs)]/[1.5] kai-text-[color:var(--color-text-dimmed)]"

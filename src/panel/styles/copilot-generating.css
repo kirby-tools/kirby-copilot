@@ -1,16 +1,16 @@
 @property --copilot-angle {
-  syntax: "<angle>";
+  syntax: '<angle>';
   initial-value: 0deg;
   inherits: false;
 }
 
-.k-field[data-copilot="generating"] .k-input {
+.k-field[data-copilot='generating'] .k-input {
   position: relative;
   outline: none;
 }
 
-.k-field[data-copilot="generating"] .k-input::before {
-  content: "";
+.k-field[data-copilot='generating'] .k-input::before {
+  content: '';
   position: absolute;
   inset: -2px;
   border-radius: calc(var(--input-rounded, var(--rounded)) + 2px);

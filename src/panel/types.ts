@@ -1,77 +1,77 @@
-import type { PluginContext } from "@kirby-tools/licensing";
-import type { KirbyFieldProps, KirbyModelImage } from "kirby-types";
-import type { LogLevel, ReasoningEffort } from "./constants";
+import type { PluginContext } from '@kirby-tools/licensing'
+import type { KirbyFieldProps, KirbyModelImage } from 'kirby-types'
+import type { LogLevel, ReasoningEffort } from './constants'
 
-export type OutputFormat = "text" | "markdown" | "rich-text";
+export type OutputFormat = 'text' | 'markdown' | 'rich-text'
 
-export type Translate = (key: string, data?: Record<string, unknown>) => string;
+export type Translate = (key: string, data?: Record<string, unknown>) => string
 
 export interface ActiveField {
-  element: HTMLElement;
-  path?: string;
+  element: HTMLElement
+  path?: string
 }
 
 export interface PromptContext {
-  prompt: string;
-  files: File[];
-  selectedFieldNames?: string[];
-  insertMode?: "append" | "replace";
+  prompt: string
+  files: File[]
+  selectedFieldNames?: string[]
+  insertMode?: 'append' | 'replace'
 }
 
 export interface ProviderConfig {
-  baseUrl?: string;
-  hasApiKey?: boolean;
-  model?: string;
-  completionModel?: string;
-  options?: Record<string, any>;
+  baseUrl?: string
+  hasApiKey?: boolean
+  model?: string
+  completionModel?: string
+  options?: Record<string, any>
   /**
    * OpenAI only: `chat` forces the Chat Completions API over the default
    * Responses API.
    */
-  api?: "chat" | "responses";
+  api?: 'chat' | 'responses'
 }
 
 export interface CompletionConfig {
-  debounce: number;
+  debounce: number
 }
 
 export interface PromptTemplate {
-  id: string;
-  label: string;
-  prompt: string;
-  createdAt: number;
+  id: string
+  label: string
+  prompt: string
+  createdAt: number
   /** Config-defined templates are read-only for editors. */
-  isReadOnly?: boolean;
+  isReadOnly?: boolean
 }
 
-export type PromptTemplateInput = Pick<PromptTemplate, "label" | "prompt">;
+export type PromptTemplateInput = Pick<PromptTemplate, 'label' | 'prompt'>
 
 export interface Skill {
-  id: string;
-  label: string;
-  instructions: string;
+  id: string
+  label: string
+  instructions: string
 }
 
 export interface PluginConfig {
-  provider: string;
-  providers: Record<string, ProviderConfig>;
-  systemPrompt?: string;
-  reasoningEffort?: ReasoningEffort;
-  promptTemplates?: PromptTemplateInput[];
-  skills?: Skill[];
-  excludedBlocks?: string[];
-  completion?: false | CompletionConfig;
-  logLevel?: LogLevel;
-  agents: boolean;
+  provider: string
+  providers: Record<string, ProviderConfig>
+  systemPrompt?: string
+  reasoningEffort?: ReasoningEffort
+  promptTemplates?: PromptTemplateInput[]
+  skills?: Skill[]
+  excludedBlocks?: string[]
+  completion?: false | CompletionConfig
+  logLevel?: LogLevel
+  agents: boolean
 }
 
 export interface ButtonOptionsResponse {
-  userPrompt?: string | null;
-  systemPrompt?: string | null;
+  userPrompt?: string | null
+  systemPrompt?: string | null
 }
 
 export interface PluginContextResponse extends PluginContext {
-  config: PluginConfig;
+  config: PluginConfig
 }
 
 /**
@@ -83,79 +83,79 @@ export interface PluginContextResponse extends PluginContext {
  */
 export interface KirbyFieldset {
   /** Translated, human-readable block label, not an identifier. */
-  name: string;
+  name: string
   /** Block type identifier (e.g., `text`, `heading`, `image`). */
-  type: string;
+  type: string
   /** Description of the block's purpose, defined in the block blueprint. */
-  description?: string | null;
-  fields?: Record<string, KirbyFieldProps>;
+  description?: string | null
+  fields?: Record<string, KirbyFieldProps>
 }
 
 export interface ConnectedAgent {
-  id: string;
-  name: string;
-  host: string | null;
-  isVerified: boolean;
-  isLocal: boolean;
+  id: string
+  name: string
+  host: string | null
+  isVerified: boolean
+  isLocal: boolean
 }
 
 /** A row of the Agents table. */
 export interface AgentConnection {
-  id: string;
-  agent: ConnectedAgent;
-  account?: string;
-  permissions: string[];
-  lastUsedAt: number | null;
+  id: string
+  agent: ConnectedAgent
+  account?: string
+  permissions: string[]
+  lastUsedAt: number | null
   /** False while the owner's role may not connect agents. */
-  hasRoleAccess: boolean;
+  hasRoleAccess: boolean
   /** Path of the row's dropdown route. */
-  options: string;
+  options: string
 }
 
 export interface CopilotFieldLabels {
-  generate: string;
-  stop: string;
-  undo: string;
-  placeholder: string;
-  reset: string;
-  selectFiles: string;
+  generate: string
+  stop: string
+  undo: string
+  placeholder: string
+  reset: string
+  selectFiles: string
 }
 
 export interface FilePreview {
-  name: string;
-  image: Partial<KirbyModelImage>;
+  name: string
+  image: Partial<KirbyModelImage>
 }
 
 export type CopilotFieldError =
-  | { type: "model"; provider: string }
-  | { type: "field"; field: string }
-  | { type: "userPrompt" };
+  | { type: 'model'; provider: string }
+  | { type: 'field'; field: string }
+  | { type: 'userPrompt' }
 
 export interface InsertOption {
-  value: NonNullable<PromptContext["insertMode"]>;
-  text: string;
+  value: NonNullable<PromptContext['insertMode']>
+  text: string
 }
 
 export interface PromptDialogLabels {
-  preview: string;
-  selectFiles: string;
-  insert: string;
-  search: string;
-  selectPages: string;
-  notFound: string;
-  templates: string;
-  saveTemplate: string;
-  editTemplates: string;
-  noTemplates: string;
-  history: string;
-  fields: string;
-  generate: string;
+  preview: string
+  selectFiles: string
+  insert: string
+  search: string
+  selectPages: string
+  notFound: string
+  templates: string
+  saveTemplate: string
+  editTemplates: string
+  noTemplates: string
+  history: string
+  fields: string
+  generate: string
 }
 
 /** Field the prompt dialog offers as a `{name}` placeholder. */
 export interface PlaceholderField {
-  name: string;
-  label?: string;
+  name: string
+  label?: string
   /** Start of the field's current value. */
-  preview?: string;
+  preview?: string
 }

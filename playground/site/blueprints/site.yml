@@ -232,7 +232,7 @@ tabs:
               - bold
               - italic
               - underline
-              - "|"
+              - '|'
               - copilot
               - copilot-suggestions
             copilot:
@@ -259,10 +259,10 @@ tabs:
             type: textarea
             buttons:
               - headlines
-              - "|"
+              - '|'
               - bold
               - italic
-              - "|"
+              - '|'
               - copilot
             copilot:
               userPrompt: Write a compelling introduction about the future of web development.

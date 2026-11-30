@@ -1,19 +1,19 @@
-import type { Transaction } from "prosemirror-state";
-import type { EditorView } from "prosemirror-view";
-import { EditorState } from "prosemirror-state";
-import { describe, expect, it } from "vitest";
+import type { Transaction } from 'prosemirror-state'
+import type { EditorView } from 'prosemirror-view'
+import { EditorState } from 'prosemirror-state'
+import { describe, expect, it } from 'vitest'
 import {
   createDocFromText,
   getPlainText,
-} from "../../../../../src/panel/components/PromptEditor/editor";
+} from '../../../../../src/panel/components/PromptEditor/editor'
 import {
   commitSkillSuggestion,
   createSkillSuggestPlugin,
-} from "../../../../../src/panel/components/PromptEditor/plugins/skill-suggest";
+} from '../../../../../src/panel/components/PromptEditor/plugins/skill-suggest'
 
 function createHeadlessEditor() {
   let state = EditorState.create({
-    doc: createDocFromText(""),
+    doc: createDocFromText(''),
     plugins: [
       createSkillSuggestPlugin({
         onStateChange: () => {},
@@ -21,34 +21,34 @@ function createHeadlessEditor() {
         getOptionCount: () => 1,
       }),
     ],
-  });
+  })
 
   const view = {
     get state() {
-      return state;
+      return state
     },
     dispatch(tr: Transaction) {
-      state = state.apply(tr);
+      state = state.apply(tr)
     },
     focus() {},
-  } as unknown as EditorView;
+  } as unknown as EditorView
 
   return {
     view,
     getText: () => getPlainText(view.state),
     type(text: string) {
-      view.dispatch(view.state.tr.insertText(text));
+      view.dispatch(view.state.tr.insertText(text))
     },
-  };
+  }
 }
 
-describe("commitSkillSuggestion", () => {
-  it("replaces the typed trigger with the reference token and a trailing space", () => {
-    const editor = createHeadlessEditor();
-    editor.type("Write a headline @skill://br");
+describe('commitSkillSuggestion', () => {
+  it('replaces the typed trigger with the reference token and a trailing space', () => {
+    const editor = createHeadlessEditor()
+    editor.type('Write a headline @skill://br')
 
-    commitSkillSuggestion(editor.view, "brand-voice");
+    commitSkillSuggestion(editor.view, 'brand-voice')
 
-    expect(editor.getText()).toBe("Write a headline @skill://brand-voice ");
-  });
-});
+    expect(editor.getText()).toBe('Write a headline @skill://brand-voice ')
+  })
+})

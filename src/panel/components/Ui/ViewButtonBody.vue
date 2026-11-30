@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, ref } from 'vue'
 
 const props = defineProps({
   label: {
@@ -8,23 +8,23 @@ const props = defineProps({
   },
   icon: {
     type: String,
-    default: "sparkling",
+    default: 'sparkling',
   },
   theme: {
     type: String,
-    default: "notice-icon",
+    default: 'notice-icon',
   },
   isGenerating: Boolean,
   disabled: Boolean,
-});
+})
 
 const emit = defineEmits<{
-  (event: "click"): void;
-  (event: "abort"): void;
-}>();
+  (event: 'click'): void
+  (event: 'abort'): void
+}>()
 
-const isHovering = ref(false);
-const isAbortable = computed(() => isHovering.value && props.isGenerating);
+const isHovering = ref(false)
+const isAbortable = computed(() => isHovering.value && props.isGenerating)
 </script>
 
 <template>

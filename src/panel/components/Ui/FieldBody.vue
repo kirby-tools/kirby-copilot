@@ -1,18 +1,14 @@
 <script setup lang="ts">
-import type { PropType } from "vue";
-import type {
-  CopilotFieldError,
-  CopilotFieldLabels,
-  FilePreview,
-} from "../../types";
+import type { PropType } from 'vue'
+import type { CopilotFieldError, CopilotFieldLabels, FilePreview } from '../../types'
 import {
   disabled as disabledProp,
   help as helpProp,
   id as idProp,
   name as nameProp,
-} from "kirbyuse/props";
-import { computed, nextTick, useTemplateRef } from "vue";
-import FileTags from "./FileTags.vue";
+} from 'kirbyuse/props'
+import { computed, nextTick, useTemplateRef } from 'vue'
+import FileTags from './FileTags.vue'
 
 const props = defineProps({
   ...disabledProp,
@@ -32,23 +28,23 @@ const props = defineProps({
   error: Object as PropType<CopilotFieldError>,
   icon: {
     type: String,
-    default: "sparkling",
+    default: 'sparkling',
   },
   theme: {
     type: String,
-    default: "notice-icon",
+    default: 'notice-icon',
   },
   editable: {
     type: Boolean,
     default: true,
   },
   files: {
-    type: [Boolean, String] as PropType<boolean | "auto">,
+    type: [Boolean, String] as PropType<boolean | 'auto'>,
     default: true,
   },
   prompt: {
     type: String,
-    default: "",
+    default: '',
   },
   userPrompt: String,
   isGenerating: Boolean,
@@ -59,71 +55,68 @@ const props = defineProps({
   },
   /** Note on the file a file view attaches with `files: auto`. */
   modelFileText: String,
-});
+})
 
 const emit = defineEmits<{
-  (event: "generate"): void;
-  (event: "abort"): void;
-  (event: "undo"): void;
-  (event: "pickFiles"): void;
-  (event: "removeFile", index: number): void;
-  (event: "update:prompt", value: string): void;
-}>();
+  (event: 'generate'): void
+  (event: 'abort'): void
+  (event: 'undo'): void
+  (event: 'pickFiles'): void
+  (event: 'removeFile', index: number): void
+  (event: 'update:prompt', value: string): void
+}>()
 
-const attachButton = useTemplateRef<{ focus: () => void }>("attachButton");
+const attachButton = useTemplateRef<{ focus: () => void }>('attachButton')
 
-const canAttachFiles = computed(() => props.files === true);
-const canGenerate = computed(() => !props.disabled && !props.isLoading);
+const canAttachFiles = computed(() => props.files === true)
+const canGenerate = computed(() => !props.disabled && !props.isLoading)
 const canResetPrompt = computed(
-  () =>
-    props.editable && !!props.userPrompt && props.prompt !== props.userPrompt,
-);
+  () => props.editable && !!props.userPrompt && props.prompt !== props.userPrompt,
+)
 // Kirby's input frame reads as "type here", so it needs a prompt or files.
-const hasInputFrame = computed(() => props.editable || canAttachFiles.value);
-const hasFileTags = computed(
-  () => canAttachFiles.value && props.filePreviews.length > 0,
-);
+const hasInputFrame = computed(() => props.editable || canAttachFiles.value)
+const hasFileTags = computed(() => canAttachFiles.value && props.filePreviews.length > 0)
 const actionButtons = computed(() => [
   ...(props.canUndo
     ? [
         {
-          key: "undo",
-          icon: "undo",
+          key: 'undo',
+          icon: 'undo',
           title: props.labels.undo,
           disabled: props.disabled,
-          click: () => emit("undo"),
+          click: () => emit('undo'),
         },
       ]
     : []),
   props.isGenerating
     ? {
-        key: "run",
-        icon: "loader",
+        key: 'run',
+        icon: 'loader',
         text: props.labels.stop,
         click: (event: MouseEvent) => {
           // Generate turns into Stop on the first click of a double-click.
-          if (event.detail > 1) return;
-          emit("abort");
+          if (event.detail > 1) return
+          emit('abort')
         },
       }
     : {
-        key: "run",
-        icon: props.isLoading ? "loader" : props.icon,
+        key: 'run',
+        icon: props.isLoading ? 'loader' : props.icon,
         text: props.labels.generate,
         theme: props.theme,
         disabled: !canGenerate.value,
-        click: () => emit("generate"),
+        click: () => emit('generate'),
       },
-]);
+])
 
 async function removeFile(index: number) {
-  const isLastFile = props.filePreviews.length === 1;
-  emit("removeFile", index);
+  const isLastFile = props.filePreviews.length === 1
+  emit('removeFile', index)
 
   // The tags unmount with the last one, which would drop focus to the body.
   if (isLastFile) {
-    await nextTick();
-    attachButton.value?.focus();
+    await nextTick()
+    attachButton.value?.focus()
   }
 }
 </script>
@@ -148,16 +141,13 @@ async function removeFile(index: number) {
         Missing
         <code>model</code>
         property in the
-        <code>{{
-          `johannschopplich.copilot.providers.${error.provider}`
-        }}</code>
+        <code>{{ `johannschopplich.copilot.providers.${error.provider}` }}</code>
         global configuration.
       </k-text>
     </k-box>
     <k-box v-else-if="error?.type === 'field'" theme="negative">
       <k-text size="small">
-        The <code>{{ error.field }}</code> field does not exist in the current
-        model.
+        The <code>{{ error.field }}</code> field does not exist in the current model.
       </k-text>
     </k-box>
     <k-box v-else-if="error?.type === 'userPrompt'" theme="negative">

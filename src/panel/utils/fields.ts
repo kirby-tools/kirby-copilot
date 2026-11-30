@@ -3,8 +3,8 @@ import type {
   KirbyFieldProps,
   KirbyFieldsetProps,
   KirbyFieldsetTab,
-} from "kirby-types";
-import type { OutputFormat } from "../types";
+} from 'kirby-types'
+import type { OutputFormat } from '../types'
 
 /**
  * Block field behind an inline input of Kirby's default block previews,
@@ -12,23 +12,23 @@ import type { OutputFormat } from "../types";
  */
 /// keep-sorted
 const INLINE_BLOCK_FIELDS: Record<string, string> = {
-  "k-block-type-heading-input": "text",
-  "k-block-type-list-input": "text",
-  "k-block-type-quote-citation": "citation",
-  "k-block-type-quote-text": "text",
-  "k-block-type-text-input": "text",
-};
+  'k-block-type-heading-input': 'text',
+  'k-block-type-list-input': 'text',
+  'k-block-type-quote-citation': 'citation',
+  'k-block-type-quote-text': 'text',
+  'k-block-type-text-input': 'text',
+}
 
 /// keep-sorted
 const FIELD_TYPE_RESPONSE_FORMAT: Record<string, OutputFormat> = {
-  list: "rich-text",
-  markdown: "markdown", // Community plugin field type.
-  textarea: "markdown",
-  writer: "rich-text",
-};
+  list: 'rich-text',
+  markdown: 'markdown', // Community plugin field type.
+  textarea: 'markdown',
+  writer: 'rich-text',
+}
 
 export function getResponseFormat(fieldType: string): OutputFormat {
-  return FIELD_TYPE_RESPONSE_FORMAT[fieldType] ?? "text";
+  return FIELD_TYPE_RESPONSE_FORMAT[fieldType] ?? 'text'
 }
 
 /**
@@ -41,41 +41,37 @@ export function findFieldDefinition(
   fields: KirbyAnyFieldProps[],
   path: string,
 ): KirbyAnyFieldProps | undefined {
-  const [name, ...steps] = path.split(/(?=\+|\/fieldsets\/|\/fields\/)/);
-  let definition: KirbyAnyFieldProps | undefined = fields.find(
-    (field) => field.name === name,
-  );
-  let fieldset: KirbyFieldsetProps | undefined;
+  const [name, ...steps] = path.split(/(?=\+|\/fieldsets\/|\/fields\/)/)
+  let definition: KirbyAnyFieldProps | undefined = fields.find((field) => field.name === name)
+  let fieldset: KirbyFieldsetProps | undefined
 
   for (const step of steps) {
-    if (!definition) return;
+    if (!definition) return
 
-    if (step.startsWith("/fieldsets/")) {
+    if (step.startsWith('/fieldsets/')) {
       fieldset =
-        "fieldsets" in definition
-          ? definition.fieldsets[step.slice("/fieldsets/".length)]
-          : undefined;
-      if (!fieldset) return;
-      continue;
+        'fieldsets' in definition
+          ? definition.fieldsets[step.slice('/fieldsets/'.length)]
+          : undefined
+      if (!fieldset) return
+      continue
     }
 
-    const childName = step.replace(/^\+|^\/fields\//, "");
+    const childName = step.replace(/^\+|^\/fields\//, '')
 
-    if (step.startsWith("+")) {
-      definition =
-        "fields" in definition ? definition.fields[childName] : undefined;
+    if (step.startsWith('+')) {
+      definition = 'fields' in definition ? definition.fields[childName] : undefined
     } else {
       // A block's fields sit in the tabs of its fieldset, the settings of a
       // layout in the tabs of the settings fieldset.
-      const settings =
-        "settings" in definition ? definition.settings : undefined;
-      definition = tabFields((fieldset ?? settings)?.tabs)[childName];
+      const settings = 'settings' in definition ? definition.settings : undefined
+      definition = tabFields((fieldset ?? settings)?.tabs)[childName]
     }
 
-    fieldset = undefined;
+    fieldset = undefined
   }
 
-  return definition;
+  return definition
 }
 
 /**
@@ -89,59 +85,51 @@ export function getFieldPath(
   drawerTabs?: Record<
     string,
     {
-      fields?: Record<string, { endpoints?: { field: string; model: string } }>;
+      fields?: Record<string, { endpoints?: { field: string; model: string } }>
     }
   >,
 ): string | undefined {
-  let outerName: string | undefined;
-  let innerPath = "";
-  let separator = "+";
-  let node: HTMLElement | null = element;
+  let outerName: string | undefined
+  let innerPath = ''
+  let separator = '+'
+  let node: HTMLElement | null = element
 
-  while (node && !node.classList.contains("k-drawer")) {
-    const blockType = getClassSuffix(node, "k-block-container-fieldset-");
-    if (blockType) separator = `/fieldsets/${blockType}/fields/`;
+  while (node && !node.classList.contains('k-drawer')) {
+    const blockType = getClassSuffix(node, 'k-block-container-fieldset-')
+    if (blockType) separator = `/fieldsets/${blockType}/fields/`
 
     const name =
-      getClassSuffix(node, "k-field-name-") ??
-      (outerName ? undefined : getInlineBlockField(node));
+      getClassSuffix(node, 'k-field-name-') ?? (outerName ? undefined : getInlineBlockField(node))
     if (name) {
-      if (outerName) innerPath = separator + outerName + innerPath;
-      outerName = name;
-      separator = "+";
+      if (outerName) innerPath = separator + outerName + innerPath
+      outerName = name
+      separator = '+'
     }
 
-    node = node.parentElement;
+    node = node.parentElement
   }
 
-  if (!outerName) return;
-  if (!node) return outerName + innerPath;
+  if (!outerName) return
+  if (!node) return outerName + innerPath
 
   const endpoints = Object.values(drawerTabs ?? {})
     .map((tab) => tab.fields?.[outerName]?.endpoints)
-    .find(Boolean);
-  if (!endpoints) return;
+    .find(Boolean)
+  if (!endpoints) return
 
-  return endpoints.field.slice(`${endpoints.model}/fields/`.length) + innerPath;
+  return endpoints.field.slice(`${endpoints.model}/fields/`.length) + innerPath
 }
 
-function tabFields(
-  tabs?: Record<string, KirbyFieldsetTab>,
-): Record<string, KirbyFieldProps> {
-  return Object.assign(
-    {},
-    ...Object.values(tabs ?? {}).map((tab) => tab.fields),
-  );
+function tabFields(tabs?: Record<string, KirbyFieldsetTab>): Record<string, KirbyFieldProps> {
+  return Object.assign({}, ...Object.values(tabs ?? {}).map((tab) => tab.fields))
 }
 
 function getClassSuffix(element: HTMLElement, prefix: string) {
   return [...element.classList]
     .find((className) => className.startsWith(prefix))
-    ?.slice(prefix.length);
+    ?.slice(prefix.length)
 }
 
 function getInlineBlockField(element: HTMLElement) {
-  return [...element.classList]
-    .map((className) => INLINE_BLOCK_FIELDS[className])
-    .find(Boolean);
+  return [...element.classList].map((className) => INLINE_BLOCK_FIELDS[className]).find(Boolean)
 }

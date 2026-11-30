@@ -1,38 +1,33 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref } from 'vue'
 
 const emit = defineEmits<{
-  (event: "close"): void;
-}>();
+  (event: 'close'): void
+}>()
 
-const dropdown = ref();
+const dropdown = ref()
 
 function close() {
-  dropdown.value?.close();
+  dropdown.value?.close()
 }
 
 function open(opener?: HTMLElement) {
-  dropdown.value?.open(opener);
+  dropdown.value?.open(opener)
 }
 
 function toggle() {
-  dropdown.value?.toggle();
+  dropdown.value?.toggle()
 }
 
 defineExpose({
   close,
   open,
   toggle,
-});
+})
 </script>
 
 <template>
-  <k-dropdown
-    ref="dropdown"
-    align-x="start"
-    :navigate="false"
-    class="k-copilot-dropdown-content"
-  >
+  <k-dropdown ref="dropdown" align-x="start" :navigate="false" class="k-copilot-dropdown-content">
     <k-navigate
       element="nav"
       axis="y"
@@ -62,9 +57,7 @@ defineExpose({
 
 /* Mimic: https://github.com/getkirby/kirby/blob/42cd286dab62d87a331e53abfe103e4fba118dd6/panel/src/components/Dropdowns/PicklistDropdown.vue#L91 */
 .k-copilot-dropdown-content .k-copilot-dropdown-content-body {
-  max-height: calc(
-    var(--button-height) * 9.5 + 2px * 9 + var(--dropdown-padding)
-  );
+  max-height: calc(var(--button-height) * 9.5 + 2px * 9 + var(--dropdown-padding));
   overflow-y: auto;
   outline-offset: -2px;
   overscroll-behavior: contain;

@@ -1,5 +1,5 @@
-import { resolveLanguageModel, useStreamText } from "./composables/ai";
-import { usePluginContext } from "./composables/plugin";
+import { resolveLanguageModel, useStreamText } from './composables/ai'
+import { usePluginContext } from './composables/plugin'
 
 /**
  * API surface for other plugins, registered as
@@ -12,7 +12,7 @@ import { usePluginContext } from "./composables/plugin";
 export const copilotThirdPartyApi = {
   apiVersion: 2,
   resolvePluginContext: usePluginContext,
-  streamText: (options: Omit<Parameters<typeof useStreamText>[0], "output">) =>
+  streamText: (options: Omit<Parameters<typeof useStreamText>[0], 'output'>) =>
     useStreamText(options),
   resolveLanguageModel,
-};
+}

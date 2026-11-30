@@ -1,74 +1,72 @@
-import type { PromptTemplateInput } from "../types";
-import { useDialog, usePanel } from "kirbyuse";
-import { usePromptTemplates } from "./templates";
+import type { PromptTemplateInput } from '../types'
+import { useDialog, usePanel } from 'kirbyuse'
+import { usePromptTemplates } from './templates'
 
 export function useTemplateDialogs() {
-  const panel = usePanel();
-  const { openFieldsDialog } = useDialog();
-  const { templates, addTemplate, setTemplates } = usePromptTemplates();
+  const panel = usePanel()
+  const { openFieldsDialog } = useDialog()
+  const { templates, addTemplate, setTemplates } = usePromptTemplates()
 
   async function openSaveTemplateDialog(currentPrompt: string) {
     const result = await openFieldsDialog<{ label: string }>({
       fields: {
         label: {
-          label: panel.t("johannschopplich.copilot.template.label"),
-          type: "text",
+          label: panel.t('johannschopplich.copilot.template.label'),
+          type: 'text',
           required: true,
           autofocus: true,
         },
       },
       value: {
-        label: "",
+        label: '',
       },
-    });
+    })
 
     if (result?.label) {
-      addTemplate(result.label, currentPrompt);
+      addTemplate(result.label, currentPrompt)
     }
   }
 
   async function openEditTemplatesDialog() {
     const result = await openFieldsDialog<{
-      templates: (PromptTemplateInput & { toDelete?: boolean })[];
+      templates: (PromptTemplateInput & { toDelete?: boolean })[]
     }>({
-      size: "huge",
+      size: 'huge',
       fields: {
         templates: {
-          label: panel.t("johannschopplich.copilot.templates"),
-          type: "structure",
-          empty: panel.t("johannschopplich.copilot.template.empty"),
+          label: panel.t('johannschopplich.copilot.templates'),
+          type: 'structure',
+          empty: panel.t('johannschopplich.copilot.template.empty'),
           columns: {
             label: {
-              label: panel.t("johannschopplich.copilot.template.label"),
-              width: "1/4",
+              label: panel.t('johannschopplich.copilot.template.label'),
+              width: '1/4',
             },
             prompt: {
-              label: panel.t("johannschopplich.copilot.prompt.label"),
-              width: "2/4",
+              label: panel.t('johannschopplich.copilot.prompt.label'),
+              width: '2/4',
             },
             toDelete: {
-              label: panel.t("johannschopplich.copilot.template.delete"),
-              width: "1/4",
+              label: panel.t('johannschopplich.copilot.template.delete'),
+              width: '1/4',
               mobile: true,
             },
           },
           fields: {
             label: {
-              label: panel.t("johannschopplich.copilot.template.label"),
-              type: "text",
+              label: panel.t('johannschopplich.copilot.template.label'),
+              type: 'text',
               required: true,
             },
             prompt: {
-              label: panel.t("johannschopplich.copilot.prompt.label"),
-              type: "textarea",
+              label: panel.t('johannschopplich.copilot.prompt.label'),
+              type: 'textarea',
               required: true,
             },
             toDelete: {
-              label: panel.t("johannschopplich.copilot.template.delete"),
-              type: "toggle",
-              text: panel.t(
-                "johannschopplich.copilot.template.markForDeletion",
-              ),
+              label: panel.t('johannschopplich.copilot.template.delete'),
+              type: 'toggle',
+              text: panel.t('johannschopplich.copilot.template.markForDeletion'),
             },
           },
         },
@@ -80,18 +78,16 @@ export function useTemplateDialogs() {
           toDelete: false,
         })),
       },
-    });
+    })
 
     if (result?.templates) {
-      const templatesToKeep = result.templates.filter(
-        (template) => !template.toDelete,
-      );
-      setTemplates(templatesToKeep);
+      const templatesToKeep = result.templates.filter((template) => !template.toDelete)
+      setTemplates(templatesToKeep)
     }
   }
 
   return {
     openSaveTemplateDialog,
     openEditTemplatesDialog,
-  };
+  }
 }

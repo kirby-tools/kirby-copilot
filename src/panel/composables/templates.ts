@@ -1,103 +1,94 @@
-import type { PromptTemplate, PromptTemplateInput } from "../types";
-import { createGlobalState } from "kirbyuse";
-import { generateRandomId } from "utilful";
-import { computed, reactive } from "vue";
-import { getHashedStorageKey } from "../utils/shared";
+import type { PromptTemplate, PromptTemplateInput } from '../types'
+import { createGlobalState } from 'kirbyuse'
+import { generateRandomId } from 'utilful'
+import { computed, reactive } from 'vue'
+import { getHashedStorageKey } from '../utils/shared'
 
-const TEMPLATE_LIMIT = 50;
+const TEMPLATE_LIMIT = 50
 
 const usePromptTemplatesState = createGlobalState(() => {
-  const storageKey = getHashedStorageKey("templates", window.location.hostname);
-  const storedTemplates = localStorage.getItem(storageKey);
-  const initialTemplates: PromptTemplate[] = storedTemplates
-    ? JSON.parse(storedTemplates)
-    : [];
+  const storageKey = getHashedStorageKey('templates', window.location.hostname)
+  const storedTemplates = localStorage.getItem(storageKey)
+  const initialTemplates: PromptTemplate[] = storedTemplates ? JSON.parse(storedTemplates) : []
 
   const state = reactive({
     templates: initialTemplates,
     configTemplates: [] as PromptTemplate[],
-  });
+  })
 
   return {
     state,
     storageKey,
-  };
-});
+  }
+})
 
 export function usePromptTemplates() {
-  const { state, storageKey } = usePromptTemplatesState();
+  const { state, storageKey } = usePromptTemplatesState()
 
-  const allTemplates = computed(() => [
-    ...state.configTemplates,
-    ...state.templates,
-  ]);
+  const allTemplates = computed(() => [...state.configTemplates, ...state.templates])
 
   function saveTemplates() {
-    localStorage.setItem(storageKey, JSON.stringify(state.templates));
+    localStorage.setItem(storageKey, JSON.stringify(state.templates))
   }
 
   function addTemplate(label: string, prompt: string) {
-    const trimmedLabel = label?.trim();
-    const trimmedPrompt = prompt?.trim();
+    const trimmedLabel = label?.trim()
+    const trimmedPrompt = prompt?.trim()
 
-    if (!trimmedLabel || !trimmedPrompt) return;
+    if (!trimmedLabel || !trimmedPrompt) return
 
     const template: PromptTemplate = {
       id: generateRandomId(),
       label: trimmedLabel,
       prompt: trimmedPrompt,
       createdAt: Date.now(),
-    };
-
-    state.templates.unshift(template);
-
-    if (state.templates.length > TEMPLATE_LIMIT) {
-      state.templates.splice(TEMPLATE_LIMIT);
     }
 
-    saveTemplates();
-    return template;
+    state.templates.unshift(template)
+
+    if (state.templates.length > TEMPLATE_LIMIT) {
+      state.templates.splice(TEMPLATE_LIMIT)
+    }
+
+    saveTemplates()
+    return template
   }
 
   function setTemplates(newTemplates: PromptTemplateInput[]) {
-    const existingTemplates = [...state.templates];
-    const result: PromptTemplate[] = [];
+    const existingTemplates = [...state.templates]
+    const result: PromptTemplate[] = []
 
     for (const newTemplate of newTemplates) {
-      if (!newTemplate.label || !newTemplate.prompt) continue;
+      if (!newTemplate.label || !newTemplate.prompt) continue
 
-      const trimmedLabel = newTemplate.label.trim();
-      const trimmedPrompt = newTemplate.prompt.trim();
-      if (!trimmedLabel || !trimmedPrompt) continue;
+      const trimmedLabel = newTemplate.label.trim()
+      const trimmedPrompt = newTemplate.prompt.trim()
+      if (!trimmedLabel || !trimmedPrompt) continue
 
-      let existingIndex = existingTemplates.findIndex(
-        (template) => template.label === trimmedLabel,
-      );
+      let existingIndex = existingTemplates.findIndex((template) => template.label === trimmedLabel)
       if (existingIndex === -1) {
-        existingIndex = existingTemplates.findIndex(
-          (template) => template.prompt === trimmedPrompt,
-        );
+        existingIndex = existingTemplates.findIndex((template) => template.prompt === trimmedPrompt)
       }
 
       if (existingIndex !== -1) {
-        const selectedTemplate = existingTemplates.splice(existingIndex, 1)[0]!;
+        const selectedTemplate = existingTemplates.splice(existingIndex, 1)[0]!
         result.push({
           ...selectedTemplate,
           label: trimmedLabel,
           prompt: trimmedPrompt,
-        });
+        })
       } else {
         result.push({
           id: generateRandomId(),
           label: trimmedLabel,
           prompt: trimmedPrompt,
           createdAt: Date.now(),
-        });
+        })
       }
     }
 
-    state.templates = result.slice(0, TEMPLATE_LIMIT);
-    saveTemplates();
+    state.templates = result.slice(0, TEMPLATE_LIMIT)
+    saveTemplates()
   }
 
   function setConfigTemplates(newTemplates: PromptTemplateInput[]) {
@@ -106,7 +97,7 @@ export function usePromptTemplates() {
       id: `config-${index}`,
       createdAt: 0,
       isReadOnly: true,
-    }));
+    }))
   }
 
   return {
@@ -115,5 +106,5 @@ export function usePromptTemplates() {
     addTemplate,
     setTemplates,
     setConfigTemplates,
-  };
+  }
 }

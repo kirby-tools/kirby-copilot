@@ -1,33 +1,32 @@
-import type { LanguageModelV4StreamPart } from "@ai-sdk/provider";
-import { AISDKError, Output, simulateReadableStream } from "ai";
-import { MockLanguageModelV4 } from "ai/test";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { z } from "zod";
+import type { LanguageModelV4StreamPart } from '@ai-sdk/provider'
+import { AISDKError, Output, simulateReadableStream } from 'ai'
+import { MockLanguageModelV4 } from 'ai/test'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { z } from 'zod'
 import {
   runStructuredGeneration,
   runTextGeneration,
-} from "../../../src/panel/composables/generation-run";
-import { useLogger } from "../../../src/panel/composables/logger";
+} from '../../../src/panel/composables/generation-run'
+import { useLogger } from '../../../src/panel/composables/logger'
 
 const pluginContext = vi.hoisted(() => ({
   config: {} as Record<string, unknown>,
-}));
+}))
 
 const panel = {
   isLoading: false,
-  view: { title: "Test Page" },
+  view: { title: 'Test Page' },
   t: (key: string) => key,
   notification: {
     success: vi.fn(),
     error: vi.fn(),
     info: vi.fn(),
   },
-};
+}
 
-vi.mock("kirbyuse", async (importOriginal) => {
-  const { baseKirbyuseMock } = await import("../helpers/mock-kirbyuse");
-  const { createGlobalState } =
-    await importOriginal<typeof import("kirbyuse")>();
+vi.mock('kirbyuse', async (importOriginal) => {
+  const { baseKirbyuseMock } = await import('../helpers/mock-kirbyuse')
+  const { createGlobalState } = await importOriginal<typeof import('kirbyuse')>()
   return {
     ...baseKirbyuseMock(),
     createGlobalState,
@@ -35,33 +34,33 @@ vi.mock("kirbyuse", async (importOriginal) => {
     useContent: () => ({
       currentContent: { value: {} },
     }),
-  };
-});
+  }
+})
 
 // Load the real AI SDK so runs stream through the same code path as production.
-vi.mock("../../../src/panel/utils/ai", () => ({
-  loadAISDK: () => import("ai"),
-}));
+vi.mock('../../../src/panel/utils/ai', () => ({
+  loadAISDK: () => import('ai'),
+}))
 
 // Tests inject their model directly, so the generation run's context fetch
 // never has to hit the Panel API.
-vi.mock("../../../src/panel/composables/plugin", () => ({
+vi.mock('../../../src/panel/composables/plugin', () => ({
   usePluginContext: () => Promise.resolve(pluginContext),
-}));
+}))
 
 function createTextModel(deltas: string[]) {
   const chunks: LanguageModelV4StreamPart[] = [
-    { type: "stream-start", warnings: [] },
-    { type: "text-start", id: "1" },
+    { type: 'stream-start', warnings: [] },
+    { type: 'text-start', id: '1' },
     ...deltas.map((delta): LanguageModelV4StreamPart => ({
-      type: "text-delta",
-      id: "1",
+      type: 'text-delta',
+      id: '1',
       delta,
     })),
-    { type: "text-end", id: "1" },
+    { type: 'text-end', id: '1' },
     {
-      type: "finish",
-      finishReason: { unified: "stop", raw: undefined },
+      type: 'finish',
+      finishReason: { unified: 'stop', raw: undefined },
       usage: {
         inputTokens: {
           total: 1,
@@ -72,257 +71,254 @@ function createTextModel(deltas: string[]) {
         outputTokens: { total: 1, text: undefined, reasoning: undefined },
       },
     },
-  ];
+  ]
 
   return new MockLanguageModelV4({
     doStream: async () => ({
       stream: simulateReadableStream({ chunks }),
     }),
-  });
+  })
 }
 
 function createFailingModel(error: unknown, deltas: string[] = []) {
   const chunks: LanguageModelV4StreamPart[] = [
-    { type: "stream-start", warnings: [] },
-    { type: "text-start", id: "1" },
+    { type: 'stream-start', warnings: [] },
+    { type: 'text-start', id: '1' },
     ...deltas.map((delta): LanguageModelV4StreamPart => ({
-      type: "text-delta",
-      id: "1",
+      type: 'text-delta',
+      id: '1',
       delta,
     })),
-    { type: "error", error },
-  ];
+    { type: 'error', error },
+  ]
 
   return new MockLanguageModelV4({
     doStream: async () => ({
       stream: simulateReadableStream({ chunks }),
     }),
-  });
+  })
 }
 
 beforeEach(() => {
-  vi.clearAllMocks();
-  vi.unstubAllGlobals();
-  vi.unstubAllEnvs();
-  panel.isLoading = false;
-  pluginContext.config = {};
-});
+  vi.clearAllMocks()
+  vi.unstubAllGlobals()
+  vi.unstubAllEnvs()
+  panel.isLoading = false
+  pluginContext.config = {}
+})
 
-describe("runTextGeneration", () => {
-  it("streams every delta into the sink and reports success once", async () => {
-    const writtenDeltas: string[] = [];
-    let isLoadingDuringStream: boolean | undefined;
+describe('runTextGeneration', () => {
+  it('streams every delta into the sink and reports success once', async () => {
+    const writtenDeltas: string[] = []
+    let isLoadingDuringStream: boolean | undefined
 
     const run = runTextGeneration({
       streamOptions: {
-        userPrompt: "Write a haiku",
-        model: createTextModel(["Silent", " pond"]),
+        userPrompt: 'Write a haiku',
+        model: createTextModel(['Silent', ' pond']),
       },
       sink: {
         write: (delta) => {
-          isLoadingDuringStream ??= panel.isLoading;
-          writtenDeltas.push(delta);
+          isLoadingDuringStream ??= panel.isLoading
+          writtenDeltas.push(delta)
         },
       },
-    });
+    })
 
-    expect(run).toBeDefined();
-    await run!.done;
+    expect(run).toBeDefined()
+    await run!.done
 
-    expect(writtenDeltas.join("")).toBe("Silent pond");
-    expect(isLoadingDuringStream).toBe(true);
-    expect(panel.isLoading).toBe(false);
-    expect(panel.notification.success).toHaveBeenCalledOnce();
-    expect(panel.notification.error).not.toHaveBeenCalled();
-  });
+    expect(writtenDeltas.join('')).toBe('Silent pond')
+    expect(isLoadingDuringStream).toBe(true)
+    expect(panel.isLoading).toBe(false)
+    expect(panel.notification.success).toHaveBeenCalledOnce()
+    expect(panel.notification.error).not.toHaveBeenCalled()
+  })
 
-  it("resolves the editor prompt and sends the selection as is", async () => {
-    const model = createTextModel(["Done"]);
+  it('resolves the editor prompt and sends the selection as is', async () => {
+    const model = createTextModel(['Done'])
 
     const run = runTextGeneration({
       streamOptions: {
-        userPrompt: "Improve {title}",
-        selection: "Keep {title}",
-        responseFormat: "text",
+        userPrompt: 'Improve {title}',
+        selection: 'Keep {title}',
+        responseFormat: 'text',
         model,
       },
       sink: { write: () => {} },
-    });
-    await run!.done;
+    })
+    await run!.done
 
     expect(model.doStreamCalls[0]?.prompt.at(-1)).toEqual({
-      role: "user",
+      role: 'user',
       content: [
         {
-          type: "text",
-          text: "<response_format>text</response_format>\n\n<selection>\nKeep {title}\n</selection>\n\nImprove Test Page",
+          type: 'text',
+          text: '<response_format>text</response_format>\n\n<selection>\nKeep {title}\n</selection>\n\nImprove Test Page',
         },
       ],
       providerOptions: undefined,
-    });
-  });
+    })
+  })
 
-  it("falls back to the global system prompt and log level", async () => {
-    vi.stubEnv("DEV", false);
-    pluginContext.config = { systemPrompt: "Be brief.", logLevel: "debug" };
-    const model = createTextModel(["Done"]);
+  it('falls back to the global system prompt and log level', async () => {
+    vi.stubEnv('DEV', false)
+    pluginContext.config = { systemPrompt: 'Be brief.', logLevel: 'debug' }
+    const model = createTextModel(['Done'])
 
     const run = runTextGeneration({
-      streamOptions: { userPrompt: "Write", model },
+      streamOptions: { userPrompt: 'Write', model },
       sink: { write: () => {} },
-    });
-    await run!.done;
+    })
+    await run!.done
 
-    expect(useLogger().info).toHaveBeenCalledWith(
-      "System prompt:",
-      "Be brief.",
-    );
-  });
+    expect(useLogger().info).toHaveBeenCalledWith('System prompt:', 'Be brief.')
+  })
 
-  it("stops writing and suppresses all notifications when aborted mid-stream", async () => {
-    const writtenDeltas: string[] = [];
+  it('stops writing and suppresses all notifications when aborted mid-stream', async () => {
+    const writtenDeltas: string[] = []
 
     const run = runTextGeneration({
       streamOptions: {
-        userPrompt: "Write",
-        model: createTextModel(["First line\n", "Second line\n"]),
+        userPrompt: 'Write',
+        model: createTextModel(['First line\n', 'Second line\n']),
       },
       sink: {
         write: (delta) => {
-          writtenDeltas.push(delta);
-          run!.abort();
+          writtenDeltas.push(delta)
+          run!.abort()
         },
       },
-    });
+    })
 
-    await run!.done;
+    await run!.done
 
-    expect(writtenDeltas).toEqual(["First line\n"]);
-    expect(panel.notification.success).not.toHaveBeenCalled();
-    expect(panel.notification.error).not.toHaveBeenCalled();
-    expect(panel.isLoading).toBe(false);
-  });
+    expect(writtenDeltas).toEqual(['First line\n'])
+    expect(panel.notification.success).not.toHaveBeenCalled()
+    expect(panel.notification.error).not.toHaveBeenCalled()
+    expect(panel.isLoading).toBe(false)
+  })
 
-  it("surfaces stream failures as an error notification and clears the loading state", async () => {
+  it('surfaces stream failures as an error notification and clears the loading state', async () => {
     const run = runTextGeneration({
       streamOptions: {
-        userPrompt: "Write",
+        userPrompt: 'Write',
         model: createFailingModel(
           new AISDKError({
-            name: "TestUpstreamError",
-            message: "Upstream exploded",
+            name: 'TestUpstreamError',
+            message: 'Upstream exploded',
           }),
         ),
       },
       sink: { write: () => {} },
-    });
+    })
 
-    await run!.done;
+    await run!.done
 
-    expect(panel.notification.error).toHaveBeenCalledWith("Upstream exploded");
-    expect(panel.notification.success).not.toHaveBeenCalled();
-    expect(panel.isLoading).toBe(false);
-  });
+    expect(panel.notification.error).toHaveBeenCalledWith('Upstream exploded')
+    expect(panel.notification.success).not.toHaveBeenCalled()
+    expect(panel.isLoading).toBe(false)
+  })
 
-  it("falls back to the generic error notification when the stream fails with a TypeError", async () => {
+  it('falls back to the generic error notification when the stream fails with a TypeError', async () => {
     const run = runTextGeneration({
       streamOptions: {
-        userPrompt: "Write",
+        userPrompt: 'Write',
         // A browser rejects a dead `fetch` with a `TypeError` carrying no
         // `cause`, which the SDK passes through without wrapping.
-        model: createFailingModel(new TypeError("Failed to fetch")),
+        model: createFailingModel(new TypeError('Failed to fetch')),
       },
       sink: { write: () => {} },
-    });
+    })
 
-    await run!.done;
+    await run!.done
 
     expect(panel.notification.error).toHaveBeenCalledWith(
-      "johannschopplich.copilot.notification.error",
-    );
-    expect(panel.notification.success).not.toHaveBeenCalled();
-  });
+      'johannschopplich.copilot.notification.error',
+    )
+    expect(panel.notification.success).not.toHaveBeenCalled()
+  })
 
-  it("surfaces a stream failure that arrives after the first deltas", async () => {
-    const writtenDeltas: string[] = [];
-    const persistFinal = vi.fn();
+  it('surfaces a stream failure that arrives after the first deltas', async () => {
+    const writtenDeltas: string[] = []
+    const persistFinal = vi.fn()
 
     const run = runTextGeneration({
       streamOptions: {
-        userPrompt: "Write",
+        userPrompt: 'Write',
         model: createFailingModel(
           new AISDKError({
-            name: "TestUpstreamError",
-            message: "Upstream exploded",
+            name: 'TestUpstreamError',
+            message: 'Upstream exploded',
           }),
-          ["First line\n"],
+          ['First line\n'],
         ),
       },
       sink: {
         write: (delta) => {
-          writtenDeltas.push(delta);
+          writtenDeltas.push(delta)
         },
         persistFinal,
       },
-    });
+    })
 
-    await run!.done;
+    await run!.done
 
-    expect(writtenDeltas).toEqual(["First line\n"]);
-    expect(persistFinal).not.toHaveBeenCalled();
-    expect(panel.notification.error).toHaveBeenCalledWith("Upstream exploded");
-    expect(panel.notification.success).not.toHaveBeenCalled();
-  });
+    expect(writtenDeltas).toEqual(['First line\n'])
+    expect(persistFinal).not.toHaveBeenCalled()
+    expect(panel.notification.error).toHaveBeenCalledWith('Upstream exploded')
+    expect(panel.notification.success).not.toHaveBeenCalled()
+  })
 
-  it("persists the result once after streaming when the sink provides persistFinal", async () => {
-    const events: string[] = [];
+  it('persists the result once after streaming when the sink provides persistFinal', async () => {
+    const events: string[] = []
 
     const run = runTextGeneration({
       streamOptions: {
-        userPrompt: "Write",
-        model: createTextModel(["First line\n", "Second line\n"]),
+        userPrompt: 'Write',
+        model: createTextModel(['First line\n', 'Second line\n']),
       },
       sink: {
         write: () => {
-          events.push("write");
+          events.push('write')
         },
         persistFinal: () => {
-          events.push("persist");
+          events.push('persist')
         },
       },
-    });
+    })
 
-    await run!.done;
+    await run!.done
 
-    expect(events).toEqual(["write", "write", "persist"]);
-    expect(panel.notification.success).toHaveBeenCalledOnce();
-  });
+    expect(events).toEqual(['write', 'write', 'persist'])
+    expect(panel.notification.success).toHaveBeenCalledOnce()
+  })
 
-  it("skips the success notification when persistFinal resolves false", async () => {
+  it('skips the success notification when persistFinal resolves false', async () => {
     const run = runTextGeneration({
       streamOptions: {
-        userPrompt: "Write",
-        model: createTextModel(["Hello"]),
+        userPrompt: 'Write',
+        model: createTextModel(['Hello']),
       },
       sink: {
         write: () => {},
         persistFinal: async () => false,
       },
-    });
+    })
 
-    await run!.done;
+    await run!.done
 
-    expect(panel.notification.success).not.toHaveBeenCalled();
-    expect(panel.notification.error).not.toHaveBeenCalled();
-  });
+    expect(panel.notification.success).not.toHaveBeenCalled()
+    expect(panel.notification.error).not.toHaveBeenCalled()
+  })
 
-  it("skips persistFinal when aborted during the last write", async () => {
-    const persistFinal = vi.fn();
+  it('skips persistFinal when aborted during the last write', async () => {
+    const persistFinal = vi.fn()
 
     const run = runTextGeneration({
       streamOptions: {
-        userPrompt: "Write",
-        model: createTextModel(["Only line\n"]),
+        userPrompt: 'Write',
+        model: createTextModel(['Only line\n']),
       },
       sink: {
         // Aborting inside the last write simulates a cancellation that lands
@@ -330,131 +326,131 @@ describe("runTextGeneration", () => {
         write: () => run!.abort(),
         persistFinal,
       },
-    });
+    })
 
-    await run!.done;
+    await run!.done
 
-    expect(persistFinal).not.toHaveBeenCalled();
-    expect(panel.notification.success).not.toHaveBeenCalled();
-  });
+    expect(persistFinal).not.toHaveBeenCalled()
+    expect(panel.notification.success).not.toHaveBeenCalled()
+  })
 
-  it("aborts on Escape with escapeToAbort and detaches the keydown listener afterwards", async () => {
-    const keydownListeners = new Set<(event: { key: string }) => void>();
-    vi.stubGlobal("document", {
+  it('aborts on Escape with escapeToAbort and detaches the keydown listener afterwards', async () => {
+    const keydownListeners = new Set<(event: { key: string }) => void>()
+    vi.stubGlobal('document', {
       addEventListener: (type: string, handler: never) => {
-        if (type === "keydown") keydownListeners.add(handler);
+        if (type === 'keydown') keydownListeners.add(handler)
       },
       removeEventListener: (type: string, handler: never) => {
-        if (type === "keydown") keydownListeners.delete(handler);
+        if (type === 'keydown') keydownListeners.delete(handler)
       },
-    });
+    })
 
-    const writtenDeltas: string[] = [];
+    const writtenDeltas: string[] = []
 
     const run = runTextGeneration({
       streamOptions: {
-        userPrompt: "Write",
-        model: createTextModel(["First line\n", "Second line\n"]),
+        userPrompt: 'Write',
+        model: createTextModel(['First line\n', 'Second line\n']),
       },
       escapeToAbort: true,
       sink: {
         write: (delta) => {
-          writtenDeltas.push(delta);
-          for (const listener of keydownListeners) listener({ key: "Escape" });
+          writtenDeltas.push(delta)
+          for (const listener of keydownListeners) listener({ key: 'Escape' })
         },
       },
-    });
+    })
 
-    await run!.done;
+    await run!.done
 
-    expect(writtenDeltas).toEqual(["First line\n"]);
-    expect(panel.notification.success).not.toHaveBeenCalled();
-    expect(keydownListeners.size).toBe(0);
-  });
-});
+    expect(writtenDeltas).toEqual(['First line\n'])
+    expect(panel.notification.success).not.toHaveBeenCalled()
+    expect(keydownListeners.size).toBe(0)
+  })
+})
 
-describe("concurrent generation runs", () => {
-  it("declines a second run with a notification while one is active and accepts runs again afterwards", async () => {
-    const rejectedSinkWrite = vi.fn();
-    let rejectedRun: unknown = "unset";
+describe('concurrent generation runs', () => {
+  it('declines a second run with a notification while one is active and accepts runs again afterwards', async () => {
+    const rejectedSinkWrite = vi.fn()
+    let rejectedRun: unknown = 'unset'
 
     const activeRun = runTextGeneration({
       streamOptions: {
-        userPrompt: "Write",
-        model: createTextModel(["Only line\n"]),
+        userPrompt: 'Write',
+        model: createTextModel(['Only line\n']),
       },
       sink: {
         write: () => {
           rejectedRun = runTextGeneration({
             streamOptions: {
-              userPrompt: "Write again",
-              model: createTextModel(["Never streamed\n"]),
+              userPrompt: 'Write again',
+              model: createTextModel(['Never streamed\n']),
             },
             sink: { write: rejectedSinkWrite },
-          });
+          })
         },
       },
-    });
+    })
 
-    await activeRun!.done;
+    await activeRun!.done
 
-    expect(rejectedRun).toBeUndefined();
-    expect(rejectedSinkWrite).not.toHaveBeenCalled();
+    expect(rejectedRun).toBeUndefined()
+    expect(rejectedSinkWrite).not.toHaveBeenCalled()
     expect(panel.notification.info).toHaveBeenCalledWith(
-      "johannschopplich.copilot.notification.running",
-    );
-    expect(panel.notification.success).toHaveBeenCalledOnce();
+      'johannschopplich.copilot.notification.running',
+    )
+    expect(panel.notification.success).toHaveBeenCalledOnce()
 
     const followUpRun = runTextGeneration({
       streamOptions: {
-        userPrompt: "Write later",
-        model: createTextModel(["Accepted\n"]),
+        userPrompt: 'Write later',
+        model: createTextModel(['Accepted\n']),
       },
       sink: { write: () => {} },
-    });
+    })
 
-    expect(followUpRun).toBeDefined();
-    await followUpRun!.done;
-  });
-});
+    expect(followUpRun).toBeDefined()
+    await followUpRun!.done
+  })
+})
 
-describe("runStructuredGeneration", () => {
-  it("streams partial objects into the sink and persists the validated result once", async () => {
-    const writtenPartials: unknown[] = [];
-    const persistedResults: unknown[] = [];
+describe('runStructuredGeneration', () => {
+  it('streams partial objects into the sink and persists the validated result once', async () => {
+    const writtenPartials: unknown[] = []
+    const persistedResults: unknown[] = []
 
     const run = runStructuredGeneration({
       streamOptions: {
-        userPrompt: "Fill the fields",
+        userPrompt: 'Fill the fields',
         model: createTextModel(['{"title":', '"Quiet', ' garden"}']),
         output: Output.object({ schema: z.object({ title: z.string() }) }),
       },
       sink: {
         writePartial: (partial) => {
-          writtenPartials.push(partial);
+          writtenPartials.push(partial)
         },
         persistFinal: (final) => {
-          persistedResults.push(final);
+          persistedResults.push(final)
         },
       },
-    });
+    })
 
-    expect(run).toBeDefined();
-    await run!.done;
+    expect(run).toBeDefined()
+    await run!.done
 
-    expect(writtenPartials.length).toBeGreaterThan(0);
-    expect(writtenPartials.at(-1)).toEqual({ title: "Quiet garden" });
-    expect(persistedResults).toEqual([{ title: "Quiet garden" }]);
-    expect(panel.notification.success).toHaveBeenCalledOnce();
-    expect(panel.notification.error).not.toHaveBeenCalled();
-  });
+    expect(writtenPartials.length).toBeGreaterThan(0)
+    expect(writtenPartials.at(-1)).toEqual({ title: 'Quiet garden' })
+    expect(persistedResults).toEqual([{ title: 'Quiet garden' }])
+    expect(panel.notification.success).toHaveBeenCalledOnce()
+    expect(panel.notification.error).not.toHaveBeenCalled()
+  })
 
-  it("skips persistFinal and stays silent when aborted mid-stream", async () => {
-    const persistFinal = vi.fn();
+  it('skips persistFinal and stays silent when aborted mid-stream', async () => {
+    const persistFinal = vi.fn()
 
     const run = runStructuredGeneration({
       streamOptions: {
-        userPrompt: "Fill the fields",
+        userPrompt: 'Fill the fields',
         model: createTextModel(['{"title":', '"Quiet', ' garden"}']),
         output: Output.object({ schema: z.object({ title: z.string() }) }),
       },
@@ -464,37 +460,37 @@ describe("runStructuredGeneration", () => {
         writePartial: () => run!.abort(),
         persistFinal,
       },
-    });
+    })
 
-    await run!.done;
+    await run!.done
 
-    expect(persistFinal).not.toHaveBeenCalled();
-    expect(panel.notification.success).not.toHaveBeenCalled();
-    expect(panel.notification.error).not.toHaveBeenCalled();
-    expect(panel.isLoading).toBe(false);
-  });
+    expect(persistFinal).not.toHaveBeenCalled()
+    expect(panel.notification.success).not.toHaveBeenCalled()
+    expect(panel.notification.error).not.toHaveBeenCalled()
+    expect(panel.isLoading).toBe(false)
+  })
 
-  it("surfaces stream failures without persisting the partial result", async () => {
-    const persistFinal = vi.fn();
+  it('surfaces stream failures without persisting the partial result', async () => {
+    const persistFinal = vi.fn()
 
     const run = runStructuredGeneration({
       streamOptions: {
-        userPrompt: "Fill the fields",
+        userPrompt: 'Fill the fields',
         model: createFailingModel(
           new AISDKError({
-            name: "TestUpstreamError",
-            message: "Upstream exploded",
+            name: 'TestUpstreamError',
+            message: 'Upstream exploded',
           }),
         ),
         output: Output.object({ schema: z.object({ title: z.string() }) }),
       },
       sink: { writePartial: () => {}, persistFinal },
-    });
+    })
 
-    await run!.done;
+    await run!.done
 
-    expect(persistFinal).not.toHaveBeenCalled();
-    expect(panel.notification.error).toHaveBeenCalledWith("Upstream exploded");
-    expect(panel.notification.success).not.toHaveBeenCalled();
-  });
-});
+    expect(persistFinal).not.toHaveBeenCalled()
+    expect(panel.notification.error).toHaveBeenCalledWith('Upstream exploded')
+    expect(panel.notification.success).not.toHaveBeenCalled()
+  })
+})

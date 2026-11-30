@@ -1,29 +1,25 @@
-import type { KirbyBlock } from "kirby-types";
-import { useContent, usePanel } from "kirbyuse";
-import { isObject } from "utilful";
+import type { KirbyBlock } from 'kirby-types'
+import { useContent, usePanel } from 'kirbyuse'
+import { isObject } from 'utilful'
 
 export function createContentContext(): Record<string, string> {
-  const panel = usePanel();
-  const { currentContent } = useContent();
+  const panel = usePanel()
+  const { currentContent } = useContent()
   const context = {
     ...currentContent.value,
     // Kirby's preview view titles itself "… | Preview"; files and users
     // usually lack a content title.
     title: currentContent.value.title || panel.view.title,
-  };
+  }
 
   return Object.fromEntries(
     Object.entries(context).map(([key, value]) => [
       key,
       Array.isArray(value) || isObject(value)
-        ? JSON.stringify(
-            isBlocksArray(value) ? normalizeBlocks(value) : value,
-            undefined,
-            2,
-          )
+        ? JSON.stringify(isBlocksArray(value) ? normalizeBlocks(value) : value, undefined, 2)
         : String(value),
     ]),
-  );
+  )
 }
 
 /**
@@ -39,18 +35,15 @@ export function createReferencePageContent({
   title,
   content,
 }: {
-  title: string;
-  content: Record<string, unknown>;
+  title: string
+  content: Record<string, unknown>
 }) {
   return Object.fromEntries([
-    ["title", title],
+    ['title', title],
     ...Object.entries(content)
-      .filter(([, value]) => value != null && value !== "")
-      .map(([key, value]) => [
-        key,
-        isBlocksArray(value) ? normalizeBlocks(value) : value,
-      ]),
-  ]);
+      .filter(([, value]) => value != null && value !== '')
+      .map(([key, value]) => [key, isBlocksArray(value) ? normalizeBlocks(value) : value]),
+  ])
 }
 
 function isBlocksArray(value: unknown): value is KirbyBlock[] {
@@ -59,17 +52,11 @@ function isBlocksArray(value: unknown): value is KirbyBlock[] {
     value.length > 0 &&
     value.every(
       (item): item is KirbyBlock =>
-        isObject(item) &&
-        "id" in item &&
-        "type" in item &&
-        "isHidden" in item &&
-        "content" in item,
+        isObject(item) && 'id' in item && 'type' in item && 'isHidden' in item && 'content' in item,
     )
-  );
+  )
 }
 
-function normalizeBlocks(
-  blocks: KirbyBlock[],
-): Omit<KirbyBlock, "id" | "isHidden">[] {
-  return blocks.map(({ id, isHidden, ...rest }) => rest);
+function normalizeBlocks(blocks: KirbyBlock[]): Omit<KirbyBlock, 'id' | 'isHidden'>[] {
+  return blocks.map(({ id, isHidden, ...rest }) => rest)
 }

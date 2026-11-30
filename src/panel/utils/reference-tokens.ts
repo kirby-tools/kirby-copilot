@@ -5,29 +5,26 @@
  */
 
 /** Characters a token may not directly follow, hyphen included so it cannot continue a slug. */
-const REF_TOKEN_WORD_CHARACTER_REGEX = /[\w-]/;
+const REF_TOKEN_WORD_CHARACTER_REGEX = /[\w-]/
 
 /**
  * Zero-width boundary before a token, so a mid-word occurrence like
  * `foo@skill://x` stays literal text.
  */
-export const REF_TOKEN_BOUNDARY_SOURCE = String.raw`(?<!${REF_TOKEN_WORD_CHARACTER_REGEX.source})`;
+export const REF_TOKEN_BOUNDARY_SOURCE = String.raw`(?<!${REF_TOKEN_WORD_CHARACTER_REGEX.source})`
 
 export function createRefTokenRegex(kind: string, idCharset: string) {
-  return new RegExp(
-    String.raw`${REF_TOKEN_BOUNDARY_SOURCE}@${kind}://(${idCharset}+)`,
-    "g",
-  );
+  return new RegExp(String.raw`${REF_TOKEN_BOUNDARY_SOURCE}@${kind}://(${idCharset}+)`, 'g')
 }
 
 export function extractRefIds(text: string, regex: RegExp) {
-  const ids: string[] = [];
+  const ids: string[] = []
 
   for (const match of text.matchAll(regex)) {
-    if (match[1]) ids.push(match[1]);
+    if (match[1]) ids.push(match[1])
   }
 
-  return ids;
+  return ids
 }
 
 /**
@@ -35,12 +32,10 @@ export function extractRefIds(text: string, regex: RegExp) {
  * land mid-word.
  */
 export function insertRefToken(text: string, index: number, token: string) {
-  const separator = REF_TOKEN_WORD_CHARACTER_REGEX.test(text[index - 1] ?? "")
-    ? " "
-    : "";
+  const separator = REF_TOKEN_WORD_CHARACTER_REGEX.test(text[index - 1] ?? '') ? ' ' : ''
 
   return {
     nextText: text.slice(0, index) + separator + token + text.slice(index),
     nextIndex: index + separator.length + token.length,
-  };
+  }
 }

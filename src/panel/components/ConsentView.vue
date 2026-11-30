@@ -1,45 +1,43 @@
 <script setup lang="ts">
-import type { PropType } from "vue";
-import type { ConnectedAgent } from "../types";
-import { usePanel } from "kirbyuse";
-import { ref } from "vue";
-import { PLUGIN_AGENTS_CONSENT_API_ROUTE } from "../constants";
+import type { PropType } from 'vue'
+import type { ConnectedAgent } from '../types'
+import { usePanel } from 'kirbyuse'
+import { ref } from 'vue'
+import { PLUGIN_AGENTS_CONSENT_API_ROUTE } from '../constants'
 
 const props = defineProps({
   id: String,
   site: String,
   account: String,
-  client: Object as PropType<Omit<ConnectedAgent, "isLocal"> | null>,
+  client: Object as PropType<Omit<ConnectedAgent, 'isLocal'> | null>,
   redirect: Object as PropType<{
-    type: "web" | "local" | "app";
-    label: string;
+    type: 'web' | 'local' | 'app'
+    label: string
   } | null>,
   permissions: Array as PropType<
     { value: string; text: string; info: string; disabled: boolean }[]
   >,
   defaultPermissions: Array as PropType<string[]>,
-});
+})
 
-const panel = usePanel();
-const selectedPermissions = ref<string[]>([
-  ...(props.defaultPermissions ?? []),
-]);
-const isSubmitting = ref(false);
+const panel = usePanel()
+const selectedPermissions = ref<string[]>([...(props.defaultPermissions ?? [])])
+const isSubmitting = ref(false)
 
 async function decide(isApproved: boolean) {
-  isSubmitting.value = true;
+  isSubmitting.value = true
 
   try {
     const { redirect } = await panel.api.post<{ redirect: string }>(
       `${PLUGIN_AGENTS_CONSENT_API_ROUTE}/${props.id}`,
       { isApproved, permissions: selectedPermissions.value },
-    );
+    )
 
     // The client's redirect URI may use an app scheme, which only a full navigation opens.
-    window.location.assign(redirect);
+    window.location.assign(redirect)
   } catch (error) {
-    isSubmitting.value = false;
-    panel.notification.error(error as Error);
+    isSubmitting.value = false
+    panel.notification.error(error as Error)
   }
 }
 </script>
@@ -53,17 +51,15 @@ async function decide(isApproved: boolean) {
             {{
               panel.t(
                 client.isVerified
-                  ? "johannschopplich.copilot.agents.authorize.headline"
-                  : "johannschopplich.copilot.agents.authorize.headline.unverified",
+                  ? 'johannschopplich.copilot.agents.authorize.headline'
+                  : 'johannschopplich.copilot.agents.authorize.headline.unverified',
                 { client: client.host ?? client.name, site },
               )
             }}
           </k-headline>
           <k-text v-if="!client.isVerified">
             <p>
-              {{
-                panel.t("johannschopplich.copilot.agents.authorize.unverified")
-              }}
+              {{ panel.t('johannschopplich.copilot.agents.authorize.unverified') }}
             </p>
           </k-text>
         </header>
@@ -71,7 +67,7 @@ async function decide(isApproved: boolean) {
         <k-text>
           <p>
             {{
-              panel.t("johannschopplich.copilot.agents.authorize.account", {
+              panel.t('johannschopplich.copilot.agents.authorize.account', {
                 account,
               })
             }}
@@ -88,10 +84,9 @@ async function decide(isApproved: boolean) {
           v-if="redirect"
           :theme="redirect.type === 'web' ? 'info' : 'notice'"
           :text="
-            panel.t(
-              `johannschopplich.copilot.agents.authorize.redirect.${redirect.type}`,
-              { label: redirect.label },
-            )
+            panel.t(`johannschopplich.copilot.agents.authorize.redirect.${redirect.type}`, {
+              label: redirect.label,
+            })
           "
         />
       </k-dialog-body>

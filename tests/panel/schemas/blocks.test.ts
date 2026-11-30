@@ -1,17 +1,17 @@
-import { describe, expect, it } from "vitest";
-import { generateKirbyBlocksSchema } from "../../../src/panel/schemas/blocks";
-import { field, fieldset } from "../utils";
+import { describe, expect, it } from 'vitest'
+import { generateKirbyBlocksSchema } from '../../../src/panel/schemas/blocks'
+import { field, fieldset } from '../utils'
 
-describe("generateKirbyBlocksSchema", () => {
+describe('generateKirbyBlocksSchema', () => {
   const basicBlocksConfig = [
     fieldset({
-      type: "text",
-      name: "Text Block",
+      type: 'text',
+      name: 'Text Block',
       fields: {
         content: field({
-          type: "writer",
-          label: "Content",
-          name: "content",
+          type: 'writer',
+          label: 'Content',
+          name: 'content',
           required: false,
           inline: false,
           counter: false,
@@ -19,31 +19,31 @@ describe("generateKirbyBlocksSchema", () => {
       },
     }),
     fieldset({
-      type: "heading",
-      name: "Heading Block",
+      type: 'heading',
+      name: 'Heading Block',
       fields: {
         level: field({
-          type: "select",
-          label: "Level",
-          name: "level",
+          type: 'select',
+          label: 'Level',
+          name: 'level',
           options: [
             {
-              value: "h1",
-              text: "H1",
+              value: 'h1',
+              text: 'H1',
               disabled: false,
               icon: null,
               info: null,
             },
             {
-              value: "h2",
-              text: "H2",
+              value: 'h2',
+              text: 'H2',
               disabled: false,
               icon: null,
               info: null,
             },
             {
-              value: "h3",
-              text: "H3",
+              value: 'h3',
+              text: 'H3',
               disabled: false,
               icon: null,
               info: null,
@@ -52,246 +52,242 @@ describe("generateKirbyBlocksSchema", () => {
           required: true,
         }),
         text: field({
-          type: "text",
-          label: "Text",
-          name: "text",
+          type: 'text',
+          label: 'Text',
+          name: 'text',
           required: true,
         }),
       },
     }),
-  ];
+  ]
 
-  describe("input validation", () => {
+  describe('input validation', () => {
     it.each([
-      { label: "empty array", input: [] },
-      { label: "null", input: null as any },
-      { label: "string", input: "invalid" as any },
-    ])("throws for $label input", ({ input }) => {
-      expect(() => generateKirbyBlocksSchema(input)).toThrow(
-        "Invalid fieldsets configuration",
-      );
-    });
+      { label: 'empty array', input: [] },
+      { label: 'null', input: null as any },
+      { label: 'string', input: 'invalid' as any },
+    ])('throws for $label input', ({ input }) => {
+      expect(() => generateKirbyBlocksSchema(input)).toThrow('Invalid fieldsets configuration')
+    })
 
-    it("rejects a block type without fields and an unknown block type", () => {
+    it('rejects a block type without fields and an unknown block type', () => {
       const configWithEmptyBlock = [
         ...basicBlocksConfig,
-        fieldset({ type: "empty", name: "Empty", fields: {} }),
-        fieldset({ type: "no-fields", name: "No Fields" }),
-      ];
+        fieldset({ type: 'empty', name: 'Empty', fields: {} }),
+        fieldset({ type: 'no-fields', name: 'No Fields' }),
+      ]
 
-      const schema = generateKirbyBlocksSchema(configWithEmptyBlock);
-
-      expect(() =>
-        schema.parse({
-          type: "text",
-          content: { content: "<p>Test</p>" },
-        }),
-      ).not.toThrow();
-
-      expect(() => schema.parse({ type: "empty", content: {} })).toThrow();
-      expect(() =>
-        schema.parse({ type: "nonexistent", content: {} }),
-      ).toThrow();
-    });
-  });
-
-  describe("block validation", () => {
-    it("rejects a block missing a required field", () => {
-      const schema = generateKirbyBlocksSchema(basicBlocksConfig);
+      const schema = generateKirbyBlocksSchema(configWithEmptyBlock)
 
       expect(() =>
         schema.parse({
-          type: "heading",
-          content: { level: "h1" }, // Missing the required `text` field.
+          type: 'text',
+          content: { content: '<p>Test</p>' },
         }),
-      ).toThrow();
+      ).not.toThrow()
+
+      expect(() => schema.parse({ type: 'empty', content: {} })).toThrow()
+      expect(() => schema.parse({ type: 'nonexistent', content: {} })).toThrow()
+    })
+  })
+
+  describe('block validation', () => {
+    it('rejects a block missing a required field', () => {
+      const schema = generateKirbyBlocksSchema(basicBlocksConfig)
 
       expect(() =>
         schema.parse({
-          type: "heading",
-          content: { level: "h1", text: "Valid heading" },
+          type: 'heading',
+          content: { level: 'h1' }, // Missing the required `text` field.
         }),
-      ).not.toThrow();
-    });
-
-    it("rejects a select value outside the options", () => {
-      const schema = generateKirbyBlocksSchema(basicBlocksConfig);
+      ).toThrow()
 
       expect(() =>
         schema.parse({
-          type: "heading",
-          content: { level: "h7", text: "Invalid level" }, // `h7` is not in the options.
+          type: 'heading',
+          content: { level: 'h1', text: 'Valid heading' },
         }),
-      ).toThrow();
+      ).not.toThrow()
+    })
+
+    it('rejects a select value outside the options', () => {
+      const schema = generateKirbyBlocksSchema(basicBlocksConfig)
 
       expect(() =>
         schema.parse({
-          type: "heading",
-          content: { level: "h2", text: "Valid level" },
+          type: 'heading',
+          content: { level: 'h7', text: 'Invalid level' }, // `h7` is not in the options.
         }),
-      ).not.toThrow();
-    });
-  });
+      ).toThrow()
 
-  describe("excluded field types", () => {
+      expect(() =>
+        schema.parse({
+          type: 'heading',
+          content: { level: 'h2', text: 'Valid level' },
+        }),
+      ).not.toThrow()
+    })
+  })
+
+  describe('excluded field types', () => {
     const excludedFieldsConfig = [
       fieldset({
-        type: "custom",
-        name: "Custom Block",
+        type: 'custom',
+        name: 'Custom Block',
         fields: {
           // Excluded fields (should not appear in schema)
           separator: field({
-            type: "line",
-            label: "Separator",
-            name: "separator",
+            type: 'line',
+            label: 'Separator',
+            name: 'separator',
           }),
-          info: field({ type: "info", label: "Info", name: "info" }),
-          spacing: field({ type: "gap", label: "Spacing", name: "spacing" }),
-          title: field({ type: "headline", label: "Title", name: "title" }),
-          images: field({ type: "files", label: "Images", name: "images" }),
+          info: field({ type: 'info', label: 'Info', name: 'info' }),
+          spacing: field({ type: 'gap', label: 'Spacing', name: 'spacing' }),
+          title: field({ type: 'headline', label: 'Title', name: 'title' }),
+          images: field({ type: 'files', label: 'Images', name: 'images' }),
 
           // Included fields
           content: field({
-            type: "text",
-            label: "Content",
-            name: "content",
+            type: 'text',
+            label: 'Content',
+            name: 'content',
             required: true,
           }),
         },
       }),
-    ];
+    ]
 
-    it("omits line, info, gap, headline, and files fields from block content", () => {
-      const schema = generateKirbyBlocksSchema(excludedFieldsConfig);
+    it('omits line, info, gap, headline, and files fields from block content', () => {
+      const schema = generateKirbyBlocksSchema(excludedFieldsConfig)
 
       expect(() =>
         schema.parse({
-          type: "custom",
-          content: { content: "Valid content" },
+          type: 'custom',
+          content: { content: 'Valid content' },
         }),
-      ).not.toThrow();
+      ).not.toThrow()
 
       expect(() =>
         schema.parse({
-          type: "custom",
+          type: 'custom',
           content: {},
         }),
-      ).toThrow();
-    });
-  });
+      ).toThrow()
+    })
+  })
 
-  describe("unknown field types", () => {
-    it("accepts the known fields and rejects a value for an unknown one", () => {
+  describe('unknown field types', () => {
+    it('accepts the known fields and rejects a value for an unknown one', () => {
       const config = [
         fieldset({
-          type: "custom",
-          name: "Custom Block",
+          type: 'custom',
+          name: 'Custom Block',
           fields: {
             title: field({
-              type: "text",
-              label: "Title",
-              name: "title",
+              type: 'text',
+              label: 'Title',
+              name: 'title',
               required: true,
             }),
             mywidget: field({
-              type: "mywidget",
-              label: "Widget",
-              name: "mywidget",
+              type: 'mywidget',
+              label: 'Widget',
+              name: 'mywidget',
             }),
           },
         }),
-      ];
+      ]
 
-      const schema = generateKirbyBlocksSchema(config);
+      const schema = generateKirbyBlocksSchema(config)
 
       expect(() =>
         schema.parse({
-          type: "custom",
-          content: { title: "Hello" },
+          type: 'custom',
+          content: { title: 'Hello' },
         }),
-      ).not.toThrow();
+      ).not.toThrow()
 
       // The unknown field is not in the schema, so strict mode rejects it.
       expect(() =>
         schema.parse({
-          type: "custom",
-          content: { title: "Hello", mywidget: "value" },
+          type: 'custom',
+          content: { title: 'Hello', mywidget: 'value' },
         }),
-      ).toThrow();
-    });
+      ).toThrow()
+    })
 
-    it("rejects a block type whose fields are all unknown", () => {
+    it('rejects a block type whose fields are all unknown', () => {
       const config = [
         fieldset({
-          type: "text",
-          name: "Text Block",
+          type: 'text',
+          name: 'Text Block',
           fields: {
             content: field({
-              type: "writer",
-              label: "Content",
-              name: "content",
+              type: 'writer',
+              label: 'Content',
+              name: 'content',
             }),
           },
         }),
         fieldset({
-          type: "all-unknown",
-          name: "All Unknown",
+          type: 'all-unknown',
+          name: 'All Unknown',
           fields: {
             widget: field({
-              type: "mywidget",
-              label: "Widget",
-              name: "widget",
+              type: 'mywidget',
+              label: 'Widget',
+              name: 'widget',
             }),
           },
         }),
-      ];
+      ]
 
-      const schema = generateKirbyBlocksSchema(config);
+      const schema = generateKirbyBlocksSchema(config)
 
       expect(() =>
         schema.parse({
-          type: "text",
-          content: { content: "<p>Test</p>" },
+          type: 'text',
+          content: { content: '<p>Test</p>' },
         }),
-      ).not.toThrow();
+      ).not.toThrow()
 
       // The all-unknown block is excluded from the union.
       expect(() =>
         schema.parse({
-          type: "all-unknown",
+          type: 'all-unknown',
           content: {},
         }),
-      ).toThrow();
-    });
-  });
+      ).toThrow()
+    })
+  })
 
-  describe("complex fields", () => {
+  describe('complex fields', () => {
     const complexBlocksConfig = [
       fieldset({
-        type: "testimonials",
-        name: "Testimonials Block",
+        type: 'testimonials',
+        name: 'Testimonials Block',
         fields: {
           items: field({
-            type: "structure",
-            label: "Testimonials",
-            name: "items",
+            type: 'structure',
+            label: 'Testimonials',
+            name: 'items',
             fields: {
               name: field({
-                type: "text",
-                label: "Name",
-                name: "name",
+                type: 'text',
+                label: 'Name',
+                name: 'name',
                 required: true,
               }),
               quote: field({
-                type: "textarea",
-                label: "Quote",
-                name: "quote",
+                type: 'textarea',
+                label: 'Quote',
+                name: 'quote',
                 required: true,
               }),
               rating: field({
-                type: "range",
-                label: "Rating",
-                name: "rating",
+                type: 'range',
+                label: 'Rating',
+                name: 'rating',
                 min: 1,
                 max: 5,
               }),
@@ -300,129 +296,129 @@ describe("generateKirbyBlocksSchema", () => {
         },
       }),
       fieldset({
-        type: "card",
-        name: "Card Block",
+        type: 'card',
+        name: 'Card Block',
         fields: {
           settings: field({
-            type: "object",
-            label: "Card Settings",
-            name: "settings",
+            type: 'object',
+            label: 'Card Settings',
+            name: 'settings',
             fields: {
               title: field({
-                type: "text",
-                label: "Title",
-                name: "title",
+                type: 'text',
+                label: 'Title',
+                name: 'title',
                 required: true,
               }),
               priority: field({
-                type: "number",
-                label: "Priority",
-                name: "priority",
+                type: 'number',
+                label: 'Priority',
+                name: 'priority',
                 min: 1,
                 max: 10,
               }),
             },
           }),
           tags: field({
-            type: "entries",
-            label: "Tags",
-            name: "tags",
+            type: 'entries',
+            label: 'Tags',
+            name: 'tags',
             min: 1,
             max: 5,
-            field: field({ type: "text", name: "entry", label: "Entry" }),
+            field: field({ type: 'text', name: 'entry', label: 'Entry' }),
           }),
         },
       }),
-    ];
+    ]
 
-    it("accepts structure, object, and entries content", () => {
-      const schema = generateKirbyBlocksSchema(complexBlocksConfig);
+    it('accepts structure, object, and entries content', () => {
+      const schema = generateKirbyBlocksSchema(complexBlocksConfig)
 
       expect(() =>
         schema.parse({
-          type: "testimonials",
-          content: { items: [{ name: "John", quote: "Great!", rating: 5 }] },
+          type: 'testimonials',
+          content: { items: [{ name: 'John', quote: 'Great!', rating: 5 }] },
         }),
-      ).not.toThrow();
+      ).not.toThrow()
 
       expect(() =>
         schema.parse({
-          type: "card",
+          type: 'card',
           content: {
-            settings: { title: "Card Title", priority: null },
-            tags: ["web", "design"],
+            settings: { title: 'Card Title', priority: null },
+            tags: ['web', 'design'],
           },
         }),
-      ).not.toThrow();
-    });
+      ).not.toThrow()
+    })
 
-    it("rejects structure, object, and entries content that breaks a constraint", () => {
-      const schema = generateKirbyBlocksSchema(complexBlocksConfig);
+    it('rejects structure, object, and entries content that breaks a constraint', () => {
+      const schema = generateKirbyBlocksSchema(complexBlocksConfig)
 
       // Structure item missing a required field.
       expect(() =>
         schema.parse({
-          type: "testimonials",
-          content: { items: [{ quote: "Missing name", rating: 5 }] },
+          type: 'testimonials',
+          content: { items: [{ quote: 'Missing name', rating: 5 }] },
         }),
-      ).toThrow();
+      ).toThrow()
 
       // Object missing a required field.
       expect(() =>
         schema.parse({
-          type: "card",
-          content: { settings: { priority: 5 }, tags: ["tag"] },
+          type: 'card',
+          content: { settings: { priority: 5 }, tags: ['tag'] },
         }),
-      ).toThrow();
+      ).toThrow()
 
       // Entries below the minimum.
       expect(() =>
         schema.parse({
-          type: "card",
-          content: { settings: { title: "Card" }, tags: [] },
+          type: 'card',
+          content: { settings: { title: 'Card' }, tags: [] },
         }),
-      ).toThrow();
-    });
-  });
+      ).toThrow()
+    })
+  })
 
-  describe("nested blocks field", () => {
+  describe('nested blocks field', () => {
     const nestedBlocksConfig = [
       fieldset({
-        type: "text",
-        name: "Text Block",
+        type: 'text',
+        name: 'Text Block',
         fields: {
           content: field({
-            type: "writer",
-            label: "Content",
-            name: "content",
+            type: 'writer',
+            label: 'Content',
+            name: 'content',
           }),
         },
       }),
       fieldset({
-        type: "heading",
-        name: "Heading Block",
+        type: 'heading',
+        name: 'Heading Block',
         fields: {
           text: field({
-            type: "text",
-            label: "Text",
-            name: "text",
+            type: 'text',
+            label: 'Text',
+            name: 'text',
             required: true,
           }),
         },
       }),
       fieldset({
-        type: "rich-text",
-        name: "Rich Text Section",
+        type: 'rich-text',
+        name: 'Rich Text Section',
         fields: {
           heading: field({
-            type: "text",
-            label: "Section Heading",
-            name: "heading",
+            type: 'text',
+            label: 'Section Heading',
+            name: 'heading',
           }),
           content: field({
-            type: "blocks",
-            label: "Content Blocks",
-            name: "content",
+            type: 'blocks',
+            label: 'Content Blocks',
+            name: 'content',
             fieldsets: {
               text: {},
               heading: {},
@@ -430,69 +426,69 @@ describe("generateKirbyBlocksSchema", () => {
           }),
         },
       }),
-    ];
+    ]
 
-    it("accepts nested blocks from the declared fieldsets", () => {
-      const schema = generateKirbyBlocksSchema(nestedBlocksConfig);
+    it('accepts nested blocks from the declared fieldsets', () => {
+      const schema = generateKirbyBlocksSchema(nestedBlocksConfig)
 
       expect(() =>
         schema.parse({
-          type: "rich-text",
+          type: 'rich-text',
           content: {
-            heading: "",
+            heading: '',
             content: [
               {
-                type: "text",
-                content: { content: "<p>Hello</p>" },
+                type: 'text',
+                content: { content: '<p>Hello</p>' },
               },
               {
-                type: "heading",
-                content: { text: "Title" },
+                type: 'heading',
+                content: { text: 'Title' },
               },
             ],
           },
         }),
-      ).not.toThrow();
-    });
+      ).not.toThrow()
+    })
 
-    it("rejects a nested block type outside the declared fieldsets", () => {
-      const schema = generateKirbyBlocksSchema(nestedBlocksConfig);
+    it('rejects a nested block type outside the declared fieldsets', () => {
+      const schema = generateKirbyBlocksSchema(nestedBlocksConfig)
 
       // `rich-text` is not allowed in the nested blocks fieldsets.
       expect(() =>
         schema.parse({
-          type: "rich-text",
+          type: 'rich-text',
           content: {
-            heading: "",
+            heading: '',
             content: [
               {
-                type: "rich-text",
-                content: { heading: "Nope", content: [] },
+                type: 'rich-text',
+                content: { heading: 'Nope', content: [] },
               },
             ],
           },
         }),
-      ).toThrow();
-    });
+      ).toThrow()
+    })
 
-    it("rejects a nested block missing a required field", () => {
-      const schema = generateKirbyBlocksSchema(nestedBlocksConfig);
+    it('rejects a nested block missing a required field', () => {
+      const schema = generateKirbyBlocksSchema(nestedBlocksConfig)
 
       // Nested heading block missing the required `text` field.
       expect(() =>
         schema.parse({
-          type: "rich-text",
+          type: 'rich-text',
           content: {
-            heading: "",
+            heading: '',
             content: [
               {
-                type: "heading",
+                type: 'heading',
                 content: {},
               },
             ],
           },
         }),
-      ).toThrow();
-    });
-  });
-});
+      ).toThrow()
+    })
+  })
+})

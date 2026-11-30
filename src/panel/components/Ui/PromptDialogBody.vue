@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { PropType } from "vue";
+import type { PropType } from 'vue'
 import type {
   FilePreview,
   InsertOption,
@@ -7,10 +7,10 @@ import type {
   PromptContext,
   PromptDialogLabels,
   PromptTemplate,
-} from "../../types";
-import { computed, nextTick, ref, useTemplateRef } from "vue";
-import ContentDropdown from "./ContentDropdown.vue";
-import FileTags from "./FileTags.vue";
+} from '../../types'
+import { computed, nextTick, ref, useTemplateRef } from 'vue'
+import ContentDropdown from './ContentDropdown.vue'
+import FileTags from './FileTags.vue'
 
 const props = defineProps({
   labels: {
@@ -19,7 +19,7 @@ const props = defineProps({
   },
   prompt: {
     type: String,
-    default: "",
+    default: '',
   },
   /** Prompt with its placeholders filled in. */
   preview: String,
@@ -29,14 +29,14 @@ const props = defineProps({
     default: () => [],
   },
   /** Fields of a multi-field generation. */
-  fields: Array as PropType<Pick<PlaceholderField, "name" | "label">[]>,
+  fields: Array as PropType<Pick<PlaceholderField, 'name' | 'label'>[]>,
   selectedFieldNames: {
     type: Array as PropType<string[]>,
     default: () => [],
   },
   /** Text selected in a field, which the result replaces or extends. */
   selection: String,
-  insertOption: String as PropType<PromptContext["insertMode"]>,
+  insertOption: String as PropType<PromptContext['insertMode']>,
   insertOptions: {
     type: Array as PropType<InsertOption[]>,
     default: () => [],
@@ -47,7 +47,7 @@ const props = defineProps({
   },
   placeholderSearch: {
     type: String,
-    default: "",
+    default: '',
   },
   /** User templates, the only ones the editor can change. */
   templates: {
@@ -62,84 +62,78 @@ const props = defineProps({
     type: Array as PropType<string[]>,
     default: () => [],
   },
-});
+})
 
 const emit = defineEmits<{
-  (event: "pickFiles"): void;
-  (event: "removeFile", index: number): void;
-  (event: "pickPages"): void;
-  (event: "insertPlaceholder", fieldName: string): void;
-  (event: "saveTemplate"): void;
-  (event: "editTemplates"): void;
-  (event: "loadTemplate", template: PromptTemplate): void;
-  (event: "loadPrompt", prompt: string): void;
-  (event: "update:selectedFieldNames", value: string[]): void;
-  (
-    event: "update:insertOption",
-    value: NonNullable<PromptContext["insertMode"]>,
-  ): void;
-  (event: "update:placeholderSearch", value: string): void;
-  (event: "submit"): void;
-}>();
+  (event: 'pickFiles'): void
+  (event: 'removeFile', index: number): void
+  (event: 'pickPages'): void
+  (event: 'insertPlaceholder', fieldName: string): void
+  (event: 'saveTemplate'): void
+  (event: 'editTemplates'): void
+  (event: 'loadTemplate', template: PromptTemplate): void
+  (event: 'loadPrompt', prompt: string): void
+  (event: 'update:selectedFieldNames', value: string[]): void
+  (event: 'update:insertOption', value: NonNullable<PromptContext['insertMode']>): void
+  (event: 'update:placeholderSearch', value: string): void
+  (event: 'submit'): void
+}>()
 
 // Placeholder entries, the title included, from which the dropdown offers a search.
-const SEARCHABLE_PLACEHOLDER_COUNT = 7;
+const SEARCHABLE_PLACEHOLDER_COUNT = 7
 
-const attachButton = useTemplateRef<{ focus: () => void }>("attachButton");
-const fieldsDropdown = ref<{ toggle: () => void }>();
-const placeholderDropdown = ref<InstanceType<typeof ContentDropdown>>();
-const templateDropdown = ref<InstanceType<typeof ContentDropdown>>();
-const historyDropdown = ref<InstanceType<typeof ContentDropdown>>();
-const isPlaceholderDropdownOpen = ref(false);
+const attachButton = useTemplateRef<{ focus: () => void }>('attachButton')
+const fieldsDropdown = ref<{ toggle: () => void }>()
+const placeholderDropdown = ref<InstanceType<typeof ContentDropdown>>()
+const templateDropdown = ref<InstanceType<typeof ContentDropdown>>()
+const historyDropdown = ref<InstanceType<typeof ContentDropdown>>()
+const isPlaceholderDropdownOpen = ref(false)
 
-const isFieldGenerationMode = computed(
-  () => props.fields !== undefined && props.fields.length > 0,
-);
+const isFieldGenerationMode = computed(() => props.fields !== undefined && props.fields.length > 0)
 const filteredPlaceholderFields = computed(() => {
-  const query = props.placeholderSearch.toLowerCase();
-  if (!query.trim()) return props.placeholderFields;
+  const query = props.placeholderSearch.toLowerCase()
+  if (!query.trim()) return props.placeholderFields
 
   return props.placeholderFields.filter(
     (field) =>
-      field.name.toLowerCase().includes(query) ||
-      field.label?.toLowerCase().includes(query),
-  );
-});
+      field.name.toLowerCase().includes(query) || field.label?.toLowerCase().includes(query),
+  )
+})
 
 async function removeFile(index: number) {
-  const isLastFile = props.filePreviews.length === 1;
-  emit("removeFile", index);
+  const isLastFile = props.filePreviews.length === 1
+  emit('removeFile', index)
 
   // The tags unmount with the last one, which would drop focus to the body.
   if (isLastFile) {
-    await nextTick();
-    attachButton.value?.focus();
+    await nextTick()
+    attachButton.value?.focus()
   }
 }
 
 function togglePlaceholderDropdown() {
   if (!isPlaceholderDropdownOpen.value) {
-    emit("update:placeholderSearch", "");
+    emit('update:placeholderSearch', '')
   }
 
-  isPlaceholderDropdownOpen.value = !isPlaceholderDropdownOpen.value;
-  placeholderDropdown.value?.toggle();
+  isPlaceholderDropdownOpen.value = !isPlaceholderDropdownOpen.value
+  placeholderDropdown.value?.toggle()
 }
 
 function pickPages() {
-  placeholderDropdown.value?.close();
-  isPlaceholderDropdownOpen.value = false;
-  emit("pickPages");
+  placeholderDropdown.value?.close()
+  isPlaceholderDropdownOpen.value = false
+  emit('pickPages')
 }
 
 function loadTemplate(template: PromptTemplate) {
-  templateDropdown.value?.close();
-  emit("loadTemplate", template);
+  templateDropdown.value?.close()
+  emit('loadTemplate', template)
 }
 
 function loadPrompt(prompt: string) {
-  historyDropdown.value?.close();
-  emit("loadPrompt", prompt);
+  historyDropdown.value?.close()
+  emit('loadPrompt', prompt)
 }
 </script>
 
@@ -164,26 +158,18 @@ function loadPrompt(prompt: string) {
         <span>{{ labels.preview }}</span>
       </summary>
       <div class="kai-px-1.5 kai-py-[var(--spacing-2)]">
-        <p
-          class="kai-whitespace-pre-wrap kai-leading-[1.375]"
-          v-text="preview"
-        />
+        <p class="kai-whitespace-pre-wrap kai-leading-[1.375]" v-text="preview" />
       </div>
     </details>
 
-    <div
-      v-if="filePreviews.length"
-      class="kai-px-[var(--spacing-2)] kai-pb-[var(--spacing-2)]"
-    >
+    <div v-if="filePreviews.length" class="kai-px-[var(--spacing-2)] kai-pb-[var(--spacing-2)]">
       <FileTags :previews="filePreviews" @remove="removeFile" />
     </div>
 
     <div
       class="kai-flex kai-items-center kai-justify-between kai-px-[var(--spacing-2)] kai-pb-[var(--spacing-2)]"
     >
-      <div
-        class="kai-flex kai-flex-wrap kai-items-center kai-gap-[var(--spacing-1)]"
-      >
+      <div class="kai-flex kai-flex-wrap kai-items-center kai-gap-[var(--spacing-1)]">
         <!-- File picker button -->
         <k-button
           ref="attachButton"
@@ -200,10 +186,7 @@ function loadPrompt(prompt: string) {
           class="max-sm:kai-hidden"
           @click="togglePlaceholderDropdown()"
         />
-        <ContentDropdown
-          ref="placeholderDropdown"
-          @close="isPlaceholderDropdownOpen = false"
-        >
+        <ContentDropdown ref="placeholderDropdown" @close="isPlaceholderDropdownOpen = false">
           <header
             v-if="placeholderFields.length >= SEARCHABLE_PLACEHOLDER_COUNT"
             class="k-copilot-dropdown-content-header"
@@ -231,9 +214,7 @@ function loadPrompt(prompt: string) {
               :key="field.name"
               @click="emit('insertPlaceholder', field.name)"
             >
-              <span
-                class="kai-w-full kai-inline-flex kai-items-center kai-gap-[var(--spacing-3)]"
-              >
+              <span class="kai-w-full kai-inline-flex kai-items-center kai-gap-[var(--spacing-3)]">
                 <span>{{ field.label || field.name }}</span>
                 <span
                   v-if="field.preview"
@@ -242,10 +223,7 @@ function loadPrompt(prompt: string) {
                 />
               </span>
             </k-dropdown-item>
-            <k-dropdown-item
-              v-if="filteredPlaceholderFields.length === 0"
-              disabled
-            >
+            <k-dropdown-item v-if="filteredPlaceholderFields.length === 0" disabled>
               {{ labels.notFound }}
             </k-dropdown-item>
           </div>
@@ -261,11 +239,7 @@ function loadPrompt(prompt: string) {
         />
         <ContentDropdown ref="templateDropdown">
           <div class="k-copilot-dropdown-content-body">
-            <k-dropdown-item
-              v-if="prompt.trim()"
-              icon="add"
-              @click="emit('saveTemplate')"
-            >
+            <k-dropdown-item v-if="prompt.trim()" icon="add" @click="emit('saveTemplate')">
               {{ labels.saveTemplate }}
             </k-dropdown-item>
 

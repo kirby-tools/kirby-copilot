@@ -1,13 +1,13 @@
-import type { UserConfig } from "tsdown/config";
-import * as fs from "node:fs";
-import * as path from "node:path";
-import { defineConfig } from "tsdown/config";
+import type { UserConfig } from 'tsdown/config'
+import * as fs from 'node:fs'
+import * as path from 'node:path'
+import { defineConfig } from 'tsdown/config'
 
-const rootDir = path.resolve(import.meta.dirname, "../..");
+const rootDir = path.resolve(import.meta.dirname, '../..')
 
 const entries = fs
   .readdirSync(import.meta.dirname)
-  .filter((file) => file.endsWith(".js") && !file.endsWith(".config.js"));
+  .filter((file) => file.endsWith('.js') && !file.endsWith('.config.js'))
 
 export default defineConfig(
   entries.map(
@@ -21,8 +21,8 @@ export default defineConfig(
         deps: {
           onlyBundle: false,
         },
-        platform: "browser",
+        platform: 'browser',
         minify: true,
       }) satisfies UserConfig,
   ),
-);
+)

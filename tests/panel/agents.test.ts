@@ -1,114 +1,114 @@
-import type { Panel } from "kirby-types";
-import { describe, expect, it, vi } from "vitest";
-import { nextTick, reactive, ref } from "vue";
-import { keepAgentWrites, whenAgentsEnabled } from "../../src/panel/agents";
-import { usePluginContext } from "../../src/panel/composables/plugin";
-import { PLUGIN_AGENTS_LAST_WRITE_API_ROUTE } from "../../src/panel/constants";
+import type { Panel } from 'kirby-types'
+import { describe, expect, it, vi } from 'vitest'
+import { nextTick, reactive, ref } from 'vue'
+import { keepAgentWrites, whenAgentsEnabled } from '../../src/panel/agents'
+import { usePluginContext } from '../../src/panel/composables/plugin'
+import { PLUGIN_AGENTS_LAST_WRITE_API_ROUTE } from '../../src/panel/constants'
 
-vi.mock("../../src/panel/composables/plugin", () => ({
+vi.mock('../../src/panel/composables/plugin', () => ({
   usePluginContext: vi.fn(),
-}));
+}))
 
-const VIEW_LOADED_AT = 1000;
+const VIEW_LOADED_AT = 1000
 
-describe("keepAgentWrites", () => {
-  it("saves only the fields the editor changed since the view loaded", async () => {
-    const { panel, requests } = createPanel({ writtenAt: null });
+describe('keepAgentWrites', () => {
+  it('saves only the fields the editor changed since the view loaded', async () => {
+    const { panel, requests } = createPanel({ writtenAt: null })
 
-    await panel.content.update({ text: "Edited" });
+    await panel.content.update({ text: 'Edited' })
 
-    expect(requests).toEqual([{ method: "save", values: { text: "Edited" } }]);
-  });
+    expect(requests).toEqual([{ method: 'save', values: { text: 'Edited' } }])
+  })
 
-  it("saves a field the editor changes back to its loaded value", async () => {
-    const { panel, requests } = createPanel({ writtenAt: null });
+  it('saves a field the editor changes back to its loaded value', async () => {
+    const { panel, requests } = createPanel({ writtenAt: null })
 
-    await panel.content.update({ text: "Edited" });
-    await panel.content.update({ text: "Draft" });
+    await panel.content.update({ text: 'Edited' })
+    await panel.content.update({ text: 'Draft' })
 
     expect(requests.at(-1)).toEqual({
-      method: "save",
-      values: { text: "Draft" },
-    });
-  });
+      method: 'save',
+      values: { text: 'Draft' },
+    })
+  })
 
-  it("saves only the fields the editor changed since the view reloaded", async () => {
-    const { panel, requests, server } = createPanel({ writtenAt: null });
+  it('saves only the fields the editor changed since the view reloaded', async () => {
+    const { panel, requests, server } = createPanel({ writtenAt: null })
 
-    server.changes.title = "Agent";
-    await panel.view.reload();
-    await panel.content.update({ text: "Edited" });
+    server.changes.title = 'Agent'
+    await panel.view.reload()
+    await panel.content.update({ text: 'Edited' })
 
-    expect(requests).toEqual([{ method: "save", values: { text: "Edited" } }]);
-  });
+    expect(requests).toEqual([{ method: 'save', values: { text: 'Edited' } }])
+  })
 
-  it("reloads the view instead of publishing after an agent wrote since it loaded", async () => {
-    const { panel, requests } = createPanel({ writtenAt: VIEW_LOADED_AT + 1 });
+  it('reloads the view instead of publishing after an agent wrote since it loaded', async () => {
+    const { panel, requests } = createPanel({ writtenAt: VIEW_LOADED_AT + 1 })
 
     await expect(panel.content.publish()).rejects.toThrow(
-      "johannschopplich.copilot.agents.reloaded.instead",
-    );
+      'johannschopplich.copilot.agents.reloaded.instead',
+    )
 
     expect(panel.api.get).toHaveBeenCalledWith(
       PLUGIN_AGENTS_LAST_WRITE_API_ROUTE,
-      { model: "pages/notes", language: undefined },
+      { model: 'pages/notes', language: undefined },
       { silent: true },
-    );
-    expect(requests.map(({ method }) => method)).toEqual(["save"]);
-    expect(panel.view.timestamp).toBeGreaterThan(VIEW_LOADED_AT);
-  });
-});
+    )
+    expect(requests.map(({ method }) => method)).toEqual(['save'])
+    expect(panel.view.timestamp).toBeGreaterThan(VIEW_LOADED_AT)
+  })
+})
 
-describe("whenAgentsEnabled", () => {
-  it("calls guard as soon as a view after the login loads the plugin context", async () => {
+describe('whenAgentsEnabled', () => {
+  it('calls guard as soon as a view after the login loads the plugin context', async () => {
     vi.mocked(usePluginContext)
       .mockReset()
-      .mockRejectedValueOnce(new Error("Unauthenticated"))
-      .mockResolvedValue({ config: { agents: true } } as any);
-    const panel = reactive({ view: { timestamp: 1 } }) as unknown as Panel;
-    const guard = vi.fn();
+      .mockRejectedValueOnce(new Error('Unauthenticated'))
+      .mockResolvedValue({ config: { agents: true } } as any)
+    const panel = reactive({ view: { timestamp: 1 } }) as unknown as Panel
+    const guard = vi.fn()
 
-    whenAgentsEnabled(panel, guard);
-    await flushPromises();
-    panel.view.timestamp = 2;
-    await flushPromises();
-    panel.view.timestamp = 3;
-    await flushPromises();
+    whenAgentsEnabled(panel, guard)
+    await flushPromises()
+    panel.view.timestamp = 2
+    await flushPromises()
+    panel.view.timestamp = 3
+    await flushPromises()
 
-    expect(guard).toHaveBeenCalledTimes(1);
-  });
+    expect(guard).toHaveBeenCalledTimes(1)
+  })
 
-  it("never calls guard while the plugin context says agents are off", async () => {
+  it('never calls guard while the plugin context says agents are off', async () => {
     vi.mocked(usePluginContext)
       .mockReset()
-      .mockResolvedValue({ config: { agents: false } } as any);
-    const panel = reactive({ view: { timestamp: 1 } }) as unknown as Panel;
-    const guard = vi.fn();
+      .mockResolvedValue({ config: { agents: false } } as any)
+    const panel = reactive({ view: { timestamp: 1 } }) as unknown as Panel
+    const guard = vi.fn()
 
-    whenAgentsEnabled(panel, guard);
-    await flushPromises();
-    panel.view.timestamp = 2;
-    await flushPromises();
+    whenAgentsEnabled(panel, guard)
+    await flushPromises()
+    panel.view.timestamp = 2
+    await flushPromises()
 
-    expect(guard).not.toHaveBeenCalled();
-  });
-});
+    expect(guard).not.toHaveBeenCalled()
+  })
+})
 
 async function flushPromises() {
-  await nextTick();
-  await new Promise((resolve) => setTimeout(resolve));
+  await nextTick()
+  await new Promise((resolve) => setTimeout(resolve))
 }
 
 function createPanel({ writtenAt }: { writtenAt: number | null }) {
-  const requests: { method: string; values: Record<string, unknown> }[] = [];
+  const requests: { method: string; values: Record<string, unknown> }[] = []
   const server = {
-    latest: { title: "Hello", text: "" },
-    changes: { title: "Hello", text: "Draft" },
-  };
+    latest: { title: 'Hello', text: '' },
+    changes: { title: 'Hello', text: 'Draft' },
+  }
   const loadVersions = () => ({
     latest: { ...server.latest },
     changes: { ...server.changes },
-  });
+  })
 
   const panel = reactive({
     api: { get: vi.fn(async () => ({ writtenAt })) },
@@ -116,8 +116,8 @@ function createPanel({ writtenAt }: { writtenAt: number | null }) {
       timestamp: VIEW_LOADED_AT,
       props: { versions: loadVersions() },
       async reload() {
-        panel.view.props = { versions: loadVersions() };
-        panel.view.timestamp = VIEW_LOADED_AT + 2;
+        panel.view.props = { versions: loadVersions() }
+        panel.view.timestamp = VIEW_LOADED_AT + 2
       },
     },
     language: { code: null },
@@ -128,27 +128,27 @@ function createPanel({ writtenAt }: { writtenAt: number | null }) {
       isCurrent: () => true,
       cancelSaving() {},
       async request(method: string, values: Record<string, unknown>) {
-        requests.push({ method, values });
+        requests.push({ method, values })
       },
       async update(values = {}) {
-        const { versions } = panel.view.props;
-        versions.changes = { ...versions.changes, ...values };
-        await this.request("save", versions.changes);
-        return true;
+        const { versions } = panel.view.props
+        versions.changes = { ...versions.changes, ...values }
+        await this.request('save', versions.changes)
+        return true
       },
       async publish(values = {}) {
-        await this.request("publish", {
+        await this.request('publish', {
           ...panel.view.props.versions.changes,
           ...values,
-        });
+        })
       },
       async discard() {
-        await this.request("discard", {});
+        await this.request('discard', {})
       },
     },
-  }) as unknown as Panel;
+  }) as unknown as Panel
 
-  keepAgentWrites(panel, ref("pages/notes"));
+  keepAgentWrites(panel, ref('pages/notes'))
 
-  return { panel, requests, server };
+  return { panel, requests, server }
 }

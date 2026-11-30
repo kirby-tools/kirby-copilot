@@ -1,44 +1,44 @@
-import type { TextareaButton, TextareaToolbarContext } from "kirby-types";
-import { usePanel } from "kirbyuse";
-import { streamTextToField } from "../shared";
+import type { TextareaButton, TextareaToolbarContext } from 'kirby-types'
+import { usePanel } from 'kirbyuse'
+import { streamTextToField } from '../shared'
 
 export const copilot: TextareaButton = {
-  icon: "sparkling",
+  icon: 'sparkling',
   get label() {
-    return usePanel().t("johannschopplich.copilot.label");
+    return usePanel().t('johannschopplich.copilot.label')
   },
-  shortcut: ".",
+  shortcut: '.',
 
   click(this: TextareaToolbarContext) {
-    let currentSelection = "";
+    let currentSelection = ''
 
     // Extract current selection.
-    this.command("insert", (input: any, selection: string) => {
-      currentSelection = selection;
-      return selection;
-    });
+    this.command('insert', (input: any, selection: string) => {
+      currentSelection = selection
+      return selection
+    })
 
-    let isFirstInsertion = true;
+    let isFirstInsertion = true
     const appendText = (text: string) => {
-      this.command("insert", (input: any, selection: string) => {
+      this.command('insert', (input: any, selection: string) => {
         if (isFirstInsertion) {
-          isFirstInsertion = false;
+          isFirstInsertion = false
           // Concatenating space is handled by the generator function.
-          return selection + text;
+          return selection + text
         }
 
-        return text;
-      });
-    };
+        return text
+      })
+    }
 
     const replaceText = (text: string) => {
-      this.command("insert", () => text);
-    };
+      this.command('insert', () => text)
+    }
 
     streamTextToField(currentSelection, {
-      responseFormat: "markdown",
+      responseFormat: 'markdown',
       appendText,
       replaceText,
-    });
+    })
   },
-};
+}

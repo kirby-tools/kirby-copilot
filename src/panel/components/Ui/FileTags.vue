@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import type { PropType } from "vue";
-import type { FilePreview } from "../../types";
-import { computed } from "vue";
+import type { PropType } from 'vue'
+import type { FilePreview } from '../../types'
+import { computed } from 'vue'
 
 const props = defineProps({
   previews: {
@@ -9,11 +9,11 @@ const props = defineProps({
     required: true,
   },
   disabled: Boolean,
-});
+})
 
 const emit = defineEmits<{
-  (event: "remove", index: number): void;
-}>();
+  (event: 'remove', index: number): void
+}>()
 
 const tags = computed(() =>
   props.previews.map(({ name, image }, index) => ({
@@ -21,13 +21,13 @@ const tags = computed(() =>
     value: index,
     image,
   })),
-);
+)
 
 function removeTag(remainingIndexes: number[]) {
   emit(
-    "remove",
+    'remove',
     tags.value.findIndex((tag) => !remainingIndexes.includes(tag.value)),
-  );
+  )
 }
 </script>
 

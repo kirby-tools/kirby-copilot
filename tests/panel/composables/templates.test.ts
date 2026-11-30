@@ -1,262 +1,252 @@
-import type { PromptTemplate } from "../../../src/panel/types";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { installStorageMocks } from "../helpers/mock-storage";
+import type { PromptTemplate } from '../../../src/panel/types'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { installStorageMocks } from '../helpers/mock-storage'
 
-vi.mock("kirbyuse", async (importOriginal) => {
-  const { baseKirbyuseMock } = await import("../helpers/mock-kirbyuse");
-  const { createGlobalState } =
-    await importOriginal<typeof import("kirbyuse")>();
+vi.mock('kirbyuse', async (importOriginal) => {
+  const { baseKirbyuseMock } = await import('../helpers/mock-kirbyuse')
+  const { createGlobalState } = await importOriginal<typeof import('kirbyuse')>()
   return {
     ...baseKirbyuseMock(),
     createGlobalState,
-  };
-});
+  }
+})
 
-let idCounter = 0;
-vi.mock("utilful", async () => {
-  const actual = await vi.importActual<typeof import("utilful")>("utilful");
+let idCounter = 0
+vi.mock('utilful', async () => {
+  const actual = await vi.importActual<typeof import('utilful')>('utilful')
   return {
     ...actual,
     generateRandomId: () => `rand-${++idCounter}`,
-  };
-});
+  }
+})
 
-vi.spyOn(Date, "now").mockReturnValue(1_700_000_000_000);
+vi.spyOn(Date, 'now').mockReturnValue(1_700_000_000_000)
 
-const storage = installStorageMocks();
+const storage = installStorageMocks()
 
 beforeEach(() => {
-  storage.reset();
-  idCounter = 0;
-  vi.resetModules();
-});
+  storage.reset()
+  idCounter = 0
+  vi.resetModules()
+})
 
 afterEach(() => {
-  vi.clearAllMocks();
-});
+  vi.clearAllMocks()
+})
 
 async function loadComposable() {
-  const mod = await import("../../../src/panel/composables/templates");
-  return mod.usePromptTemplates();
+  const mod = await import('../../../src/panel/composables/templates')
+  return mod.usePromptTemplates()
 }
 
 async function seedStorage(templates: PromptTemplate[] | unknown) {
-  const { getHashedStorageKey } =
-    await import("../../../src/panel/utils/shared");
-  const key = getHashedStorageKey("templates", "test-host");
-  storage.set(key, JSON.stringify(templates));
+  const { getHashedStorageKey } = await import('../../../src/panel/utils/shared')
+  const key = getHashedStorageKey('templates', 'test-host')
+  storage.set(key, JSON.stringify(templates))
 }
 
-describe("usePromptTemplates", () => {
-  describe("initial state", () => {
-    it("starts with no templates when storage is empty", async () => {
-      const { templates } = await loadComposable();
+describe('usePromptTemplates', () => {
+  describe('initial state', () => {
+    it('starts with no templates when storage is empty', async () => {
+      const { templates } = await loadComposable()
 
-      expect(templates.value).toEqual([]);
-    });
+      expect(templates.value).toEqual([])
+    })
 
-    it("loads stored templates verbatim when storage has data", async () => {
+    it('loads stored templates verbatim when storage has data', async () => {
       await seedStorage([
         {
-          id: "stored-1",
-          label: "Stored Template",
-          prompt: "Do the thing",
+          id: 'stored-1',
+          label: 'Stored Template',
+          prompt: 'Do the thing',
           createdAt: 1_600_000_000_000,
         },
-      ]);
+      ])
 
-      const { templates } = await loadComposable();
+      const { templates } = await loadComposable()
 
       expect(templates.value).toEqual([
         {
-          id: "stored-1",
-          label: "Stored Template",
-          prompt: "Do the thing",
+          id: 'stored-1',
+          label: 'Stored Template',
+          prompt: 'Do the thing',
           createdAt: 1_600_000_000_000,
         },
-      ]);
-    });
-  });
+      ])
+    })
+  })
 
-  describe("addTemplate", () => {
-    it("prepends a new template with a generated id and current timestamp", async () => {
-      const { addTemplate, templates } = await loadComposable();
+  describe('addTemplate', () => {
+    it('prepends a new template with a generated id and current timestamp', async () => {
+      const { addTemplate, templates } = await loadComposable()
 
-      const added = addTemplate("My Label", "My prompt");
+      const added = addTemplate('My Label', 'My prompt')
 
       expect(added).toMatchObject({
-        id: "rand-1",
-        label: "My Label",
-        prompt: "My prompt",
+        id: 'rand-1',
+        label: 'My Label',
+        prompt: 'My prompt',
         createdAt: 1_700_000_000_000,
-      });
-      expect(templates.value[0]).toEqual(added);
-    });
+      })
+      expect(templates.value[0]).toEqual(added)
+    })
 
-    it("trims label and prompt before saving", async () => {
-      const { addTemplate } = await loadComposable();
+    it('trims label and prompt before saving', async () => {
+      const { addTemplate } = await loadComposable()
 
-      const added = addTemplate("  Label  ", "  prompt  ");
+      const added = addTemplate('  Label  ', '  prompt  ')
 
-      expect(added).toMatchObject({ label: "Label", prompt: "prompt" });
-    });
+      expect(added).toMatchObject({ label: 'Label', prompt: 'prompt' })
+    })
 
     it.each([
-      { field: "label", label: "   ", prompt: "prompt" },
-      { field: "prompt", label: "label", prompt: "   " },
-    ])(
-      "returns undefined and adds nothing when $field is blank",
-      async ({ label, prompt }) => {
-        const { addTemplate, templates } = await loadComposable();
+      { field: 'label', label: '   ', prompt: 'prompt' },
+      { field: 'prompt', label: 'label', prompt: '   ' },
+    ])('returns undefined and adds nothing when $field is blank', async ({ label, prompt }) => {
+      const { addTemplate, templates } = await loadComposable()
 
-        expect(addTemplate(label, prompt)).toBeUndefined();
-        expect(templates.value).toHaveLength(0);
-      },
-    );
+      expect(addTemplate(label, prompt)).toBeUndefined()
+      expect(templates.value).toHaveLength(0)
+    })
 
-    it("enforces the 50-template limit by dropping the oldest", async () => {
-      const { addTemplate, templates } = await loadComposable();
+    it('enforces the 50-template limit by dropping the oldest', async () => {
+      const { addTemplate, templates } = await loadComposable()
 
       for (let i = 0; i < 55; i++) {
-        addTemplate(`label-${i}`, `prompt-${i}`);
+        addTemplate(`label-${i}`, `prompt-${i}`)
       }
 
-      expect(templates.value).toHaveLength(50);
+      expect(templates.value).toHaveLength(50)
       // Most recent add is at index 0.
-      expect(templates.value[0]?.label).toBe("label-54");
+      expect(templates.value[0]?.label).toBe('label-54')
       // Oldest kept is 55 - 50 = 5.
-      expect(templates.value.at(-1)?.label).toBe("label-5");
-    });
-  });
+      expect(templates.value.at(-1)?.label).toBe('label-5')
+    })
+  })
 
-  describe("setTemplates", () => {
-    it("imports inputs with trimmed label and prompt", async () => {
-      const { setTemplates, templates } = await loadComposable();
+  describe('setTemplates', () => {
+    it('imports inputs with trimmed label and prompt', async () => {
+      const { setTemplates, templates } = await loadComposable()
 
       setTemplates([
-        { label: "  A  ", prompt: "  pa  " },
-        { label: "B", prompt: "pb" },
-      ]);
+        { label: '  A  ', prompt: '  pa  ' },
+        { label: 'B', prompt: 'pb' },
+      ])
 
       expect(templates.value).toEqual([
-        expect.objectContaining({ label: "A", prompt: "pa" }),
-        expect.objectContaining({ label: "B", prompt: "pb" }),
-      ]);
-    });
+        expect.objectContaining({ label: 'A', prompt: 'pa' }),
+        expect.objectContaining({ label: 'B', prompt: 'pb' }),
+      ])
+    })
 
-    it("skips entries with empty label or prompt (after trim)", async () => {
-      const { setTemplates, templates } = await loadComposable();
+    it('skips entries with empty label or prompt (after trim)', async () => {
+      const { setTemplates, templates } = await loadComposable()
 
       setTemplates([
-        { label: "", prompt: "p" },
-        { label: "   ", prompt: "p" },
-        { label: "A", prompt: "" },
-        { label: "A", prompt: "   " },
-        { label: "keep", prompt: "keep" },
-      ]);
+        { label: '', prompt: 'p' },
+        { label: '   ', prompt: 'p' },
+        { label: 'A', prompt: '' },
+        { label: 'A', prompt: '   ' },
+        { label: 'keep', prompt: 'keep' },
+      ])
 
-      expect(templates.value).toHaveLength(1);
+      expect(templates.value).toHaveLength(1)
       expect(templates.value[0]).toMatchObject({
-        label: "keep",
-        prompt: "keep",
-      });
-    });
+        label: 'keep',
+        prompt: 'keep',
+      })
+    })
 
-    it("matches existing entries by label first, preserving id and createdAt", async () => {
+    it('matches existing entries by label first, preserving id and createdAt', async () => {
       await seedStorage([
         {
-          id: "existing-1",
-          label: "Summarize",
-          prompt: "Old prompt",
+          id: 'existing-1',
+          label: 'Summarize',
+          prompt: 'Old prompt',
           createdAt: 1_600_000_000_000,
         },
-      ]);
+      ])
 
-      const { setTemplates, templates } = await loadComposable();
+      const { setTemplates, templates } = await loadComposable()
 
-      setTemplates([{ label: "Summarize", prompt: "New prompt" }]);
+      setTemplates([{ label: 'Summarize', prompt: 'New prompt' }])
 
       expect(templates.value[0]).toEqual({
-        id: "existing-1",
-        label: "Summarize",
-        prompt: "New prompt",
+        id: 'existing-1',
+        label: 'Summarize',
+        prompt: 'New prompt',
         createdAt: 1_600_000_000_000,
-      });
-    });
+      })
+    })
 
-    it("falls back to matching by prompt when no label match is found", async () => {
+    it('falls back to matching by prompt when no label match is found', async () => {
       await seedStorage([
         {
-          id: "existing-1",
-          label: "Old Label",
-          prompt: "Stable prompt",
+          id: 'existing-1',
+          label: 'Old Label',
+          prompt: 'Stable prompt',
           createdAt: 1_600_000_000_000,
         },
-      ]);
+      ])
 
-      const { setTemplates, templates } = await loadComposable();
+      const { setTemplates, templates } = await loadComposable()
 
-      setTemplates([{ label: "Renamed", prompt: "Stable prompt" }]);
+      setTemplates([{ label: 'Renamed', prompt: 'Stable prompt' }])
 
       expect(templates.value[0]).toMatchObject({
-        id: "existing-1",
-        label: "Renamed",
-        prompt: "Stable prompt",
+        id: 'existing-1',
+        label: 'Renamed',
+        prompt: 'Stable prompt',
         createdAt: 1_600_000_000_000,
-      });
-    });
+      })
+    })
 
-    it("assigns fresh ids to entries without a match", async () => {
-      const { setTemplates, templates } = await loadComposable();
+    it('assigns fresh ids to entries without a match', async () => {
+      const { setTemplates, templates } = await loadComposable()
 
-      setTemplates([{ label: "New", prompt: "p" }]);
+      setTemplates([{ label: 'New', prompt: 'p' }])
 
-      expect(templates.value[0]?.id).toMatch(/^rand-/);
-      expect(templates.value[0]?.createdAt).toBe(1_700_000_000_000);
-    });
+      expect(templates.value[0]?.id).toMatch(/^rand-/)
+      expect(templates.value[0]?.createdAt).toBe(1_700_000_000_000)
+    })
 
-    it("truncates imports to the 50-template limit", async () => {
-      const { setTemplates, templates } = await loadComposable();
+    it('truncates imports to the 50-template limit', async () => {
+      const { setTemplates, templates } = await loadComposable()
 
       setTemplates(
         Array.from({ length: 60 }, (_, i) => ({
           label: `L${i}`,
           prompt: `P${i}`,
         })),
-      );
+      )
 
-      expect(templates.value).toHaveLength(50);
-      expect(templates.value[0]?.label).toBe("L0");
-    });
-  });
+      expect(templates.value).toHaveLength(50)
+      expect(templates.value[0]?.label).toBe('L0')
+    })
+  })
 
-  describe("setConfigTemplates", () => {
-    it("marks config templates read-only and assigns config-* ids", async () => {
-      const { setConfigTemplates, allTemplates } = await loadComposable();
+  describe('setConfigTemplates', () => {
+    it('marks config templates read-only and assigns config-* ids', async () => {
+      const { setConfigTemplates, allTemplates } = await loadComposable()
 
       setConfigTemplates([
-        { label: "From config", prompt: "p" },
-        { label: "Another", prompt: "q" },
-      ]);
+        { label: 'From config', prompt: 'p' },
+        { label: 'Another', prompt: 'q' },
+      ])
 
-      const configOnly = allTemplates.value.filter((t) => t.isReadOnly);
-      expect(configOnly.map((t) => t.id)).toEqual(["config-0", "config-1"]);
-    });
-  });
+      const configOnly = allTemplates.value.filter((t) => t.isReadOnly)
+      expect(configOnly.map((t) => t.id)).toEqual(['config-0', 'config-1'])
+    })
+  })
 
-  describe("allTemplates", () => {
-    it("emits config templates before user templates", async () => {
-      await seedStorage([
-        { id: "user-1", label: "User", prompt: "P", createdAt: 1 },
-      ]);
+  describe('allTemplates', () => {
+    it('emits config templates before user templates', async () => {
+      await seedStorage([{ id: 'user-1', label: 'User', prompt: 'P', createdAt: 1 }])
 
-      const { setConfigTemplates, allTemplates } = await loadComposable();
-      setConfigTemplates([{ label: "Config", prompt: "p" }]);
+      const { setConfigTemplates, allTemplates } = await loadComposable()
+      setConfigTemplates([{ label: 'Config', prompt: 'p' }])
 
-      expect(allTemplates.value.map((t) => t.label)).toEqual([
-        "Config",
-        "User",
-      ]);
-    });
-  });
-});
+      expect(allTemplates.value.map((t) => t.label)).toEqual(['Config', 'User'])
+    })
+  })
+})
