@@ -14,7 +14,8 @@
     "build:playground": "PLAYGROUND=true pnpm run build",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "format": "prettier \"src/panel/**\" \"tests/panel/**\" \"tests/fixtures/**\" --write",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check",
     "test": "vitest",
     "test:types": "vue-tsc --noEmit",
     "release": "pnpm run build && pnpm run build:assets && bumpp --all --execute \"node scripts/pre-release.mjs\" && composer update"
@@ -42,7 +43,7 @@
     "kirbyuse": "^2.0.0",
     "mprocs": "^0.9.6",
     "ohash": "^2.0.12",
-    "prettier": "^3.10.1",
+    "oxfmt": "^0.80.0",
     "prosemirror-commands": "^1.7.2",
     "prosemirror-history": "^1.5.2",
     "prosemirror-keymap": "^1.2.3",
