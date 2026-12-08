@@ -21,7 +21,7 @@
   "dateWithTime": "a date with time in YYYY-MM-DD HH:MM:SS format (ISO 8601)",
   "time": "a time in HH:MM:SS format (24-hour, ISO 8601)",
   "color": "a color value in hex, rgb or hsl format",
-  "link": "a link: internal page UUIDs (page://...), external URLs (https://...), email links (mailto:...), or anchors (#section)",
+  "link": "a link: a page (page://...) or a file (file://...) by its UUID, an external URL (https://...), an email address (mailto:...), a phone number (tel:...), or an anchor (#section)",
   "structure": "repeatable structured data based on expected content structure",
   "structureWithFields": "repeatable structured data, each containing the defined sub-fields with appropriate content",
   "object": "object data based on expected content structure",

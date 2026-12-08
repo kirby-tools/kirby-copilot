@@ -70,7 +70,7 @@ final class FieldDigestTest extends ApiRouteTestCase
             'required' => false,
             'translate' => true,
             'disabled' => false,
-            'hint' => 'a link: internal page UUIDs (page://...), external URLs (https://...), email links (mailto:...), or anchors (#section)'
+            'hint' => 'a link: a page (page://...) or a file (file://...) by its UUID, an external URL (https://...), an email address (mailto:...), a phone number (tel:...), or an anchor (#section)'
         ], FieldDigest::for($page)['fields'][0]);
     }
 
