@@ -366,7 +366,7 @@ final class GetContent
     {
         $texts = [];
         $digest->mapBlock($field, $block, function (array $subField, mixed $value) use (&$texts) {
-            if (!in_array($subField['type'], [...FieldDigest::REFERENCE_TYPES, ...FieldDigest::CHOICE_TYPES], true)) {
+            if (!FieldDigest::isTextless($subField)) {
                 $values = [$value];
                 array_walk_recursive($values, function (mixed $text) use (&$texts) {
                     if (is_string($text)) {
