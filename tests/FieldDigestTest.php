@@ -374,6 +374,25 @@ final class FieldDigestTest extends ApiRouteTestCase
     }
 
     #[Test]
+    public function names_plain_color_options_by_their_value(): void
+    {
+        $page = self::bootApp([
+            'blueprints' => [
+                'pages/default' => [
+                    'fields' => [
+                        'accent' => ['type' => 'color', 'options' => ['#fff', '#000']]
+                    ]
+                ]
+            ],
+            'site' => ['children' => [['slug' => 'test']]]
+        ])->page('test');
+
+        [$accent] = FieldDigest::for($page)['fields'];
+
+        $this->assertSame([['value' => '#fff', 'text' => '#fff'], ['value' => '#000', 'text' => '#000']], $accent['options']);
+    }
+
+    #[Test]
     public function keeps_the_constraints_of_a_field(): void
     {
         $page = self::bootApp([
