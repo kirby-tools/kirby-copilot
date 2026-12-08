@@ -215,9 +215,7 @@ const FIELD_TYPE_TO_SCHEMA: Record<string, SchemaBuilder> = {
         ? fieldHints.boundedEntries
         : fieldHints.entries;
 
-    return arraySchema.describe(
-      `"${field.label}", ${entriesHint.replace("{type}", innerField.type)}`,
-    );
+    return arraySchema.describe(`"${field.label}", ${entriesHint}`);
   },
 };
 

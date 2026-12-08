@@ -340,7 +340,7 @@ final class FieldDigestTest extends ApiRouteTestCase
             'a numeric value within the defined range',
             'multiple selection values',
             'one or many values based on the predefined options',
-            'multiple entries of url values within the defined count range'
+            'a list of values within the defined count range, each matching the defined entry field'
         ], array_column(FieldDigest::for($page)['fields'], 'hint'));
     }
 

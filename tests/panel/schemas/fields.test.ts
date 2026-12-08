@@ -507,6 +507,32 @@ describe("fieldToZodSchema", () => {
     });
   });
 
+  describe("entries fields", () => {
+    it("describes an entries field as bounded once it has a max", () => {
+      const entryField = field({ type: "url", name: "entry", label: "Entry" });
+      const descriptionOf = (props: Record<string, unknown>) =>
+        assertSchema(
+          fieldToZodSchema(
+            field({
+              type: "entries",
+              label: "Links",
+              name: "links",
+              required: true,
+              field: entryField,
+              ...props,
+            }),
+          ),
+        ).description;
+
+      expect(descriptionOf({})).toBe(
+        '"Links", a list of values, each matching the defined entry field',
+      );
+      expect(descriptionOf({ max: 3 })).toBe(
+        '"Links", a list of values within the defined count range, each matching the defined entry field',
+      );
+    });
+  });
+
   describe("unknown field types", () => {
     it("omits an unknown sub-field from structure rows", () => {
       const schema = assertSchema(

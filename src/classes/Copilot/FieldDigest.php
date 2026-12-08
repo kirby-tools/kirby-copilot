@@ -216,6 +216,13 @@ final class FieldDigest
             $field['max'] = 1;
         }
 
+        // Kirby names and labels the entry field `0`.
+        if ($type === 'entries') {
+            $entryField = $this->digestField('entry', $props['field']);
+            unset($entryField['name'], $entryField['label']);
+            $field['field'] = $entryField;
+        }
+
         if (in_array($type, ['structure', 'object'], true)) {
             $field['fields'] = $this->digestFields($props['fields'] ?? []);
             $field['info'] = self::infoOf($props['fields'] ?? []) ?: null;
@@ -364,11 +371,7 @@ final class FieldDigest
             default => $type
         };
 
-        $hint = self::hints()[$key] ?? null;
-
-        return $type === 'entries'
-            ? str_replace('{type}', $props['field']['type'], $hint)
-            : $hint;
+        return self::hints()[$key] ?? null;
     }
 
     private static function hasPredefinedOptions(array $props): bool
