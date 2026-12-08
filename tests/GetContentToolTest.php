@@ -170,6 +170,17 @@ final class GetContentToolTest extends McpToolTestCase
     }
 
     #[Test]
+    public function describes_the_entry_field_of_an_entries_field_and_names_its_hint_by_its_key(): void
+    {
+        $props = array_replace_recursive($this->props(), ['blueprints' => ['pages/note' => ['fields' => ['sizes' => ['type' => 'entries', 'field' => ['type' => 'select', 'options' => ['s' => 'Small']]]]]]]);
+
+        $content = $this->getContent(['model' => 'notes/first', 'fields' => ['sizes']], props: $props);
+
+        $this->assertSame(['type' => 'select', 'hint' => 'predefinedSingleSelection', 'options' => [['value' => 's', 'text' => 'Small']]], $content['fields'][0]['field']);
+        $this->assertSame(['entries', 'predefinedSingleSelection'], array_keys($content['hints']));
+    }
+
+    #[Test]
     public function names_the_hints_of_a_fieldset_by_key_for_a_block_read_by_id(): void
     {
         $block = $this->getContent(['model' => 'notes/first', 'id' => 'b1']);

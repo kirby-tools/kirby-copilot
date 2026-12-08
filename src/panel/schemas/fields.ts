@@ -163,9 +163,7 @@ const FIELD_TYPE_TO_SCHEMA: Record<string, SchemaBuilder> = {
     const entriesHint =
       _field.min != null || _field.max != null ? fieldHints.boundedEntries : fieldHints.entries
 
-    return arraySchema.describe(
-      `"${field.label}", ${entriesHint.replace('{type}', innerField.type)}`,
-    )
+    return arraySchema.describe(`"${field.label}", ${entriesHint}`)
   },
 }
 

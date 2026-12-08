@@ -28,8 +28,8 @@
   "objectWithFields": "structured data containing the defined sub-fields with appropriate content",
   "blocks": "nested content blocks",
   "layout": "Kirby layout with columns and blocks",
-  "entries": "multiple entries of {type} values",
-  "boundedEntries": "multiple entries of {type} values within the defined count range",
+  "entries": "a list of values, each matching the defined entry field",
+  "boundedEntries": "a list of values within the defined count range, each matching the defined entry field",
   "filepicker": "a list of file UUIDs (file://...)",
   "pagepicker": "a list of page UUIDs (page://...)",
   "userpicker": "a list of user UUIDs (user://...)"

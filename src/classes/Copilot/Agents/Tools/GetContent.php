@@ -266,7 +266,6 @@ final class GetContent
 
             $hintKey = array_search($field['hint'] ?? null, FieldDigest::hints(), true);
 
-            // An entries field's hint names its entry type, so it has no key and stays inline.
             if ($hintKey !== false) {
                 $hints[$hintKey] = $field['hint'];
                 $field['hint'] = $hintKey;
@@ -276,6 +275,10 @@ final class GetContent
                 if (isset($field[$prop])) {
                     $field[$prop] = self::slimFields($field[$prop], $hints);
                 }
+            }
+
+            if (isset($field['field'])) {
+                $field['field'] = self::slimFields([$field['field']], $hints)[0];
             }
 
             return $field;
