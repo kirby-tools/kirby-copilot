@@ -10,6 +10,7 @@ use Anthropic\Beta\Organization\ServiceAccounts\ServiceAccountCreateParams\Organ
 use Anthropic\Client;
 use Anthropic\Core\Exceptions\APIException;
 use Anthropic\Core\Util;
+use Anthropic\Organization\APIKeyRequesterUnconfirmedException;
 use Anthropic\PageCursor;
 use Anthropic\RequestOptions;
 use Anthropic\SandboxEgressRestrictedException;
@@ -48,12 +49,11 @@ final class ServiceAccountsService implements ServiceAccountsContract
      * Create a service account.
      *
      * A service account is a named workload identity that federation rules
-     * target. `organization_role` is `developer` (default) or `admin`; a rule
-     * may only be created or retargeted to grant `org:admin` scope when the
-     * target's `organization_role` is `admin`. Creating an `admin`-role service
-     * account requires an interactive credential (a user OAuth token or a
-     * Console session) — a workload may only create `developer`-role service
-     * accounts.
+     * target. `organization_role` is `developer` (default) or `admin`. A token
+     * with `org:admin` scope can do only what the service account's roles allow.
+     * Creating an `admin`-role service account requires an interactive
+     * credential (a user OAuth token or a Console session) — a workload may only
+     * create `developer`-role service accounts.
      *
      * @param string $name Body param: Slug identifier (lowercase, digits, hyphens). Unique within the organization; a duplicate name returns 409.
      * @param string|null $description Body param: Optional free-text description.
@@ -213,6 +213,7 @@ final class ServiceAccountsService implements ServiceAccountsContract
      * @param list<string|AnthropicBeta|value-of<AnthropicBeta>> $betas Optional header to specify the beta version(s) you want to use.
      * @param RequestOpts|null $requestOptions
      *
+     * @throws APIKeyRequesterUnconfirmedException
      * @throws SandboxEgressRestrictedException
      * @throws APIException
      */

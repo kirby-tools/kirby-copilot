@@ -18,6 +18,7 @@ use Anthropic\Organization\Workspaces\DataResidencyUpdateConfig;
 use Anthropic\Organization\Workspaces\KeyProfileMismatchException;
 use Anthropic\Organization\Workspaces\StorageAttachedDuringArchiveException;
 use Anthropic\Organization\Workspaces\StorageProfileMismatchException;
+use Anthropic\Organization\Workspaces\UserProfileClearedException;
 use Anthropic\Organization\Workspaces\Workspace;
 use Anthropic\Organization\Workspaces\WorkspaceCreatedIncompleteException;
 use Anthropic\Organization\Workspaces\WorkspaceCreateParams;
@@ -143,6 +144,7 @@ final class WorkspacesRawService implements WorkspacesRawContract
      * @throws ExternalKeyValidationTimedOutException
      * @throws KeyProfileMismatchException
      * @throws StorageProfileMismatchException
+     * @throws UserProfileClearedException
      * @throws UserProfileNotFoundException
      * @throws WorkspacePolicyViolationException
      * @throws SandboxEgressRestrictedException
@@ -186,6 +188,7 @@ final class WorkspacesRawService implements WorkspacesRawContract
      *   includeArchived?: bool,
      *   includeDefault?: bool,
      *   limit?: int,
+     *   userProfileIDs?: list<string>,
      * }|WorkspaceListParams $params
      * @param RequestOpts|null $requestOptions
      *
@@ -213,6 +216,7 @@ final class WorkspacesRawService implements WorkspacesRawContract
                     'beforeID' => 'before_id',
                     'includeArchived' => 'include_archived',
                     'includeDefault' => 'include_default',
+                    'userProfileIDs' => 'user_profile_ids',
                 ],
             ),
             options: $options->withApiCall(new ApiCallInfo(
@@ -225,6 +229,7 @@ final class WorkspacesRawService implements WorkspacesRawContract
                     'include_archived',
                     'include_default',
                     'limit',
+                    'user_profile_ids',
                 ],
             )),
             convert: Workspace::class,

@@ -24,6 +24,8 @@ use Anthropic\Beta\Organization\BetaApprovalRequiredException;
 use Anthropic\Beta\Organization\BetaAuthorizationCheckUnavailableException;
 use Anthropic\Beta\Organization\BetaHumanReviewNotAvailableException;
 use Anthropic\Beta\Organization\BetaOrganizationNotEligibleException;
+use Anthropic\Beta\Organization\BetaReportPageTooLargeException;
+use Anthropic\Beta\Organization\BetaTooManyReportGroupsException;
 use Anthropic\Beta\Organization\ClaudeCode\ManagedSettings\BetaCMEKFeatureUnsupportedException;
 use Anthropic\Beta\Organization\ClaudeCode\ManagedSettings\BetaRBACGroupManagedSettingsNotFoundException;
 use Anthropic\Beta\Organization\ClaudeCode\ManagedSettings\BetaRBACGroupOrderLimitExceededException;
@@ -46,6 +48,7 @@ use Anthropic\Beta\Organization\ExternalStorage\InvalidStorageARNException;
 use Anthropic\Beta\Organization\ExternalStorage\ProviderNotAllowedException;
 use Anthropic\Beta\Organization\ExternalStorage\StorageAlreadyRegisteredException;
 use Anthropic\Beta\Organization\ExternalStorage\StorageAttachLimitReachedException;
+use Anthropic\Beta\Organization\ExternalStorage\StorageCapacityReachedException;
 use Anthropic\Beta\Organization\ExternalStorage\StorageChangedConcurrentlyException;
 use Anthropic\Beta\Organization\ExternalStorage\StorageNotAttachableException;
 use Anthropic\Beta\Organization\ExternalStorage\StorageProfileStillRequiredException;
@@ -67,6 +70,8 @@ use Anthropic\Beta\Organization\Users\CannotSignOutSelfException;
 use Anthropic\Beta\Organization\Workspaces\HumanReviewOnWithExternalStorageException;
 use Anthropic\Beta\Organization\Workspaces\TranscriptsStorageRequiredException;
 use Anthropic\Beta\Organization\Workspaces\WorkspaceChangedConcurrentlyException;
+use Anthropic\Beta\UserProfiles\EligibilityLists\EligibilityListFileRetiredException;
+use Anthropic\Beta\UserProfiles\EligibilityLists\EligibilityListNotFoundException;
 use Anthropic\ClaudeCodeKeyCreatorNotMemberException;
 use Anthropic\ClaudeCodeVersionTooOldException;
 use Anthropic\CMEKContextUnavailableException;
@@ -102,6 +107,7 @@ use Anthropic\Messages\ThreadNotFoundException;
 use Anthropic\Messages\ThreadUnsupportedRequestException;
 use Anthropic\Messages\ToolNameConflictException;
 use Anthropic\Messages\ToolReferenceUnresolvedException;
+use Anthropic\Organization\APIKeyRequesterUnconfirmedException;
 use Anthropic\Organization\APIKeys\OrgAPIKeyLimitExceededException;
 use Anthropic\Organization\APIKeys\WorkspaceAPIKeyLimitExceededException;
 use Anthropic\Organization\ChangeOutcomeUnknownException;
@@ -122,11 +128,13 @@ use Anthropic\Organization\Users\CannotRemoveLastMemberException;
 use Anthropic\Organization\Workspaces\KeyProfileMismatchException;
 use Anthropic\Organization\Workspaces\StorageAttachedDuringArchiveException;
 use Anthropic\Organization\Workspaces\StorageProfileMismatchException;
+use Anthropic\Organization\Workspaces\UserProfileClearedException;
 use Anthropic\Organization\Workspaces\WorkspaceCreatedIncompleteException;
 use Anthropic\Organization\Workspaces\WorkspaceMemberLimitExceededException;
 use Anthropic\Organization\Workspaces\WorkspacePolicyViolationException;
 use Anthropic\OrganizationOnHoldException;
 use Anthropic\OrganizationTypeNotSupportedException;
+use Anthropic\OrganizationURLFetchDisabledException;
 use Anthropic\ParentOrganizationRequiredException;
 use Anthropic\RampLimitExceededException;
 use Anthropic\RequestBodyEncodingInvalidException;
@@ -134,6 +142,7 @@ use Anthropic\RequestBodyEncodingUnsupportedException;
 use Anthropic\RequestBodyTooLargeAfterDecodingException;
 use Anthropic\SandboxEgressRestrictedException;
 use Anthropic\Skills\SkillReadBlockedUndecryptableException;
+use Anthropic\StorageNotReadyException;
 use Anthropic\UserProfiles\UserProfileBillingNotAuthorizedException;
 use Anthropic\UserProfiles\UserProfileNotBillableException;
 use Anthropic\UserProfiles\UserProfileNotFoundException;
@@ -218,12 +227,14 @@ class APIStatusException extends APIException
         '400 organization_not_enrolled_in_beta' => BetaOrganizationNotEnrolledInBetaException::class,
         '400 organization_on_hold' => OrganizationOnHoldException::class,
         '400 organization_type_not_supported' => OrganizationTypeNotSupportedException::class,
+        '400 organization_url_fetch_disabled' => OrganizationURLFetchDisabledException::class,
         '400 parent_organization_required' => ParentOrganizationRequiredException::class,
         '400 provider_not_allowed' => ProviderNotAllowedException::class,
         '400 rbac_group_grants_owner_access' => RBACGroupGrantsOwnerAccessException::class,
         '400 rbac_group_order_limit_exceeded' => BetaRBACGroupOrderLimitExceededException::class,
         '400 rbac_group_owner_access_unconfirmed' => RBACGroupOwnerAccessUnconfirmedException::class,
         '400 region_not_supported' => BetaRegionNotSupportedException::class,
+        '400 report_page_too_large' => BetaReportPageTooLargeException::class,
         '400 request_body_encoding_invalid' => RequestBodyEncodingInvalidException::class,
         '400 request_body_encoding_unsupported' => RequestBodyEncodingUnsupportedException::class,
         '400 request_body_timeout' => BetaRequestBodyTimeoutException::class,
@@ -232,6 +243,7 @@ class APIStatusException extends APIException
         '400 settings_history_limit_exceeded' => BetaSettingsHistoryLimitExceededException::class,
         '400 slack_channel_set_up_settings_refused' => SlackChannelSetUpSettingsRefusedException::class,
         '400 storage_attach_limit_reached' => StorageAttachLimitReachedException::class,
+        '400 storage_capacity_reached' => StorageCapacityReachedException::class,
         '400 storage_not_approved' => BetaStorageNotApprovedException::class,
         '400 storage_not_attachable' => StorageNotAttachableException::class,
         '400 storage_profile_mismatch' => StorageProfileMismatchException::class,
@@ -242,11 +254,13 @@ class APIStatusException extends APIException
         '400 thread_continue_in_flight' => ThreadContinueInFlightException::class,
         '400 thread_fingerprint_mismatch' => ThreadFingerprintMismatchException::class,
         '400 thread_unsupported_request' => ThreadUnsupportedRequestException::class,
+        '400 too_many_report_groups' => BetaTooManyReportGroupsException::class,
         '400 tool_name_conflict' => ToolNameConflictException::class,
         '400 tool_reference_unresolved' => ToolReferenceUnresolvedException::class,
         '400 transcripts_storage_required' => TranscriptsStorageRequiredException::class,
         '400 unsupported_charset' => BetaUnsupportedCharsetException::class,
         '400 unsupported_region' => UnsupportedRegionException::class,
+        '400 user_profile_cleared' => UserProfileClearedException::class,
         '400 user_profile_not_found' => UserProfileNotFoundException::class,
         '400 user_profile_required' => UserProfileRequiredException::class,
         '400 workspace_api_key_limit_exceeded' => WorkspaceAPIKeyLimitExceededException::class,
@@ -255,6 +269,7 @@ class APIStatusException extends APIException
         '400 workspace_policy_violation' => WorkspacePolicyViolationException::class,
         '402 linked_organization_billing_unavailable' => LinkedOrganizationBillingUnavailableException::class,
         '402 linked_organization_spend_limit_reached' => LinkedOrganizationSpendLimitReachedException::class,
+        '403 api_key_requester_unconfirmed' => APIKeyRequesterUnconfirmedException::class,
         '403 api_key_scope_missing' => APIKeyScopeMissingException::class,
         '403 cannot_sign_out_managed_member' => CannotSignOutManagedMemberException::class,
         '403 cannot_sign_out_membership_admin' => CannotSignOutMembershipAdminException::class,
@@ -269,6 +284,8 @@ class APIStatusException extends APIException
         '403 spend_limits_admin_api_writes_not_enabled' => SpendLimitsAdminAPIWritesNotEnabledException::class,
         '403 user_profile_billing_not_authorized' => UserProfileBillingNotAuthorizedException::class,
         '403 user_profile_not_billable' => UserProfileNotBillableException::class,
+        '404 eligibility_list_file_retired' => EligibilityListFileRetiredException::class,
+        '404 eligibility_list_not_found' => EligibilityListNotFoundException::class,
         '404 environment_not_found' => BetaEnvironmentNotFoundException::class,
         '404 file_expired' => FileExpiredException::class,
         '404 rbac_group_managed_settings_not_found' => BetaRBACGroupManagedSettingsNotFoundException::class,
@@ -299,6 +316,7 @@ class APIStatusException extends APIException
         '503 cmek_context_unavailable' => CMEKContextUnavailableException::class,
         '503 cmek_key_unreachable' => CMEKKeyUnreachableException::class,
         '503 registration_pending' => RegistrationPendingException::class,
+        '503 storage_not_ready' => StorageNotReadyException::class,
         '503 workspace_created_incomplete' => WorkspaceCreatedIncompleteException::class,
         '529 compaction_unavailable' => CompactionUnavailableException::class,
     ];
@@ -319,19 +337,43 @@ class APIStatusException extends APIException
         $this->response = $response;
         $this->status = $response->getStatusCode();
         $this->body = $body ?? self::decodeBody($response);
-
-        $summary = Util::prettyEncodeJson(['status' => $this->status, 'body' => $this->body]);
-
         $this->type = $type ?? ErrorType::tryFrom($this->getType() ?? '');
 
-        if ('' != $message) {
-            $summary = $message.PHP_EOL.$summary;
+        $text = self::firstNonEmptyString($message, Util::dig(Util::dig($this->body, 'error'), 'message'), $this->body);
+        $summary = ($this->status >= 400 ? "{$this->status} " : '')
+            .($text ?? (is_null($this->body) ? 'status code (no body)' : json_encode($this->body, flags: JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)));
+
+        $items = [];
+        foreach ([
+            'error_code' => self::firstNonEmptyString(
+                Util::dig(Util::dig(Util::dig($this->body, 'error'), 'details'), 'error_code'),
+            ),
+            'request_id' => self::firstNonEmptyString(
+                $this->getRequestID(),
+                Util::dig($this->body, 'request_id')
+            ),
+            'path' => $request->getUri()->getPath(),
+            'type' => self::firstNonEmptyString(
+                Util::dig(Util::dig($this->body, 'error'), 'type')
+            ),
+        ] as $label => $value) {
+            if (!is_null($value)) {
+                $items[] = "{$label}: {$value}";
+            }
+        }
+
+        $summary .= ' ('.implode(', ', $items).')';
+
+        $details = Util::dig(Util::dig($this->body, 'error'), 'details');
+        if (!is_null($text) && !is_null($details) && (!is_array($details) || [] !== array_diff_key($details, ['error_code' => true]))) {
+            $summary .= "\n\n".Util::prettyEncodeJson($details);
         }
 
         parent::__construct(request: $request, message: $summary, previous: $previous);
     }
 
     public static function from(
+        #[\SensitiveParameter]
         RequestInterface $request,
         ResponseInterface $response,
         string $message = '',
@@ -423,12 +465,28 @@ class APIStatusException extends APIException
 
     private static function decodeBody(ResponseInterface $response): mixed
     {
-        $body = (string) $response->getBody();
+        try {
+            $body = (string) $response->getBody();
+        } catch (\RuntimeException) {
+            // The body was cut off, but the status arrived.
+            $body = '';
+        }
 
         try {
             return Util::decodeJson($body);
         } catch (\JsonException) {
             return '' == $body ? null : $body;
         }
+    }
+
+    private static function firstNonEmptyString(mixed ...$values): ?string
+    {
+        foreach ($values as $value) {
+            if (is_string($value) && '' !== $value) {
+                return $value;
+            }
+        }
+
+        return null;
     }
 }

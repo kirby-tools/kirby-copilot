@@ -6,6 +6,7 @@ namespace Anthropic\Beta\Organization\TelemetryDestinations;
 
 use Anthropic\Beta\AnthropicBeta;
 use Anthropic\Core\Attributes\Optional;
+use Anthropic\Core\Attributes\Sensitive;
 use Anthropic\Core\Concerns\SdkModel;
 use Anthropic\Core\Concerns\SdkParams;
 use Anthropic\Core\Contracts\BaseModel;
@@ -18,7 +19,7 @@ use Anthropic\Core\Conversion\MapOf;
  *
  * If another request changes the destination while the update runs, the API returns a 409 `conflict_error`. Read the destination again, then retry the update.
  *
- * See the [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry#delivery-and-health) to learn more about changing a destination.
+ * See the [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api#delivery-and-health) to learn more about changing a destination.
  *
  * @see Anthropic\Services\Beta\Organization\TelemetryDestinationsService::update()
  *
@@ -70,6 +71,7 @@ final class TelemetryDestinationUpdateParams implements BaseModel
      * @var array<string,string|null>|null $headers
      */
     #[Optional(type: new MapOf('string', nullable: true), nullable: true)]
+    #[Sensitive]
     public ?array $headers;
 
     /**

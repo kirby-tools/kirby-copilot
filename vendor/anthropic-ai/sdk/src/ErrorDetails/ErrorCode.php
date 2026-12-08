@@ -36,6 +36,8 @@ enum ErrorCode: string
 
     case ORGANIZATION_ON_HOLD = 'organization_on_hold';
 
+    case ORGANIZATION_URL_FETCH_DISABLED = 'organization_url_fetch_disabled';
+
     case REQUEST_BODY_ENCODING_INVALID = 'request_body_encoding_invalid';
 
     case REQUEST_BODY_ENCODING_UNSUPPORTED = 'request_body_encoding_unsupported';
@@ -76,6 +78,8 @@ enum ErrorCode: string
 
     case CMEK_KEY_UNREACHABLE = 'cmek_key_unreachable';
 
+    case STORAGE_NOT_READY = 'storage_not_ready';
+
     case COMPACTION_UNAVAILABLE = 'compaction_unavailable';
 
     case WORKSPACE_HUMAN_REVIEW_DISABLED = 'workspace_human_review_disabled';
@@ -91,6 +95,8 @@ enum ErrorCode: string
     case ORG_API_KEY_LIMIT_EXCEEDED = 'org_api_key_limit_exceeded';
 
     case WORKSPACE_API_KEY_LIMIT_EXCEEDED = 'workspace_api_key_limit_exceeded';
+
+    case API_KEY_REQUESTER_UNCONFIRMED = 'api_key_requester_unconfirmed';
 
     case SANDBOX_EGRESS_RESTRICTED = 'sandbox_egress_restricted';
 
@@ -130,6 +136,8 @@ enum ErrorCode: string
 
     case STORAGE_PROFILE_MISMATCH = 'storage_profile_mismatch';
 
+    case USER_PROFILE_CLEARED = 'user_profile_cleared';
+
     case CHANGE_OUTCOME_UNKNOWN = 'change_outcome_unknown';
 
     case STORAGE_ATTACHED_DURING_ARCHIVE = 'storage_attached_during_archive';
@@ -154,6 +162,12 @@ enum ErrorCode: string
 
     case INVALID_METADATA = 'invalid_metadata';
 
+    case AUTHORIZATION_CHECK_UNAVAILABLE = 'authorization_check_unavailable';
+
+    case ELIGIBILITY_LIST_NOT_FOUND = 'eligibility_list_not_found';
+
+    case ELIGIBILITY_LIST_FILE_RETIRED = 'eligibility_list_file_retired';
+
     case GRANT_REQUIRED = 'grant_required';
 
     case ORGANIZATION_NOT_ELIGIBLE = 'organization_not_eligible';
@@ -163,8 +177,6 @@ enum ErrorCode: string
     case UNSUPPORTED_REGION = 'unsupported_region';
 
     case STORAGE_ALREADY_REGISTERED = 'storage_already_registered';
-
-    case AUTHORIZATION_CHECK_UNAVAILABLE = 'authorization_check_unavailable';
 
     case INVALID_STORAGE_ARN = 'invalid_storage_arn';
 
@@ -212,6 +224,8 @@ enum ErrorCode: string
 
     case HUMAN_REVIEW_ON_WITH_EXTERNAL_STORAGE = 'human_review_on_with_external_storage';
 
+    case STORAGE_CAPACITY_REACHED = 'storage_capacity_reached';
+
     case STORAGE_NOT_ATTACHABLE = 'storage_not_attachable';
 
     case TRANSCRIPTS_STORAGE_REQUIRED = 'transcripts_storage_required';
@@ -223,6 +237,10 @@ enum ErrorCode: string
     case STORAGE_CHANGED_CONCURRENTLY = 'storage_changed_concurrently';
 
     case WORKSPACE_CHANGED_CONCURRENTLY = 'workspace_changed_concurrently';
+
+    case REPORT_PAGE_TOO_LARGE = 'report_page_too_large';
+
+    case TOO_MANY_REPORT_GROUPS = 'too_many_report_groups';
 
     case SPEND_LIMITS_ADMIN_API_WRITES_NOT_ENABLED = 'spend_limits_admin_api_writes_not_enabled';
 

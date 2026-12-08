@@ -14,6 +14,7 @@ use Anthropic\Organization\Workspaces\DataResidencyUpdateConfig;
 use Anthropic\Organization\Workspaces\KeyProfileMismatchException;
 use Anthropic\Organization\Workspaces\StorageAttachedDuringArchiveException;
 use Anthropic\Organization\Workspaces\StorageProfileMismatchException;
+use Anthropic\Organization\Workspaces\UserProfileClearedException;
 use Anthropic\Organization\Workspaces\Workspace;
 use Anthropic\Organization\Workspaces\WorkspaceCreatedIncompleteException;
 use Anthropic\Organization\Workspaces\WorkspacePolicyViolationException;
@@ -48,7 +49,7 @@ interface WorkspacesContract
      * a Workspace it cannot be detached or replaced. To rotate key material, rotate
      * the underlying key on your cloud KMS; the `external_key_id` stays the same.
      * @param array<string,string>|null $tags User-defined tags as string key-value pairs. Keys may not begin with `anthropic`.
-     * @param string|null $userProfileID ID of a user profile to attach to the Workspace. Every inference request through the Workspace must then name this user profile; the API rejects a request that names none or a different one. The user profile can't be replaced or removed later; only deleting the user profile clears it.
+     * @param string|null $userProfileID ID of a user profile to attach to the Workspace. Every inference request through the Workspace must then name this user profile; the API rejects a request that names none or a different one. The user profile can't be replaced or removed later, and it can't be deleted until every Workspace that has it is archived.
      * @param RequestOpts|null $requestOptions
      *
      * @throws ExternalKeyValidationFailedException
@@ -103,13 +104,14 @@ interface WorkspacesContract
      * the underlying key on your cloud KMS; the `external_key_id` stays the same.
      * @param string $name Name of the Workspace.
      * @param array<string,string|null>|null $tags User-defined tags as string key-value pairs. Keys may not begin with `anthropic`.
-     * @param string $userProfileID ID of a user profile to attach to the Workspace. Every inference request through the Workspace must then name this user profile; the API rejects a request that names none or a different one. Once set, it can't be replaced or removed (sending the same ID again changes nothing); only deleting the user profile clears it. It can't be set on a Workspace whose External Key isn't bound to this user profile. The default Workspace can't have a user profile.
+     * @param string $userProfileID ID of a user profile to attach to the Workspace. Every inference request through the Workspace must then name this user profile; the API rejects a request that names none or a different one. Once set, it can't be replaced or removed (sending the same ID again changes nothing), and the user profile can't be deleted until every Workspace that has it is archived. It can't be set on a Workspace whose External Key isn't bound to this user profile. The default Workspace can't have a user profile.
      * @param RequestOpts|null $requestOptions
      *
      * @throws ExternalKeyValidationFailedException
      * @throws ExternalKeyValidationTimedOutException
      * @throws KeyProfileMismatchException
      * @throws StorageProfileMismatchException
+     * @throws UserProfileClearedException
      * @throws UserProfileNotFoundException
      * @throws WorkspacePolicyViolationException
      * @throws SandboxEgressRestrictedException
@@ -139,6 +141,7 @@ interface WorkspacesContract
      * @param int $limit Number of items to return per page.
      *
      * Defaults to `20`. Ranges from `1` to `1000`.
+     * @param list<string> $userProfileIDs Only the Workspaces with one of these user profiles (`uprof_...`) attached. At most 10 IDs. `before_id` isn't accepted with this filter; page forward with `after_id`.
      * @param RequestOpts|null $requestOptions
      *
      * @return Page<Workspace>
@@ -152,6 +155,7 @@ interface WorkspacesContract
         ?bool $includeArchived = null,
         ?bool $includeDefault = null,
         ?int $limit = null,
+        ?array $userProfileIDs = null,
         RequestOptions|array|null $requestOptions = null,
     ): Page;
 

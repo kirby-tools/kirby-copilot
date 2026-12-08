@@ -13,6 +13,7 @@ use Anthropic\Beta\Organization\ExternalStorage\ExternalStorageNotAvailableExcep
 use Anthropic\Beta\Organization\ExternalStorage\GrantRequiredException;
 use Anthropic\Beta\Organization\ExternalStorage\InvalidStorageARNException;
 use Anthropic\Beta\Organization\ExternalStorage\StorageAttachLimitReachedException;
+use Anthropic\Beta\Organization\ExternalStorage\StorageCapacityReachedException;
 use Anthropic\Beta\Organization\ExternalStorage\StorageChangedConcurrentlyException;
 use Anthropic\Beta\Organization\ExternalStorage\StorageNotAttachableException;
 use Anthropic\Beta\Organization\ExternalStorage\StorageProfileStillRequiredException;
@@ -42,6 +43,7 @@ use Anthropic\Organization\ExternalKeys\ExternalKeyValidationTimedOutException;
 use Anthropic\Organization\Workspaces\KeyProfileMismatchException;
 use Anthropic\Organization\Workspaces\StorageAttachedDuringArchiveException;
 use Anthropic\Organization\Workspaces\StorageProfileMismatchException;
+use Anthropic\Organization\Workspaces\UserProfileClearedException;
 use Anthropic\Organization\Workspaces\WorkspaceCreatedIncompleteException;
 use Anthropic\Organization\Workspaces\WorkspacePolicyViolationException;
 use Anthropic\Page;
@@ -94,6 +96,7 @@ final class WorkspacesRawService implements WorkspacesRawContract
      * @throws InvalidStorageARNException
      * @throws KeyProfileMismatchException
      * @throws BetaOrganizationNotEligibleException
+     * @throws StorageCapacityReachedException
      * @throws StorageNotAttachableException
      * @throws StorageProfileMismatchException
      * @throws StorageVerificationFailedException
@@ -214,11 +217,13 @@ final class WorkspacesRawService implements WorkspacesRawContract
      * @throws KeyProfileMismatchException
      * @throws BetaOrganizationNotEligibleException
      * @throws StorageAttachLimitReachedException
+     * @throws StorageCapacityReachedException
      * @throws StorageNotAttachableException
      * @throws StorageProfileMismatchException
      * @throws StorageProfileStillRequiredException
      * @throws StorageVerificationFailedException
      * @throws TranscriptsStorageRequiredException
+     * @throws UserProfileClearedException
      * @throws UserProfileNotFoundException
      * @throws WorkspacePolicyViolationException
      * @throws SandboxEgressRestrictedException
@@ -275,6 +280,7 @@ final class WorkspacesRawService implements WorkspacesRawContract
      *   includeArchived?: bool,
      *   includeDefault?: bool,
      *   limit?: int,
+     *   userProfileIDs?: list<string>,
      *   betas?: list<string|AnthropicBeta|value-of<AnthropicBeta>>,
      * }|WorkspaceListParams $params
      * @param RequestOpts|null $requestOptions
@@ -299,6 +305,7 @@ final class WorkspacesRawService implements WorkspacesRawContract
                 'includeArchived',
                 'includeDefault',
                 'limit',
+                'userProfileIDs',
             ],
         );
 
@@ -316,6 +323,7 @@ final class WorkspacesRawService implements WorkspacesRawContract
                     'beforeID' => 'before_id',
                     'includeArchived' => 'include_archived',
                     'includeDefault' => 'include_default',
+                    'userProfileIDs' => 'user_profile_ids',
                 ],
             ),
             headers: Util::array_transform_keys(
@@ -334,6 +342,7 @@ final class WorkspacesRawService implements WorkspacesRawContract
                     'include_archived',
                     'include_default',
                     'limit',
+                    'user_profile_ids',
                 ],
             )),
             convert: Workspace::class,

@@ -7,6 +7,7 @@ namespace Anthropic\Beta\Organization\TelemetryDestinations;
 use Anthropic\Beta\AnthropicBeta;
 use Anthropic\Core\Attributes\Optional;
 use Anthropic\Core\Attributes\Required;
+use Anthropic\Core\Attributes\Sensitive;
 use Anthropic\Core\Concerns\SdkModel;
 use Anthropic\Core\Concerns\SdkParams;
 use Anthropic\Core\Contracts\BaseModel;
@@ -16,7 +17,7 @@ use Anthropic\Core\Contracts\BaseModel;
  *
  * The destination starts in state `enabled`. An organization can have at most 10 destinations, including disabled ones.
  *
- * See the [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry#add-a-destination) to learn more about adding a destination.
+ * See the [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api#add-a-destination) to learn more about adding a destination.
  *
  * @see Anthropic\Services\Beta\Organization\TelemetryDestinationsService::create()
  *
@@ -75,6 +76,7 @@ final class TelemetryDestinationCreateParams implements BaseModel
      * @var array<string,string>|null $headers
      */
     #[Optional(map: 'string')]
+    #[Sensitive]
     public ?array $headers;
 
     /**

@@ -6,9 +6,11 @@ namespace Anthropic\Bedrock;
 
 use Anthropic\Client;
 use Anthropic\Core\Exceptions\AnthropicException;
+use Anthropic\Core\Exceptions\APIConnectionException;
 use Anthropic\Core\RequestTransformer;
 use Anthropic\Core\Util;
 use Anthropic\Middleware;
+use Anthropic\RequestOptions;
 use Aws\Api\ApiProvider;
 use Aws\Api\Parser\EventParsingIterator;
 use Aws\Api\Parser\RestJsonParser;
@@ -32,11 +34,17 @@ final class BedrockMiddleware implements Middleware
         private \Closure $authorize,
     ) {}
 
-    public function handle(RequestInterface $request, \Closure $callNext): ResponseInterface
+    public function handle(RequestInterface $request, \Closure $callNext, ?RequestOptions $options = null): ResponseInterface
     {
+        if ('true' === (($options?->qualifiers() ?? [])['bedrock'] ?? null)) {
+            return $callNext(($this->authorize)($request));
+        }
+
         $isCountTokens = str_ends_with($request->getUri()->getPath(), '/v1/messages/count_tokens');
 
-        return $this->rewriteResponse($callNext(($this->authorize)($this->rewriteRequest($request))), $isCountTokens);
+        $request = $this->rewriteRequest($request);
+
+        return $this->rewriteResponse($callNext(($this->authorize)($request)), $request, $isCountTokens);
     }
 
     private function rewriteRequest(RequestInterface $request): RequestInterface
@@ -93,7 +101,7 @@ final class BedrockMiddleware implements Middleware
         return $request;
     }
 
-    private function rewriteResponse(ResponseInterface $response, bool $isCountTokens): ResponseInterface
+    private function rewriteResponse(ResponseInterface $response, RequestInterface $request, bool $isCountTokens): ResponseInterface
     {
         if ($response->getStatusCode() >= 300) {
             return $response;
@@ -105,7 +113,11 @@ final class BedrockMiddleware implements Middleware
             // Bedrock count-tokens returns {inputTokens: N}; rename to the
             // SDK's snake_case shape so the generated converter applies.
             if ($isCountTokens && str_contains($contentType, 'application/json')) {
-                $decoded = json_decode((string) $response->getBody(), true);
+                try {
+                    $decoded = json_decode((string) $response->getBody(), true);
+                } catch (\RuntimeException $exception) {
+                    throw new APIConnectionException($request, previous: $exception, message: 'Connection dropped while reading the response');
+                }
                 if (is_array($decoded) && array_key_exists('inputTokens', $decoded)) {
                     $decoded = ['input_tokens' => $decoded['inputTokens']] + $decoded;
                     unset($decoded['inputTokens']);
@@ -121,16 +133,6 @@ final class BedrockMiddleware implements Middleware
             return $response;
         }
 
-        $body = $response->getBody();
-
-        return $response
-            ->withHeader('Content-Type', 'text/event-stream')
-            ->withoutHeader('Content-Length')
-            ->withBody(new GeneratorStream(self::eventStreamToSse($body), $body));
-    }
-
-    private static function eventStreamToSse(StreamInterface $body): \Generator
-    {
         if (!class_exists(ApiProvider::class)) {
             throw new \RuntimeException('The `aws/aws-sdk-php` package is required to decode Bedrock streaming responses.');
         }
@@ -142,14 +144,34 @@ final class BedrockMiddleware implements Middleware
             throw new \RuntimeException('Unable to resolve Bedrock ResponseStream shape from the AWS SDK.');
         }
 
+        $body = $response->getBody();
+
+        return $response
+            ->withHeader('Content-Type', 'text/event-stream')
+            ->withoutHeader('Content-Length')
+            ->withBody(new GeneratorStream(self::eventStreamToSse($body, $service, $shape, $request), $body));
+    }
+
+    private static function eventStreamToSse(StreamInterface $body, Service $service, StructureShape $shape, RequestInterface $request): \Generator
+    {
         $iterator = new EventParsingIterator(
             stream: new NoSeekStream(new ReadFillStream($body)),
             shape: $shape,
             parser: new RestJsonParser($service),
         );
 
+        $read = static function (\Closure $move) use ($request): void {
+            try {
+                $move();
+            } catch (\Throwable $exception) {
+                throw new APIConnectionException($request, previous: $exception, message: 'Connection dropped while reading the response');
+            }
+        };
+
         try {
-            foreach ($iterator as $event) {
+            // The iterator reads the body as it moves, and only parses what it has read in current().
+            for ($read($iterator->rewind(...)); $iterator->valid(); $read($iterator->next(...))) {
+                $event = $iterator->current();
                 if (!is_array($event)) {
                     continue;
                 }
@@ -173,6 +195,8 @@ final class BedrockMiddleware implements Middleware
 
                 yield "event: {$type}\ndata: {$bytes}\n\n";
             }
+        } catch (APIConnectionException $exception) {
+            throw $exception;
         } catch (\Throwable $exception) {
             $type = ($exception instanceof EventStreamDataException ? $exception->getAwsErrorCode() : null) ?? 'api_error';
             $error = json_encode(

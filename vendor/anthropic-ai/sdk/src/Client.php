@@ -10,6 +10,7 @@ use Anthropic\Core\Util;
 use Anthropic\Lib\Credentials\CredentialResult;
 use Anthropic\Lib\Credentials\DefaultCredentials;
 use Anthropic\Lib\Credentials\TokenCache;
+use Anthropic\ServiceContracts\BetaContract;
 use Anthropic\Services\BetaService;
 use Anthropic\Services\FilesService;
 use Anthropic\Services\MessagesService;
@@ -71,8 +72,10 @@ class Client extends BaseClient
 
     /**
      * @api
+     *
+     * @var BetaService
      */
-    public BetaService $beta;
+    public BetaContract $beta;
 
     private ?CredentialResult $credentialResult = null;
 
@@ -92,8 +95,11 @@ class Client extends BaseClient
      * @param OpenTelemetryOptions|null $openTelemetry OpenTelemetry tracing of this client's API calls. Each call emits a span when the application has registered a tracer provider with the OpenTelemetry API. `false`, short for `['traces' => false]`, disables the spans, and `['traces' => false]` is itself short for `['traces' => ['enabled' => false]]`. `traces.contentMode` set to `'content'` adds the content of requests and responses to the spans, within `traces.maxContentBytes` bytes for each span when it is set. `propagation` set to `false` sends the requests without the trace context of their span, for an application whose HTTP client instrumentation already propagates it, so that a request does not carry it twice. The environment variables `ANTHROPIC_OPEN_TELEMETRY`, `ANTHROPIC_OPEN_TELEMETRY_PROPAGATION`, `ANTHROPIC_OPEN_TELEMETRY_TRACES_CONTENT_MODE` and `ANTHROPIC_OPEN_TELEMETRY_TRACES_MAX_CONTENT_BYTES` set `traces.enabled`, `propagation`, `traces.contentMode` and `traces.maxContentBytes` for a client that is given no option, which reads them once, when it is built. A client that is given the option does not read them: what the option leaves unset has its default.
      */
     public function __construct(
+        #[\SensitiveParameter]
         ?string $apiKey = null,
+        #[\SensitiveParameter]
         ?string $authToken = null,
+        #[\SensitiveParameter]
         ?string $webhookKey = null,
         ?string $baseUrl = null,
         RequestOptions|array|null $requestOptions = null,
@@ -291,7 +297,9 @@ class Client extends BaseClient
     protected function buildRequest(
         string $method,
         string|array $path,
+        #[\SensitiveParameter]
         array $query,
+        #[\SensitiveParameter]
         array $headers,
         mixed $body,
         RequestOptions|array|null $opts,

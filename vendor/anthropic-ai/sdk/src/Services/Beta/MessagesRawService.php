@@ -64,6 +64,7 @@ use Anthropic\Messages\ThreadUnsupportedRequestException;
 use Anthropic\Messages\ToolNameConflictException;
 use Anthropic\Messages\ToolReferenceUnresolvedException;
 use Anthropic\OrganizationOnHoldException;
+use Anthropic\OrganizationURLFetchDisabledException;
 use Anthropic\RampLimitExceededException;
 use Anthropic\RequestBodyEncodingInvalidException;
 use Anthropic\RequestBodyEncodingUnsupportedException;
@@ -72,6 +73,7 @@ use Anthropic\RequestOptions;
 use Anthropic\ServiceContracts\Beta\MessagesRawContract;
 use Anthropic\Skills\SkillReadBlockedUndecryptableException;
 use Anthropic\SSEStream;
+use Anthropic\StorageNotReadyException;
 use Anthropic\UserProfiles\UserProfileBillingNotAuthorizedException;
 use Anthropic\UserProfiles\UserProfileNotBillableException;
 use Anthropic\UserProfiles\UserProfileRequiredException;
@@ -164,6 +166,7 @@ final class MessagesRawService implements MessagesRawContract
      * @throws CompactionToolChangesMismatchException
      * @throws ImageDimensionsTooLargeException
      * @throws OrganizationOnHoldException
+     * @throws OrganizationURLFetchDisabledException
      * @throws RequestBodyEncodingInvalidException
      * @throws RequestBodyEncodingUnsupportedException
      * @throws ThreadAlreadyContinuedException
@@ -184,6 +187,7 @@ final class MessagesRawService implements MessagesRawContract
      * @throws EnforcedSpendLimitReachedException
      * @throws RampLimitExceededException
      * @throws CMEKKeyUnreachableException
+     * @throws StorageNotReadyException
      * @throws CompactionUnavailableException
      * @throws APIException
      */
@@ -280,6 +284,7 @@ final class MessagesRawService implements MessagesRawContract
      * @throws CompactionToolChangesMismatchException
      * @throws ImageDimensionsTooLargeException
      * @throws OrganizationOnHoldException
+     * @throws OrganizationURLFetchDisabledException
      * @throws RequestBodyEncodingInvalidException
      * @throws RequestBodyEncodingUnsupportedException
      * @throws ThreadAlreadyContinuedException
@@ -300,6 +305,7 @@ final class MessagesRawService implements MessagesRawContract
      * @throws EnforcedSpendLimitReachedException
      * @throws RampLimitExceededException
      * @throws CMEKKeyUnreachableException
+     * @throws StorageNotReadyException
      * @throws CompactionUnavailableException
      * @throws APIException
      */
@@ -391,6 +397,7 @@ final class MessagesRawService implements MessagesRawContract
      * @throws CompactionSignatureInvalidException
      * @throws CompactionToolChangesMismatchException
      * @throws OrganizationOnHoldException
+     * @throws OrganizationURLFetchDisabledException
      * @throws RequestBodyEncodingInvalidException
      * @throws RequestBodyEncodingUnsupportedException
      * @throws ToolNameConflictException
