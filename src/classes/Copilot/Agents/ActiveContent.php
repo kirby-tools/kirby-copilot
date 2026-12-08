@@ -152,10 +152,6 @@ final class ActiveContent
     }
 
     /**
-     * Collects the script URLs that make up the whole value of a `url` or
-     * `link` field or an entry of an `entries` field of URLs, the field
-     * itself or one nested in its value, each keyed by its place and value.
-     *
      * @return array<string, array{string, string}> The place to name in a refusal and the scheme
      */
     private static function scriptUrls(Field|FieldClass $field, mixed $value, string|null $parentName = null): array
