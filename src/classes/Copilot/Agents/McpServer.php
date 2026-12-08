@@ -380,7 +380,8 @@ final class McpServer
             $error['data'] = $data;
         }
 
-        return self::json(['jsonrpc' => '2.0', 'id' => $id, 'error' => $error], $status);
+        // MCP's schema takes no `null` id.
+        return self::json(['jsonrpc' => '2.0', ...($id === null ? [] : ['id' => $id]), 'error' => $error], $status);
     }
 
     private static function json(array $payload, int $status = 200): Response
