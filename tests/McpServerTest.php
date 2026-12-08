@@ -206,6 +206,7 @@ final class McpServerTest extends ApiRouteTestCase
     {
         $response = $this->handle(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'resources/list'], ['MCP-Protocol-Version' => '2025-11-25']);
 
+        $this->assertSame(1, $this->decode($response)['id']);
         $this->assertSame(-32601, $this->decode($response)['error']['code']);
     }
 
@@ -263,6 +264,7 @@ final class McpServerTest extends ApiRouteTestCase
 
         $this->assertSame(400, $response->code());
         $this->assertSame(-32700, $this->decode($response)['error']['code']);
+        $this->assertArrayNotHasKey('id', $this->decode($response));
     }
 
     #[Test]
