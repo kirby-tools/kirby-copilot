@@ -53,6 +53,8 @@ final class RedirectUriTest extends TestCase
         yield ['http://evil.example\\@localhost/cb'];
         yield ['https://user:pass@agent.example/callback'];
         yield ['https://agent.example/call back'];
+        // A Cyrillic `а`, which the consent view would show as `claude.ai`.
+        yield ["https://cl\u{0430}ude.ai/cb"];
     }
 
     #[Test]
