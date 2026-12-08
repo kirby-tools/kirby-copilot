@@ -231,6 +231,7 @@ final class PrepareChangesToolTest extends McpToolTestCase
     #[TestWith(['cta', 'javascript:alert(1)', '`cta`'], 'script URL in a link field with custom links')]
     #[TestWith(['body', [['type' => 'button', 'content' => ['link' => 'javascript:alert(1)']]], '`link` in `body`'], 'script URL in a block')]
     #[TestWith(['links', [['url' => 'javascript:alert(1)']], '`url` in `links`'], 'script URL in a structure row')]
+    #[TestWith(['sources', ['https://example.com', 'javascript:alert(1)'], '`sources`'], 'script URL in an entries field')]
     public function refuses_a_script_url(string $name, mixed $value, string $place): void
     {
         $result = $this->prepareResult([$name => $value]);
@@ -774,6 +775,7 @@ final class PrepareChangesToolTest extends McpToolTestCase
                         'category' => ['type' => 'select', 'options' => ['news', 'essay']],
                         'map' => ['type' => 'locator'],
                         'entries' => ['type' => 'entries'],
+                        'sources' => ['type' => 'entries', 'field' => 'url'],
                         'sizes' => ['type' => 'entries', 'field' => ['type' => 'select', 'options' => ['small', 'large']]]
                     ]
                 ],

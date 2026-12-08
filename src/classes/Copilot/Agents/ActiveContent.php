@@ -10,6 +10,7 @@ use Generator;
 use Kirby\Cms\App;
 use Kirby\Form\Field;
 use Kirby\Form\Field\BlocksField;
+use Kirby\Form\Field\EntriesField;
 use Kirby\Form\FieldClass;
 use Kirby\Form\Fields;
 use Kirby\Form\Form;
@@ -79,10 +80,11 @@ final class ActiveContent
     /**
      * Refuses submitted values that bring in active markup their current
      * values don't contain, or a script URL as the whole value of a `url` or
-     * `link` field, which templates print into `href` – also one in blocks,
-     * layouts, structure rows, and objects, found through the forms Kirby
-     * validates them with. Reads Kirby's form values, which are what it
-     * stores: blocks sent as JSON decoded, writer values sanitized.
+     * `link` field or of an entry of an `entries` field of URLs, which
+     * templates print into `href` – also one in blocks, layouts, structure
+     * rows, and objects, found through the forms Kirby validates them with.
+     * Reads Kirby's form values, which are what it stores: blocks sent as
+     * JSON decoded, writer values sanitized.
      *
      * @param list<string> $names
      * @param array<string, mixed> $current The form values before the submit
@@ -151,21 +153,23 @@ final class ActiveContent
 
     /**
      * Collects the script URLs that make up the whole value of a `url` or
-     * `link` field, the field itself or one nested in its value, each keyed
-     * by its place and value.
+     * `link` field or an entry of an `entries` field of URLs, the field
+     * itself or one nested in its value, each keyed by its place and value.
      *
      * @return array<string, array{string, string}> The place to name in a refusal and the scheme
      */
     private static function scriptUrls(Field|FieldClass $field, mixed $value, string|null $parentName = null): array
     {
         $urls = [];
-        $scheme = in_array($field->type(), ['url', 'link'], true) && is_string($value)
-            ? self::scriptScheme(html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8'))
-            : null;
+        $place = $parentName === null ? "`{$field->name()}`" : "`{$field->name()}` in `{$parentName}`";
+        $isUrlField = in_array($field->type(), ['url', 'link'], true) || ($field instanceof EntriesField && $field->field()['type'] === 'url');
 
-        if ($scheme !== null) {
-            $place = $parentName === null ? "`{$field->name()}`" : "`{$field->name()}` in `{$parentName}`";
-            $urls[$place . "\0" . $value] = [$place, $scheme];
+        foreach ($isUrlField ? (array)$value : [] as $url) {
+            $scheme = is_string($url) ? self::scriptScheme(html_entity_decode($url, ENT_QUOTES | ENT_HTML5, 'UTF-8')) : null;
+
+            if ($scheme !== null) {
+                $urls[$place . "\0" . $url] = [$place, $scheme];
+            }
         }
 
         foreach (self::nestedForms($field, $value) as $form) {
