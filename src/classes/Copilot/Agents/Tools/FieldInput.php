@@ -12,6 +12,7 @@ use Kirby\Cms\Page;
 use Kirby\Cms\Site;
 use Kirby\Data\Data;
 use Kirby\Data\Json;
+use Kirby\Form\Field\EntriesField;
 use Kirby\Form\Fields;
 use Kirby\Form\Form;
 
@@ -108,17 +109,30 @@ final class FieldInput
             $field = $form->field($name);
             $keptValue = $field->toFormValue();
             $isDropped = ($field->isEmptyValue($keptValue) && !$field->isEmptyValue($sent[$name])) ||
-                (is_array($sent[$name]) && is_array($keptValue) && count($keptValue) < count($sent[$name]));
+                (is_array($sent[$name]) && is_array($keptValue) && count($keptValue) < count($sent[$name])) ||
+                ($field instanceof EntriesField && self::hasEmptiedEntry($sent[$name], $keptValue));
 
             if ($isDropped) {
+                $options = $digestField['options'] ?? $digestField['field']['options'] ?? null;
                 $reasons[] = "{$name} doesn't take " . Json::encode($sent[$name]) . '.'
-                    . (isset($digestField['options']) ? ' Its options: ' . implode(', ', array_column($digestField['options'], 'value')) . '.' : '');
+                    . ($options !== null ? ' Its options: ' . implode(', ', array_column($options, 'value')) . '.' : '');
             }
         }
 
         if ($reasons !== []) {
             throw new ToolError("Nothing was written, since Kirby would drop values its fields don't take: " . implode(' ', $reasons));
         }
+    }
+
+    /**
+     * Kirby keeps the place of an entry the entry field doesn't take, such
+     * as one outside its options, but empties it.
+     */
+    private static function hasEmptiedEntry(mixed $sent, array $keptEntries): bool
+    {
+        $isFilled = fn (mixed $entry): bool => $entry !== null && $entry !== '';
+
+        return count(array_filter(Data::decode($sent, type: 'yaml', fail: false), $isFilled)) > count(array_filter($keptEntries, $isFilled));
     }
 
     /**
