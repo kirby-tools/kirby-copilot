@@ -35,7 +35,8 @@ final class RedirectUri
         $scheme = strtolower($parts['scheme']);
 
         return match ($scheme) {
-            'https' => ($parts['host'] ?? '') !== '',
+            // A host beyond ASCII can look like another one on the consent view.
+            'https' => preg_match('/^[\x21-\x7e]+$/', $parts['host'] ?? '') === 1,
             'http' => self::isLoopback($uri),
             default => preg_match('/^[a-z][a-z0-9+.-]*$/', $scheme) === 1 && !in_array($scheme, self::REFUSED_SCHEMES, true)
         };
