@@ -12,6 +12,7 @@ use Kirby\Cms\Page;
 use Kirby\Cms\Site;
 use Kirby\Data\Data;
 use Kirby\Data\Json;
+use Kirby\Form\Field\EntriesField;
 use Kirby\Form\Fields;
 use Kirby\Form\Form;
 
@@ -112,17 +113,41 @@ final class FieldInput
             $keptValue = $field->toFormValue();
             $isDropped = ($field->isEmptyValue($keptValue) && !$field->isEmptyValue($sent[$name])) ||
                 (is_array($sent[$name]) && is_array($keptValue) && count($keptValue) < count($sent[$name])) ||
-                array_intersect_key($field->errors(), array_flip(self::OPTION_VALIDATIONS)) !== [];
+                self::hasOptionError($field->errors()) ||
+                ($field instanceof EntriesField && self::hasEntryOutsideOptions($field, $keptValue));
 
             if ($isDropped) {
+                $options = $digestField['options'] ?? $digestField['field']['options'] ?? null;
                 $reasons[] = "{$name} doesn't take " . Json::encode($sent[$name]) . '.'
-                    . (isset($digestField['options']) ? ' Its options: ' . implode(', ', array_column($digestField['options'], 'value')) . '.' : '');
+                    . ($options !== null ? ' Its options: ' . implode(', ', array_column($options, 'value')) . '.' : '');
             }
         }
 
         if ($reasons !== []) {
             throw new ToolError("Nothing was written, since Kirby would drop values its fields don't take: " . implode(' ', $reasons));
         }
+    }
+
+    /**
+     * Kirby reports an entry outside the entry field's options only as an
+     * error in its row.
+     */
+    private static function hasEntryOutsideOptions(EntriesField $field, array $entries): bool
+    {
+        $form = $field->form();
+
+        foreach ($entries as $entry) {
+            if (self::hasOptionError($form->reset()->submit(input: [$entry])->fields()->first()->errors())) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static function hasOptionError(array $errors): bool
+    {
+        return array_intersect_key($errors, array_flip(self::OPTION_VALIDATIONS)) !== [];
     }
 
     /**

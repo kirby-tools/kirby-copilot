@@ -540,6 +540,26 @@ final class PrepareChangesToolTest extends McpToolTestCase
     }
 
     #[Test]
+    #[TestWith([['small', 'huge'], '["small","huge"]'], 'as a list')]
+    #[TestWith(["- small\n- huge", '"- small\n- huge"'], 'as YAML')]
+    public function refuses_an_entry_outside_the_options_of_an_entries_field(array|string $sizes, string $encodedSizes): void
+    {
+        $result = $this->prepareResult(['sizes' => $sizes]);
+
+        $this->assertTrue($result['isError']);
+        $this->assertSame("Nothing was written, since Kirby would drop values its fields don't take: sizes doesn't take {$encodedSizes}. Its options: small, large.", $result['content'][0]['text']);
+        $this->assertFalse($this->app()->page('notes/first')->version('changes')->exists());
+    }
+
+    #[Test]
+    public function writes_entries_within_the_options_of_an_entries_field(): void
+    {
+        $this->prepare(['sizes' => ['small', 'large']]);
+
+        $this->assertSame(['small', 'large'], $this->app()->page('notes/first')->version('changes')->content()->get('sizes')->yaml());
+    }
+
+    #[Test]
     public function writes_the_alt_text_of_a_file(): void
     {
         $result = $this->prepare(['alt' => 'A lake at dawn'], model: 'file://photo-uuid');
