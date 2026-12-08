@@ -134,13 +134,13 @@ final class FieldEdits
         };
         // Leaves out ids, references, and choices.
         $replace = fn (array $field, mixed $value) => match (true) {
-            in_array($field['type'], [...FieldDigest::REFERENCE_TYPES, ...FieldDigest::CHOICE_TYPES], true) => $value,
+            FieldDigest::isTextless($field) => $value,
             is_string($value) => $replaceText($value),
             $field['type'] === 'entries' && is_array($value) => array_map(fn (mixed $entry) => is_string($entry) ? $replaceText($entry) : $entry, $value),
             default => $value
         };
 
-        if (in_array($field['type'], [...FieldDigest::REFERENCE_TYPES, ...FieldDigest::CHOICE_TYPES], true) || (!is_string($value) && !is_array($value))) {
+        if (FieldDigest::isTextless($field) || (!is_string($value) && !is_array($value))) {
             throw new ToolError("{$name} holds no text to edit. Send it whole in `fields`.");
         }
 

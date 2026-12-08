@@ -408,6 +408,7 @@ final class PrepareChangesToolTest extends McpToolTestCase
     #[TestWith([[['operation' => 'insert', 'field' => 'body', 'type' => 'gallery']], 'edit 1: body takes no block of the type gallery. Its types: text, markdown, button, heading.'])]
     #[TestWith([[['operation' => 'set', 'field' => 'body', 'id' => 'b1', 'name' => 'color', 'value' => 'red']], 'edit 1: The block b1 has no field color. Its fields: text.'])]
     #[TestWith([[['operation' => 'replace', 'field' => 'category', 'old' => 'news', 'new' => 'essay']], 'edit 1: category holds no text to edit. Send it whole in `fields`.'])]
+    #[TestWith([[['operation' => 'replace', 'field' => 'sizes', 'old' => 'small', 'new' => 'large']], 'edit 1: sizes holds no text to edit. Send it whole in `fields`.'])]
     #[TestWith([[['operation' => 'insert', 'field' => 'text', 'type' => 'text']], 'edit 1: text holds no blocks or layout rows. Send it whole in `fields`.'])]
     #[TestWith([[['operation' => 'replace', 'field' => 'nope', 'old' => 'x', 'new' => 'y']], 'edit 1: nope: There is no such field. get_content lists the fields.'])]
     #[TestWith([[['operation' => 'set', 'field' => 'body', 'id' => 'b1', 'name' => 'text', 'value' => '<p>Hi</p>'], ['operation' => 'insert', 'field' => 'body', 'type' => 'heading', 'content' => ['level' => 'h9', 'text' => 'Intro']]], 'edit 2: Nothing was written, since Kirby would drop values its fields don\'t take: level doesn\'t take "h9". Its options: h1, h2, h3, h4, h5, h6.'])]
@@ -772,7 +773,8 @@ final class PrepareChangesToolTest extends McpToolTestCase
                         'links' => ['type' => 'structure', 'fields' => ['url' => ['type' => 'url']]],
                         'category' => ['type' => 'select', 'options' => ['news', 'essay']],
                         'map' => ['type' => 'locator'],
-                        'entries' => ['type' => 'entries']
+                        'entries' => ['type' => 'entries'],
+                        'sizes' => ['type' => 'entries', 'field' => ['type' => 'select', 'options' => ['small', 'large']]]
                     ]
                 ],
                 'files/image' => ['fields' => ['alt' => ['type' => 'text']]],

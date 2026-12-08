@@ -133,6 +133,14 @@ final class FieldDigest
         return $isDefault ? null : $placeholder;
     }
 
+    public static function isTextless(array $field): bool
+    {
+        $types = [...self::REFERENCE_TYPES, ...self::CHOICE_TYPES];
+
+        return in_array($field['type'], $types, true)
+            || ($field['type'] === 'entries' && in_array($field['field']['type'] ?? null, $types, true));
+    }
+
     private function digestFields(array $fields): array
     {
         $digest = [];
