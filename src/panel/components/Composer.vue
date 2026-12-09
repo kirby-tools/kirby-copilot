@@ -141,8 +141,11 @@ onMounted(async () => {
 onBeforeUnmount(() => {
   window.visualViewport?.removeEventListener('resize', followVisualViewport)
 
-  // A dialog that is removed, not closed, drops the focus it holds.
-  if (dialogElement.value?.contains(document.activeElement) && openerElement?.isConnected) {
+  // A dialog that is removed, not closed, drops the focus it holds, and a
+  // modal one keeps the opener inert for as long as it is open.
+  const hasFocus = dialogElement.value?.contains(document.activeElement)
+  dialogElement.value?.close()
+  if (hasFocus && openerElement?.isConnected) {
     ;(openerElement as HTMLElement).focus({ preventScroll: true })
   }
 })
