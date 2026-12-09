@@ -337,7 +337,5 @@ function loadPrompt(prompt: string) {
         </k-button>
       </div>
     </div>
-
-    <slot name="licensing" />
   </div>
 </template>
