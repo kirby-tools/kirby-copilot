@@ -87,65 +87,38 @@ function close() {
 </template>
 
 <style>
-@property --copilot-angle {
-  syntax: '<angle>';
-  initial-value: 0deg;
-  inherits: false;
-}
-
-[data-copilot-sink] {
-  --copilot-sink-offset: var(--spacing-2);
-  --copilot-sink-rounded: var(--rounded-lg);
-  position: relative;
-}
-
 /* Clear of the header of the view and of the composer. */
 [data-copilot-sink] {
   scroll-margin-block: var(--spacing-24) var(--copilot-composer-clearance);
 }
 
-/* A block has its neighbors right next to it, so its line stays inside. */
+/*
+ * The mark sits on the box of a field, which follows its header: one input,
+ * the two of a date with a time, the options of a radio field, the table of a
+ * structure. A block is its own box.
+ */
+.k-block-container[data-copilot-sink],
+.k-field[data-copilot-sink]
+  > :is(:first-child, .k-field-header + *):not(.k-field-header, k-validator),
+.k-field[data-copilot-sink] > k-validator:is(:first-child, .k-field-header + *) > :first-child {
+  border-radius: var(--rounded);
+  outline: 2px solid var(--color-purple-500);
+  animation: var(--copilot-sink-animation, none);
+}
+
+/* Above the blocks next to it and without its dashed line, like the block Kirby selects. */
 .k-block-container[data-copilot-sink] {
-  --copilot-sink-offset: -1px;
-  --copilot-sink-rounded: calc(var(--rounded) - 1px);
+  z-index: 2;
+  border-bottom-color: transparent;
 }
 
-/* An outline adds its offset to the corner radius. */
-[data-copilot-sink]::before {
-  content: '';
-  position: absolute;
-  inset: calc(-1 * var(--copilot-sink-offset));
-  border: 1px dashed var(--color-purple-500);
-  border-radius: var(--copilot-sink-rounded);
-  pointer-events: none;
+[data-copilot-sink='generating'] {
+  --copilot-sink-animation: k-copilot-pulse 1.1s ease-in-out infinite alternate;
 }
 
-/* A run turns the dashed line into a ring. */
-[data-copilot-sink='generating']::before {
-  inset: calc(-1 * var(--copilot-sink-offset) - 1px);
-  border: 0;
-  border-radius: calc(var(--copilot-sink-rounded) + 1px);
-  padding: 2px;
-  background: conic-gradient(
-    from var(--copilot-angle),
-    var(--color-purple-500),
-    var(--color-blue-500),
-    transparent 30%,
-    transparent 70%,
-    var(--color-blue-500),
-    var(--color-purple-500)
-  );
-  mask:
-    linear-gradient(#fff, #fff) content-box,
-    linear-gradient(#fff, #fff);
-  mask-composite: exclude;
-  -webkit-mask-composite: xor;
-  animation: k-copilot-rotate 2s linear infinite;
-}
-
-@keyframes k-copilot-rotate {
-  to {
-    --copilot-angle: 360deg;
+@keyframes k-copilot-pulse {
+  from {
+    outline-color: color-mix(in srgb, var(--color-purple-500) 20%, transparent);
   }
 }
 </style>
