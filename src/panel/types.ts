@@ -7,7 +7,7 @@ export type OutputFormat = 'text' | 'markdown' | 'rich-text'
 export type Translate = (key: string, data?: Record<string, unknown>) => string
 
 export interface ActiveField {
-  /** Input or block around the focused element, marked while a run writes into it. */
+  /** Element a run marks while it writes into it. */
   element: HTMLElement
   path?: string
 }

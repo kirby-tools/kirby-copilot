@@ -8,7 +8,7 @@ const props = defineProps({
     type: Object as PropType<SessionBarLabels>,
     required: true,
   },
-  /** Editor prompt of the run in progress, else of the result on screen. */
+  /** Prompt of the run in progress, else of the result on screen. */
   prompt: String,
   /** Result on screen, `-1` for what the sink held before the session. */
   index: {

@@ -85,7 +85,6 @@ function createSession({
   const results = shallowRef<SessionResult[]>([])
   /** Result on screen, `-1` for what the sink held before the session. */
   const index = ref(-1)
-  /** Prompt of the run in progress, which has no result yet. */
   const pendingResult = shallowRef<SessionResult>()
   const isRunning = computed(() => pendingResult.value !== undefined)
 
