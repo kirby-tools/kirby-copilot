@@ -398,6 +398,8 @@ function getFieldPreview(fieldName: string) {
 }
 
 .k-copilot-composer {
+  --copilot-composer-line-width: 1px;
+  --copilot-composer-line-color: var(--color-border);
   position: fixed;
   inset: auto 0 calc(var(--spacing-6) + var(--copilot-composer-covered, 0px));
   z-index: var(--z-navigation);
@@ -410,11 +412,12 @@ function getFieldPreview(fieldName: string) {
   background: var(--input-color-back);
   border-radius: var(--rounded-xl);
   box-shadow: var(--shadow-xl);
-  outline: 1px solid var(--color-border);
+  outline: var(--copilot-composer-line-width) solid var(--copilot-composer-line-color);
 }
 
 .k-copilot-composer:has(.ProseMirror:focus) {
-  outline: 2px solid var(--color-focus);
+  --copilot-composer-line-width: 2px;
+  --copilot-composer-line-color: var(--color-focus);
 }
 
 /* In a drawer, the composer centers on the drawer. */
@@ -453,16 +456,31 @@ function getFieldPreview(fieldName: string) {
   min-height: calc(1.5em + 1rem);
 }
 
-/* A tab on the top edge of the composer. */
+/* A tab that is part of the composer, so the line of the composer runs around both. */
 .k-copilot-composer-licensing-buttons {
   position: absolute;
-  right: var(--spacing-3);
+  right: var(--spacing-6);
   bottom: 100%;
+  padding: var(--spacing-1) var(--spacing-1) 0;
+  background: var(--input-color-back);
+  border-radius: var(--rounded-lg) var(--rounded-lg) 0 0;
+  box-shadow: 0 0 0 var(--copilot-composer-line-width) var(--copilot-composer-line-color);
+  /* The line ends where the tab meets the composer. */
+  clip-path: inset(
+    calc(-1 * var(--copilot-composer-line-width)) calc(-1 * var(--copilot-composer-line-width)) 0
+  );
 }
 
+/* The colors Kirby gives a themed button that is not filled. */
 .k-copilot-composer-licensing-buttons .k-button {
-  border-end-start-radius: 0;
-  border-end-end-radius: 0;
+  --button-color-back: transparent;
+  --button-color-icon: var(--theme-color-icon);
+  --button-color-text: var(--theme-color-text);
+}
+
+/* The tab clips what a focus ring draws below a button. */
+.k-copilot-composer-licensing-buttons .k-button:focus-visible {
+  outline-offset: -2px;
 }
 
 /* Room to scroll the last field clear of the composer. */
