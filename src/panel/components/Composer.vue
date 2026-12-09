@@ -11,6 +11,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch 
 import {
   activeSession,
   closeComposer,
+  composerRequest,
   useComposerState,
   useFilePreviews,
   useGenerationHistory,
@@ -108,6 +109,9 @@ const placeholderFields = computed<PlaceholderField[]>(() =>
   if (!props.request.fields) {
     modelFields.value = await getModelFields()
   }
+
+  // The composer can be gone before its fields have loaded.
+  if (composerRequest.value !== props.request) return
 
   if (props.request.activeField?.path) {
     const fieldDefinition = findFieldDefinition(
