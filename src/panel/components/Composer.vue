@@ -401,7 +401,7 @@ function getFieldPreview(fieldName: string) {
   padding: 0;
   overflow: visible;
   border: 0;
-  width: min(44rem, calc(100vw - 2 * var(--spacing-3)));
+  width: min(44rem, calc(var(--copilot-composer-available-width, 100vw) - 2 * var(--spacing-3)));
   color: var(--color-text);
   background: var(--input-color-back);
   border-radius: var(--rounded-xl);
@@ -411,6 +411,20 @@ function getFieldPreview(fieldName: string) {
 
 .k-copilot-composer:has(.ProseMirror:focus) {
   outline: 2px solid var(--color-focus);
+}
+
+/* In a drawer, the composer centers on the drawer. */
+@supports (anchor-name: --copilot-drawer) {
+  .k-drawer[aria-current='true'] {
+    anchor-name: --copilot-drawer;
+  }
+
+  .k-overlay > .k-copilot-composer {
+    --copilot-composer-available-width: anchor-size(width);
+    position-anchor: --copilot-drawer;
+    right: anchor(right);
+    left: anchor(left);
+  }
 }
 
 .k-copilot-composer::backdrop {
