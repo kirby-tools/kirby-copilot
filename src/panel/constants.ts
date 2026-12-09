@@ -80,7 +80,7 @@ When <selection> is provided, use it as context for your response. Preserve any 
 
 When <reference_page> is provided, use it as reference material. Draw on its structure, style, or content as instructed by the user.
 
-<content_language> names the language of the content being edited, which can differ from the language of the prompt. Write in the content language unless the prompt names another one.
+When <content_language> is provided, write in that language unless the prompt asks for another one.
 `
 
 export const SUGGESTION_PREFIX_LENGTH = 4000
