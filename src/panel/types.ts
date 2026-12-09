@@ -7,6 +7,7 @@ export type OutputFormat = 'text' | 'markdown' | 'rich-text'
 export type Translate = (key: string, data?: Record<string, unknown>) => string
 
 export interface ActiveField {
+  /** Input or block around the focused element, marked while a run writes into it. */
   element: HTMLElement
   path?: string
 }
@@ -15,8 +16,10 @@ export interface PromptContext {
   prompt: string
   files: File[]
   selectedFieldNames?: string[]
-  insertMode?: 'append' | 'replace'
+  insertMode?: InsertMode
 }
+
+export type InsertMode = 'append' | 'replace'
 
 export interface ProviderConfig {
   baseUrl?: string
@@ -132,7 +135,7 @@ export type CopilotFieldError =
   | { type: 'userPrompt' }
 
 export interface InsertOption {
-  value: NonNullable<PromptContext['insertMode']>
+  value: InsertMode
   text: string
 }
 
@@ -152,7 +155,18 @@ export interface PromptDialogLabels {
   generate: string
 }
 
-/** Field the prompt dialog offers as a `{name}` placeholder. */
+export interface SessionBarLabels {
+  original: string
+  previous: string
+  next: string
+  retry: string
+  stop: string
+  done: string
+  revise: string
+  followUp: string
+}
+
+/** Field the composer offers as a `{name}` placeholder. */
 export interface PlaceholderField {
   name: string
   label?: string

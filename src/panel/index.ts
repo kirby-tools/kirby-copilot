@@ -4,8 +4,8 @@ import AgentsView from './components/AgentsView.vue'
 import ConsentView from './components/ConsentView.vue'
 import Field from './components/Field.vue'
 import ApiKeyField from './components/Playground/ApiKeyField.vue'
-import PromptDialog from './components/PromptDialog.vue'
 import ViewButton from './components/ViewButton.vue'
+import { mountComposerHost } from './composer'
 import { icons } from './config/icons'
 import { copilot as copilotButton } from './extensions/textarea-buttons/copilot'
 import { copilot as copilotMark } from './extensions/writer-marks/copilot'
@@ -20,7 +20,6 @@ window.panel.plugin('johannschopplich/copilot', {
     copilot: ViewButton,
   },
   components: {
-    'k-copilot-prompt-dialog': PromptDialog,
     'k-copilot-agents-view': AgentsView,
     'k-copilot-consent-view': ConsentView,
     'k-table-copilot-agent-cell': AgentCell,
@@ -44,5 +43,6 @@ window.panel.plugin('johannschopplich/copilot', {
   icons,
   use: {
     guardAgentWrites,
+    mountComposerHost,
   },
 })

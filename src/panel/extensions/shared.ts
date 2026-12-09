@@ -1,17 +1,17 @@
-import type { ActiveField, OutputFormat, PromptContext } from '../types'
+import type { SessionSink } from '../composables'
+import type { ActiveField, InsertMode, OutputFormat } from '../types'
 import { usePanel } from 'kirbyuse'
-import { ensurePlaygroundApiKey, runTextGeneration } from '../composables'
-import { getFieldPath, openPromptDialog } from '../utils'
+import { watch } from 'vue'
+import { ensurePlaygroundApiKey, openComposer, startSession } from '../composables'
+import { getFieldPath } from '../utils'
 
-export async function streamTextToField(
+export function composeTextForField(
   selection: string | undefined,
   {
-    appendText,
-    replaceText,
+    createSink,
     responseFormat = 'text',
   }: {
-    appendText: (text: string) => void
-    replaceText: (text: string) => void
+    createSink: (insertMode: InsertMode) => SessionSink
     responseFormat?: OutputFormat
   },
 ) {
@@ -28,59 +28,39 @@ export async function streamTextToField(
 
   if (!ensurePlaygroundApiKey()) return
 
-  const promptContext = await openPromptDialog<PromptContext>({
+  openComposer({
     selection,
     activeField,
-  })
-  if (!promptContext) return
+    onFirstPrompt({ insertMode }) {
+      const session = startSession({
+        sink: createSink(selection && insertMode === 'replace' ? 'replace' : 'append'),
+        streamOptions: { selection, responseFormat },
+      })
 
-  const { prompt, files } = promptContext
-  if (!prompt) return
+      if (activeField) {
+        watch(session.isRunning, (isRunning) => {
+          if (isRunning) activeField.element.dataset.copilot = 'generating'
+          else delete activeField.element.dataset.copilot
+        })
+      }
 
-  let isFirstInsertion = true
-
-  if (activeField) activeField.element.dataset.copilot = 'generating'
-
-  const run = runTextGeneration({
-    streamOptions: {
-      userPrompt: prompt,
-      selection,
-      responseFormat,
-      files,
-    },
-    escapeToAbort: true,
-    sink: {
-      write: (textPart) => {
-        if (selection && promptContext.insertMode === 'replace') {
-          replaceText(textPart)
-          return
-        }
-
-        if (isFirstInsertion) {
-          textPart = selection && !textPart.startsWith(' ') ? ` ${textPart}` : textPart
-          isFirstInsertion = false
-        }
-
-        appendText(textPart)
-      },
+      return session
     },
   })
-
-  await run?.done
-  if (activeField) delete activeField.element.dataset.copilot
 }
 
 function getActiveField(): ActiveField | undefined {
   const focusedElement = document.activeElement
   if (!(focusedElement instanceof HTMLElement)) return
 
-  const element = focusedElement.closest<HTMLElement>('.k-field')
-  if (!element) return
+  const field = focusedElement.closest<HTMLElement>('.k-field')
+  if (!field) return
 
-  // A block preview's input sits inside the blocks field's `.k-field`, so the
-  // path starts at the input.
   return {
-    element,
+    // A block's writer has no input of its own around it.
+    element: focusedElement.closest<HTMLElement>('.k-input, .k-block') ?? field,
+    // A block preview's input sits inside the blocks field's `.k-field`, so the
+    // path starts at the input.
     path: getFieldPath(focusedElement, usePanel().drawer.props?.tabs),
   }
 }

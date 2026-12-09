@@ -1,31 +1,95 @@
 // @vitest-environment happy-dom
 import { shallowMount } from '@vue/test-utils'
-import { afterEach, expect, it, vi } from 'vitest'
+import { MockLanguageModelV4 } from 'ai/test'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 import Field from '../../../src/panel/components/Field.vue'
 import FieldBody from '../../../src/panel/components/Ui/FieldBody.vue'
+import { activeSession } from '../../../src/panel/composables'
+import { createAnswerModel } from '../helpers/mock-model'
 import { field } from '../utils'
 
-vi.mock('kirbyuse', () => ({
-  useContent: () => ({
-    currentContent: ref({}),
-    isEditable: ref(true),
-    modelPath: ref('site'),
-  }),
-  usePanel: () => ({
-    t: (key: string) => key,
-  }),
-  usePanelEvent: () => {},
-}))
+const content = ref<Record<string, unknown>>({})
+const model = vi.hoisted(() => ({ current: undefined as unknown }))
+const openComposer = vi.hoisted(() => vi.fn())
+
+const panel = {
+  isLoading: false,
+  t: (key: string) => key,
+  view: { title: 'Site', path: 'site' },
+  language: { code: null, name: null },
+  notification: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
+  events: { on: vi.fn(), off: vi.fn() },
+}
+
+vi.mock('kirbyuse', async (importOriginal) => {
+  const { baseKirbyuseMock } = await import('../helpers/mock-kirbyuse')
+  return {
+    ...(await importOriginal<typeof import('kirbyuse')>()),
+    ...baseKirbyuseMock(),
+    useContent: () => ({
+      currentContent: content,
+      isEditable: ref(true),
+      modelPath: ref('site'),
+      update: async (values: Record<string, unknown>) => {
+        content.value = { ...content.value, ...values }
+      },
+    }),
+    usePanel: () => panel,
+  }
+})
 
 vi.mock('@kirby-tools/licensing/components', () => ({
   LicensingButtonGroup: {},
 }))
 
-vi.mock('../../../src/panel/composables', () => ({
+vi.mock('../../../src/panel/composables', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../../src/panel/composables')>()),
+  ensurePlaygroundApiKey: () => true,
+  openComposer,
   useFilePreviews: () => ref([]),
-  usePluginContext: async () => ({ config: {} }),
 }))
+
+vi.mock('../../../src/panel/composables/plugin', () => ({
+  usePluginContext: async () => ({
+    config: { provider: 'openai', providers: { openai: { model: 'test', hasApiKey: true } } },
+  }),
+}))
+
+vi.mock('../../../src/panel/utils/ai', () => ({
+  loadAISDK: async () => ({
+    ...(await import('ai')),
+    createOpenAI: () => ({ languageModel: () => model.current }),
+  }),
+}))
+
+function mountField(props: Record<string, unknown> = {}) {
+  return shallowMount(Field, {
+    props: {
+      name: 'copilot',
+      label: 'Copilot',
+      field: field({ name: 'Text', type: 'textarea' }),
+      userPrompt: 'Write an intro',
+      licenseStatus: 'active',
+      licenseDialog: '',
+      ...props,
+    },
+  })
+}
+
+async function generate(wrapper: ReturnType<typeof mountField>, expectedText: string) {
+  wrapper.findComponent(FieldBody).vm.$emit('generate')
+  await vi.waitFor(() => {
+    expect(content.value.text).toBe(expectedText)
+    expect(wrapper.findComponent(FieldBody).props('canUndo')).toBe(true)
+  })
+}
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  activeSession.value?.end()
+  content.value = { text: 'Hello. ' }
+})
 
 afterEach(() => {
   localStorage.clear()
@@ -65,4 +129,56 @@ it('restores the prompt stored under the model path and the field name', () => {
   })
 
   expect(wrapper.findComponent(FieldBody).props('prompt')).toBe('Stored prompt')
+})
+
+it('starts over from what the field held when the editor generates again', async () => {
+  model.current = createAnswerModel('Welcome.', 'Good morning.')
+  const wrapper = mountField()
+
+  await generate(wrapper, 'Hello. Welcome.')
+  await generate(wrapper, 'Hello. Good morning.')
+})
+
+it('restores what the field held before the session on undo', async () => {
+  model.current = createAnswerModel('Welcome.')
+  const wrapper = mountField()
+  await generate(wrapper, 'Hello. Welcome.')
+
+  wrapper.findComponent(FieldBody).vm.$emit('undo')
+
+  await vi.waitFor(() => expect(activeSession.value).toBeUndefined())
+  expect(content.value.text).toBe('Hello. ')
+})
+
+it('ends the session when the editor changes the field by hand', async () => {
+  model.current = createAnswerModel('Welcome.')
+  const wrapper = mountField()
+  await generate(wrapper, 'Hello. Welcome.')
+
+  content.value = { text: 'Mine' }
+
+  expect(activeSession.value).toBeUndefined()
+})
+
+it('ends the session after a first run that leaves no result', async () => {
+  model.current = new MockLanguageModelV4({
+    doStream: async () => {
+      throw new Error('Overloaded')
+    },
+  })
+  const wrapper = mountField()
+
+  wrapper.findComponent(FieldBody).vm.$emit('generate')
+  await vi.waitFor(() => expect(panel.notification.error).toHaveBeenCalled())
+
+  await vi.waitFor(() => expect(activeSession.value).toBeUndefined())
+})
+
+it('locks the session prompt with editable: false', async () => {
+  model.current = createAnswerModel('Welcome.')
+  const wrapper = mountField({ editable: false })
+
+  await generate(wrapper, 'Hello. Welcome.')
+
+  expect(activeSession.value!.isPromptLocked).toBe(true)
 })

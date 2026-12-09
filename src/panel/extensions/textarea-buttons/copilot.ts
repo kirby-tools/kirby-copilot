@@ -1,6 +1,7 @@
 import type { TextareaButton, TextareaToolbarContext } from 'kirby-types'
 import { usePanel } from 'kirbyuse'
-import { streamTextToField } from '../shared'
+import { createTextareaRangeSink } from '../range-sinks'
+import { composeTextForField } from '../shared'
 
 export const copilot: TextareaButton = {
   icon: 'sparkling',
@@ -11,34 +12,25 @@ export const copilot: TextareaButton = {
 
   click(this: TextareaToolbarContext) {
     let currentSelection = ''
+    let textarea: HTMLTextAreaElement | undefined
+    let selectionRange = { start: 0, end: 0 }
 
-    // Extract current selection.
-    this.command('insert', (input: any, selection: string) => {
+    // The `insert` command is the toolbar's only way to the input: read the
+    // selection and write it back unchanged.
+    this.command('insert', (input: HTMLTextAreaElement, selection: string) => {
       currentSelection = selection
+      textarea = input
+      selectionRange = { start: input.selectionStart, end: input.selectionEnd }
       return selection
     })
 
-    let isFirstInsertion = true
-    const appendText = (text: string) => {
-      this.command('insert', (input: any, selection: string) => {
-        if (isFirstInsertion) {
-          isFirstInsertion = false
-          // Concatenating space is handled by the generator function.
-          return selection + text
-        }
+    if (!textarea) return
+    const input = textarea
 
-        return text
-      })
-    }
-
-    const replaceText = (text: string) => {
-      this.command('insert', () => text)
-    }
-
-    streamTextToField(currentSelection, {
+    composeTextForField(currentSelection, {
       responseFormat: 'markdown',
-      appendText,
-      replaceText,
+      createSink: (insertMode) =>
+        createTextareaRangeSink({ input, selection: selectionRange, insertMode }),
     })
   },
 }

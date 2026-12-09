@@ -25,19 +25,14 @@ export type GenerationStreamOptions = Omit<
 
 export interface GenerationRun {
   /**
-   * Promise that settles when the run has finished, was aborted, or failed. A
-   * finished run resolves with the messages it adds to a conversation history.
+   * Promise that settles when the run ends, with nothing for a run that was
+   * aborted, failed, or whose save Kirby refused.
    */
   done: Promise<ConversationMessage[] | undefined>
   abort: () => void
 }
 
 export interface GenerationRunOptions {
-  /**
-   * Whether to abort the run when the user presses Escape. Callers that open a
-   * prompt dialog must start the run only after the dialog has closed, so
-   * Escape-to-cancel-dialog never reaches this listener.
-   */
   escapeToAbort?: boolean
 }
 

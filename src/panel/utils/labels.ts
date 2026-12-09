@@ -1,4 +1,10 @@
-import type { CopilotFieldLabels, InsertOption, PromptDialogLabels, Translate } from '../types'
+import type {
+  CopilotFieldLabels,
+  InsertOption,
+  PromptDialogLabels,
+  SessionBarLabels,
+  Translate,
+} from '../types'
 
 export function createFieldLabels(t: Translate): CopilotFieldLabels {
   return {
@@ -26,6 +32,19 @@ export function createPromptDialogLabels(t: Translate): PromptDialogLabels {
     history: t('johannschopplich.copilot.history'),
     fields: t('johannschopplich.copilot.fields'),
     generate: t('johannschopplich.copilot.generate'),
+  }
+}
+
+export function createSessionBarLabels(t: Translate): SessionBarLabels {
+  return {
+    original: t('johannschopplich.copilot.session.original'),
+    previous: t('johannschopplich.copilot.session.previous'),
+    next: t('johannschopplich.copilot.session.next'),
+    retry: t('johannschopplich.copilot.session.retry'),
+    stop: t('johannschopplich.copilot.stop'),
+    done: t('johannschopplich.copilot.session.done'),
+    revise: t('johannschopplich.copilot.session.revise'),
+    followUp: t('johannschopplich.copilot.session.followUp'),
   }
 }
 

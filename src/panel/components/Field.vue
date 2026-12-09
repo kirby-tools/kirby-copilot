@@ -2,23 +2,26 @@
 import type { KirbyBlocksFieldProps, KirbyFieldProps, KirbyLayoutFieldProps } from 'kirby-types'
 import type { PropType } from 'vue'
 import type z from 'zod'
+import type { Session, SessionOptions } from '../composables'
 import type { LogLevel } from '../constants'
 import type { CopilotFieldError, PluginConfig } from '../types'
 import { licenseProps } from '@kirby-tools/licensing'
 import { LicensingButtonGroup } from '@kirby-tools/licensing/components'
-import { useContent, usePanel, usePanelEvent } from 'kirbyuse'
+import { useContent, usePanel } from 'kirbyuse'
 import {
   disabled as disabledProp,
   help as helpProp,
   id as idProp,
   name as nameProp,
 } from 'kirbyuse/props'
-import { computed, ref, watch } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import {
+  activeSession,
   createItemNormalizer,
+  endActiveSession,
   ensurePlaygroundApiKey,
-  runStructuredGeneration,
-  runTextGeneration,
+  openComposer,
+  startSession,
   useBlocks,
   useFilePreviews,
   useLayouts,
@@ -85,21 +88,23 @@ const storageKey = computed(() =>
 )
 
 const config = ref<PluginConfig>()
-const isGenerating = ref(false)
+const session = shallowRef<Session>()
+const isSessionOpen = computed(
+  () => session.value !== undefined && activeSession.value === session.value,
+)
+const isGenerating = computed(() => isSessionOpen.value && session.value!.isRunning.value)
 // Storage only decides whether a previous session overrides the defaults.
 const currentPrompt = ref(
   (isStorageEnabled.value && localStorage.getItem(`${storageKey.value}$prompt`)) ||
     props.userPrompt ||
     '',
 )
-const currentFieldContent = ref<any>()
 const files = ref<File[]>([])
 const filePreviews = useFilePreviews(files)
 
-let activeRun: ReturnType<typeof runTextGeneration>
-let isAbortRequested = false
-
-const canUndo = computed(() => !isGenerating.value && currentFieldContent.value !== undefined)
+const canUndo = computed(
+  () => isSessionOpen.value && !isGenerating.value && session.value!.index.value >= 0,
+)
 
 const labels = createFieldLabels(panel.t)
 const error = computed<CopilotFieldError | undefined>(() => {
@@ -163,8 +168,6 @@ if (props.modelFile) {
   }
 })()
 
-usePanelEvent('view.save', onModelSave)
-
 async function generate() {
   if (isGenerating.value) return
   if (!ensurePlaygroundApiKey()) return
@@ -177,113 +180,87 @@ async function generate() {
   const field = targetField.value
   if (!field) return
 
+  // Generating again starts over from what the field held before.
+  if (isSessionOpen.value) await session.value!.discard()
+  if (!endActiveSession()) return
+
+  const startedSession = startSession(createSessionOptions(field))
+  session.value = startedSession
+  openComposer({ session: startedSession })
+
+  const hasResult = await startedSession.run(currentPrompt.value, { files: [...files.value] })
+  // Without a result there is nothing to revise.
+  if (!hasResult) startedSession.end()
+}
+
+/**
+ * Builds the session over the target field, whose value every result extends.
+ */
+function createSessionOptions(field: KirbyFieldProps): SessionOptions {
   const fieldName = field.name.toLowerCase()
-  currentFieldContent.value = currentContent.value[fieldName]
+  const fieldType = field.type
+  const isStructured = fieldType === 'layout' || fieldType === 'blocks'
+  const baseContent = currentContent.value[fieldName]
+  const normalizeItems = createItemNormalizer()
+  let isRendering = false
 
-  isGenerating.value = true
-  isAbortRequested = false
+  return {
+    isPromptLocked: !props.editable,
+    streamOptions: {
+      systemPrompt: props.systemPrompt,
+      responseFormat: isStructured ? undefined : getResponseFormat(fieldType),
+      logLevel: props.logLevel,
+    },
+    prepareRun: isStructured
+      ? async () => {
+          const schema =
+            fieldType === 'layout'
+              ? await useLayouts().getZodSchema(field as KirbyLayoutFieldProps)
+              : await useBlocks().getZodSchema(field as KirbyBlocksFieldProps)
+          const { Output } = await loadAISDK()
 
-  try {
-    const { getZodSchema: getBlocksZodSchema } = useBlocks()
-    const { getZodSchema: getLayoutZodSchema } = useLayouts()
-    const { Output } = await loadAISDK()
+          return { output: Output.array({ element: schema as z.ZodObject }) }
+        }
+      : undefined,
+    sink: {
+      async render(result, { isFinal }) {
+        const fieldContent =
+          result === undefined
+            ? baseContent
+            : isStructured
+              ? [
+                  ...(baseContent as unknown[]),
+                  ...normalizeItems(fieldType, Array.isArray(result) ? result : [], fieldName),
+                ]
+              : (baseContent ?? '') + String(result)
 
-    const fieldType = field.type
+        isRendering = true
 
-    if (fieldType === 'layout' || fieldType === 'blocks') {
-      const normalizeItems = createItemNormalizer()
-      const schema =
-        fieldType === 'layout'
-          ? await getLayoutZodSchema(field as KirbyLayoutFieldProps)
-          : await getBlocksZodSchema(field as KirbyBlocksFieldProps)
-
-      activeRun = runStructuredGeneration({
-        streamOptions: {
-          userPrompt: currentPrompt.value,
-          systemPrompt: props.systemPrompt,
-          output: Output.array({ element: schema as z.ZodObject }),
-          files: [...files.value],
-          logLevel: props.logLevel,
-        },
-        escapeToAbort: true,
-        sink: {
-          writePartial: async (partialOutput) => {
-            if (!partialOutput || !Array.isArray(partialOutput)) return
-
-            await updateContent(
-              {
-                [fieldName]: [
-                  ...currentFieldContent.value,
-                  ...normalizeItems(fieldType, partialOutput, fieldName),
-                ],
-              },
-              // Only the final output is saved.
-              false,
-            )
+        try {
+          // Only a final result is saved.
+          return await updateContent({ [fieldName]: fieldContent }, isFinal)
+        } finally {
+          isRendering = false
+        }
+      },
+      watchManualEdits: (end) =>
+        watch(
+          () => JSON.stringify(currentContent.value[fieldName]),
+          () => {
+            if (!isRendering) end()
           },
-          persistFinal: (structuredOutput) =>
-            updateContent({
-              [fieldName]: [
-                ...currentFieldContent.value,
-                ...normalizeItems(fieldType, (structuredOutput as unknown[]) ?? [], fieldName),
-              ],
-            }),
-        },
-      })
-    } else {
-      const responseFormat = getResponseFormat(fieldType)
-      let text = ''
-
-      activeRun = runTextGeneration({
-        streamOptions: {
-          userPrompt: currentPrompt.value,
-          systemPrompt: props.systemPrompt,
-          responseFormat,
-          files: [...files.value],
-          logLevel: props.logLevel,
-        },
-        escapeToAbort: true,
-        sink: {
-          write: async (textPart) => {
-            text += textPart
-
-            await updateContent(
-              { [fieldName]: currentFieldContent.value + text },
-              // Only the final output is saved.
-              false,
-            )
-          },
-          persistFinal: () =>
-            updateContent({
-              [fieldName]: currentFieldContent.value + text,
-            }),
-        },
-      })
-    }
-
-    // The Stop button goes live with `isGenerating`, but the run only exists
-    // once the SDK chunk and any schema request have loaded.
-    if (isAbortRequested) activeRun?.abort()
-
-    await activeRun?.done
-  } finally {
-    isGenerating.value = false
-    activeRun = undefined
+          { flush: 'sync' },
+        ),
+    },
   }
 }
 
 function abort() {
-  isAbortRequested = true
-  activeRun?.abort()
-  activeRun = undefined
+  session.value?.abort()
 }
 
 function undo() {
-  if (!targetField.value) return
-  updateContent({
-    [targetField.value.name.toLowerCase()]: currentFieldContent.value,
-  })
-  currentFieldContent.value = undefined
+  session.value?.discard()
 }
 
 async function pickFiles() {
@@ -291,12 +268,6 @@ async function pickFiles() {
     accept: SUPPORTED_FILE_MIME_TYPES.join(','),
   })
   files.value = [...files.value, ...selectedFiles]
-}
-
-function onModelSave() {
-  if (canUndo.value) {
-    currentFieldContent.value = undefined
-  }
 }
 </script>
 
