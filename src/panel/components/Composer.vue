@@ -435,7 +435,8 @@ function getFieldPreview(fieldName: string) {
 }
 
 /* Room to scroll the last field clear of the composer. */
-:has(> .k-copilot-composer:not([data-modal='true'])) :is(.k-panel-main, .k-drawer-body) {
+body:has(> .k-copilot-composer) .k-panel-main,
+.k-overlay:has(> .k-copilot-composer) .k-drawer-body {
   padding-bottom: 14rem;
 }
 </style>
