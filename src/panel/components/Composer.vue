@@ -409,6 +409,10 @@ function getFieldPreview(fieldName: string) {
   outline: 1px solid var(--color-border);
 }
 
+.k-copilot-composer:has(.ProseMirror:focus) {
+  outline: 2px solid var(--color-focus);
+}
+
 .k-copilot-composer::backdrop {
   background: var(--overlay-color-back-dimmed);
 }

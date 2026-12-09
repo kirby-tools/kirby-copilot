@@ -138,9 +138,7 @@ function loadPrompt(prompt: string) {
 </script>
 
 <template>
-  <div
-    class="kai-relative kai-rounded-[var(--rounded)] has-[.ProseMirror:focus]:kai-outline-[2px] has-[.ProseMirror:focus]:kai-outline-[var(--color-focus)] has-[.ProseMirror:focus]:kai-outline"
-  >
+  <div class="kai-relative">
     <slot />
 
     <details
