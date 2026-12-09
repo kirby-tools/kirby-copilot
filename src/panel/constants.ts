@@ -83,6 +83,10 @@ When <reference_page> is provided, use it as reference material. Draw on its str
 When <content_language> is provided, write in that language unless the prompt asks for another one.
 `
 
+/** Joins whichever system prompt a follow-up runs with. */
+export const FOLLOW_UP_SYSTEM_PROMPT =
+  'The conversation holds your earlier results. The last message asks for a change to your latest result. Answer with the complete revised result only, in the same format. In structured output, an empty value keeps a field as it is.'
+
 export const SUGGESTION_PREFIX_LENGTH = 4000
 export const SUGGESTION_SUFFIX_LENGTH = 500
 export const SUGGESTION_ERROR_COOLDOWN_MS = 30_000

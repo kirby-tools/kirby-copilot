@@ -350,6 +350,39 @@ describe('useStreamText', () => {
     })
   })
 
+  describe('history', () => {
+    it('sends the history ahead of userPrompt, each file with the message it came with', async () => {
+      mockStreamText.mockResolvedValue({ textStream: null })
+      const pdfFile = new File(['pdf'], 'doc.pdf', { type: 'application/pdf' })
+
+      await useStreamText({
+        userPrompt: 'Shorter',
+        history: [
+          { role: 'user', content: 'Summarize this', files: [pdfFile] },
+          { role: 'assistant', content: 'A summary.' },
+        ],
+      })
+
+      const call = mockStreamText.mock.calls[0]?.[0]
+      expect(call?.prompt).toBeUndefined()
+      expect(call?.messages).toEqual([
+        {
+          role: 'user',
+          content: [
+            { type: 'text', text: 'Summarize this' },
+            {
+              type: 'file',
+              mediaType: 'application/pdf',
+              data: new Uint8Array([0x70, 0x64, 0x66]),
+            },
+          ],
+        },
+        { role: 'assistant', content: 'A summary.' },
+        { role: 'user', content: [{ type: 'text', text: 'Shorter' }] },
+      ])
+    })
+  })
+
   describe('abort', () => {
     it('forwards abortSignal', async () => {
       mockStreamText.mockResolvedValue({ textStream: null })

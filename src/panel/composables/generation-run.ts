@@ -1,9 +1,11 @@
 import type { LogLevel as LogLevelIndex } from 'kirbyuse'
 import type { LogLevel } from '../constants'
+import type { ConversationMessage } from './ai'
 import { usePanel } from 'kirbyuse'
 import {
   DEFAULT_LOG_LEVEL,
   DEFAULT_SYSTEM_PROMPT,
+  FOLLOW_UP_SYSTEM_PROMPT,
   LOG_LEVELS,
   STORAGE_KEY_PREFIX,
 } from '../constants'
@@ -19,8 +21,11 @@ type StreamTextOptions = Omit<Parameters<typeof useStreamText>[0], 'abortSignal'
 }
 
 export interface GenerationRun {
-  /** Promise that settles when the run has finished, was aborted, or failed. */
-  done: Promise<void>
+  /**
+   * Promise that settles when the run has finished, was aborted, or failed. A
+   * finished run resolves with the messages it adds to a conversation history.
+   */
+  done: Promise<ConversationMessage[] | undefined>
   abort: () => void
 }
 
@@ -75,19 +80,20 @@ export function runTextGeneration({
   sink: TextGenerationSink
 }): GenerationRun | undefined {
   return startGenerationRun(runOptions, async (signal) => {
-    const { textStream } = await useStreamText({
-      ...(await resolveStreamOptions(streamOptions)),
-      abortSignal: signal,
-    })
+    const resolvedOptions = await resolveStreamOptions(streamOptions)
+    const { textStream } = await useStreamText({ ...resolvedOptions, abortSignal: signal })
+    let text = ''
 
     for await (const delta of textStream) {
       if (signal.aborted) return
+      text += delta
       await sink.write(delta)
     }
 
     if (signal.aborted) return
+    if ((await sink.persistFinal?.()) === false) return
 
-    return sink.persistFinal?.()
+    return toConversationMessages(resolvedOptions, text)
   })
 }
 
@@ -102,8 +108,9 @@ export function runStructuredGeneration({
   sink: StructuredGenerationSink
 }): GenerationRun | undefined {
   return startGenerationRun(runOptions, async (signal) => {
+    const resolvedOptions = await resolveStreamOptions(streamOptions)
     const { partialOutputStream, output: finalOutput } = await useStreamText({
-      ...(await resolveStreamOptions(streamOptions)),
+      ...resolvedOptions,
       abortSignal: signal,
     })
 
@@ -122,13 +129,18 @@ export function runStructuredGeneration({
 
     // Abort must never reach the persisting write.
     if (signal.aborted) return
-    return sink.persistFinal(structuredOutput)
+    if ((await sink.persistFinal(structuredOutput)) === false) return
+
+    return toConversationMessages(resolvedOptions, JSON.stringify(structuredOutput))
   })
 }
 
 function startGenerationRun(
   { escapeToAbort = false }: GenerationRunOptions,
-  execute: (signal: AbortSignal) => Promise<boolean | void>,
+  // Resolves with nothing for a run that was aborted or whose save Kirby
+  // refused: for a lock, which its dialog explains, or for a newer save that
+  // took over.
+  execute: (signal: AbortSignal) => Promise<ConversationMessage[] | undefined>,
 ): GenerationRun | undefined {
   if (hasActiveRun) {
     const panel = usePanel()
@@ -153,16 +165,15 @@ function startGenerationRun(
     if (escapeToAbort) document.addEventListener('keydown', handleEscape)
 
     try {
-      const isPersisted = await execute(signal)
-
-      // Kirby refuses a save for a lock, which its dialog explains, or for a
-      // newer save that took over.
-      if (signal.aborted || isPersisted === false) return
+      const messages = await execute(signal)
+      if (signal.aborted || !messages) return
 
       panel.notification.success({
         icon: 'check',
         message: panel.t('johannschopplich.copilot.notification.success'),
       })
+
+      return messages
     } catch (error) {
       if (signal.aborted) return
       await handleStreamError(error as Error)
@@ -190,10 +201,25 @@ async function resolveStreamOptions({
     ...streamOptions,
     ...(await resolveEditorPrompt({
       ...streamOptions,
-      systemPrompt: systemPrompt || config.systemPrompt || DEFAULT_SYSTEM_PROMPT,
+      systemPrompt: [
+        systemPrompt || config.systemPrompt || DEFAULT_SYSTEM_PROMPT,
+        streamOptions.history?.length && FOLLOW_UP_SYSTEM_PROMPT,
+      ]
+        .filter(Boolean)
+        .join('\n\n'),
     })),
     logLevel: LOG_LEVELS.indexOf(
       logLevel && LOG_LEVELS.includes(logLevel) ? logLevel : (config.logLevel ?? DEFAULT_LOG_LEVEL),
     ) as LogLevelIndex,
   }
+}
+
+function toConversationMessages(
+  { userPrompt, files }: { userPrompt: string; files?: File[] },
+  answer: string,
+): ConversationMessage[] {
+  return [
+    { role: 'user', content: userPrompt, files },
+    { role: 'assistant', content: answer },
+  ]
 }

@@ -8,6 +8,7 @@ import {
   runTextGeneration,
 } from '../../../src/panel/composables/generation-run'
 import { useLogger } from '../../../src/panel/composables/logger'
+import { FOLLOW_UP_SYSTEM_PROMPT } from '../../../src/panel/constants'
 
 const pluginContext = vi.hoisted(() => ({
   config: {} as Record<string, unknown>,
@@ -176,6 +177,43 @@ describe('runTextGeneration', () => {
     expect(useLogger().info).toHaveBeenCalledWith('System prompt:', 'Be brief.')
   })
 
+  it('resolves done with the resolved editor prompt and the answer as conversation messages', async () => {
+    const run = runTextGeneration({
+      streamOptions: {
+        userPrompt: 'Improve {title}',
+        model: createTextModel(['Silent', ' pond']),
+      },
+      sink: { write: () => {} },
+    })
+
+    expect(await run!.done).toEqual([
+      { role: 'user', content: 'Improve Test Page' },
+      { role: 'assistant', content: 'Silent pond' },
+    ])
+  })
+
+  it('sends a history ahead of the editor prompt and adds the follow-up instructions to the system prompt', async () => {
+    pluginContext.config = { systemPrompt: 'Be brief.' }
+    const model = createTextModel(['Pond'])
+
+    const run = runTextGeneration({
+      streamOptions: {
+        userPrompt: 'Shorter',
+        history: [
+          { role: 'user', content: 'Write a haiku' },
+          { role: 'assistant', content: 'Silent pond' },
+        ],
+        model,
+      },
+      sink: { write: () => {} },
+    })
+    await run!.done
+
+    const prompt = model.doStreamCalls[0]!.prompt
+    expect(prompt.map((message) => message.role)).toEqual(['system', 'user', 'assistant', 'user'])
+    expect(prompt[0]!.content).toBe(`Be brief.\n\n${FOLLOW_UP_SYSTEM_PROMPT}`)
+  })
+
   it('stops writing and suppresses all notifications when aborted mid-stream', async () => {
     const writtenDeltas: string[] = []
 
@@ -192,8 +230,7 @@ describe('runTextGeneration', () => {
       },
     })
 
-    await run!.done
-
+    expect(await run!.done).toBeUndefined()
     expect(writtenDeltas).toEqual(['First line\n'])
     expect(panel.notification.success).not.toHaveBeenCalled()
     expect(panel.notification.error).not.toHaveBeenCalled()
@@ -437,7 +474,10 @@ describe('runStructuredGeneration', () => {
     })
 
     expect(run).toBeDefined()
-    await run!.done
+    expect(await run!.done).toEqual([
+      { role: 'user', content: 'Fill the fields' },
+      { role: 'assistant', content: '{"title":"Quiet garden"}' },
+    ])
 
     expect(writtenPartials.length).toBeGreaterThan(0)
     expect(writtenPartials.at(-1)).toEqual({ title: 'Quiet garden' })

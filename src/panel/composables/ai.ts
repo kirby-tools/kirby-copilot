@@ -30,6 +30,10 @@ import { extractSkillRefIds, resolveSkillRefs, stripSkillRefTokens } from './ski
 
 const DEFAULT_PLAYGROUND_MODEL_PROVIDER = 'google'
 
+export type ConversationMessage =
+  | { role: 'user'; content: string; files?: File[] }
+  | { role: 'assistant'; content: string }
+
 export async function useStreamText({
   userPrompt,
   systemPrompt,
@@ -37,6 +41,7 @@ export async function useStreamText({
   outputSchema,
   responseFormat,
   files = [],
+  history = [],
   logLevel = 1,
   abortSignal,
   model: injectedModel,
@@ -53,6 +58,8 @@ export async function useStreamText({
   outputSchema?: FlexibleSchema
   responseFormat?: OutputFormat
   files?: File[]
+  /** Earlier messages of the conversation that `userPrompt` continues, oldest first. */
+  history?: ConversationMessage[]
   logLevel?: LogLevel
   abortSignal?: AbortSignal
   /** Language model to use instead of the configured one (useful for testing). */
@@ -78,26 +85,13 @@ export async function useStreamText({
   const resolvedOutput =
     output ?? (outputSchema ? Output.object({ schema: outputSchema }) : undefined)
 
-  const fileParts = await Promise.all(
-    files
-      .filter((file) => file.type.startsWith('image/') || file.type === 'application/pdf')
-      .map(async (file) => {
-        if (file.type === 'application/pdf') {
-          return {
-            type: 'file' as const,
-            mediaType: 'application/pdf' as const,
-            data: new Uint8Array(await file.arrayBuffer()),
-          }
-        }
-
-        const reducedBlob = await toReducedBlob(file, { maxDimension: 2048 })
-        return {
-          type: 'file' as const,
-          // Subtype is auto-detected from the binary data.
-          mediaType: 'image' as const,
-          data: new Uint8Array(await reducedBlob.arrayBuffer()),
-        }
-      }),
+  const fileParts = await toFileParts(files)
+  const historyMessages = await Promise.all(
+    history.map(async (message) =>
+      message.role === 'user'
+        ? toUserMessage(message.content, await toFileParts(message.files))
+        : message,
+    ),
   )
 
   if (logLevel > 1) {
@@ -113,18 +107,9 @@ export async function useStreamText({
     providerOptions,
     output: resolvedOutput,
     instructions: systemPrompt || undefined,
-    ...(fileParts.length > 0
-      ? {
-          messages: [
-            {
-              role: 'user' as const,
-              content: [{ type: 'text' as const, text: userPrompt }, ...fileParts],
-            },
-          ],
-        }
-      : {
-          prompt: userPrompt,
-        }),
+    ...(fileParts.length > 0 || historyMessages.length > 0
+      ? { messages: [...historyMessages, toUserMessage(userPrompt, fileParts)] }
+      : { prompt: userPrompt }),
     ...(!resolvedOutput && {
       experimental_transform: smoothStream({
         chunking: responseFormat === 'rich-text' ? createHtmlChunking() : 'line',
@@ -328,6 +313,37 @@ export async function resolveEditorPrompt({
   return {
     systemPrompt: systemPromptWithContext,
     userPrompt: userPromptWithContext,
+  }
+}
+
+async function toFileParts(files: File[] = []) {
+  return Promise.all(
+    files
+      .filter((file) => file.type.startsWith('image/') || file.type === 'application/pdf')
+      .map(async (file) => {
+        if (file.type === 'application/pdf') {
+          return {
+            type: 'file' as const,
+            mediaType: 'application/pdf' as const,
+            data: new Uint8Array(await file.arrayBuffer()),
+          }
+        }
+
+        const reducedBlob = await toReducedBlob(file, { maxDimension: 2048 })
+        return {
+          type: 'file' as const,
+          // Subtype is auto-detected from the binary data.
+          mediaType: 'image' as const,
+          data: new Uint8Array(await reducedBlob.arrayBuffer()),
+        }
+      }),
+  )
+}
+
+function toUserMessage(text: string, fileParts: Awaited<ReturnType<typeof toFileParts>>) {
+  return {
+    role: 'user' as const,
+    content: [{ type: 'text' as const, text }, ...fileParts],
   }
 }
 
