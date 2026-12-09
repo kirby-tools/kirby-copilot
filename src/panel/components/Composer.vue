@@ -449,10 +449,16 @@ function getFieldPreview(fieldName: string) {
   min-height: calc(1.5em + 1rem);
 }
 
+/* A tab on the top edge of the composer. */
 .k-copilot-composer-licensing-buttons {
   position: absolute;
-  right: 0;
-  bottom: calc(100% + var(--spacing-2));
+  right: var(--spacing-3);
+  bottom: 100%;
+}
+
+.k-copilot-composer-licensing-buttons .k-button {
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
 }
 
 /* Room to scroll the last field clear of the composer. */
