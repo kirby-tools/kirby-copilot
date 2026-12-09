@@ -1,7 +1,7 @@
 import type { PluginConfig } from '../../../src/panel/types'
 import { simulateReadableStream } from 'ai'
 import { MockLanguageModelV4 } from 'ai/test'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   resolveEditorPrompt,
   resolveLanguageModel,
@@ -12,6 +12,8 @@ import { CopilotError } from '../../../src/panel/utils/error'
 const mockPagesGet = vi.fn()
 const defaultContent = { title: 'Test Page', body: 'Content' }
 let mockCurrentContent: Record<string, unknown> = defaultContent
+const singleLanguage: { code: string | null; name: string | null } = { code: null, name: null }
+let mockLanguage = singleLanguage
 
 vi.mock('kirbyuse', async (importOriginal) => {
   const { baseKirbyuseMock } = await import('../helpers/mock-kirbyuse')
@@ -29,6 +31,7 @@ vi.mock('kirbyuse', async (importOriginal) => {
         },
       },
       view: { title: 'Test Page | Preview' },
+      language: mockLanguage,
     }),
     useContent: () => ({
       currentContent: { value: mockCurrentContent },
@@ -739,6 +742,25 @@ describe('resolveEditorPrompt', () => {
       await resolveEditorPrompt({ userPrompt: 'Summarize @page://about' })
 
       expect(mockLogger.warn).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('content language', () => {
+    afterEach(() => {
+      mockLanguage = singleLanguage
+    })
+
+    it('appends the content language after the reference pages', async () => {
+      mockLanguage = { code: 'de', name: 'Deutsch' }
+      mockPagesGet.mockResolvedValue({ title: 'About', content: {} })
+
+      const { userPrompt } = await resolveEditorPrompt({
+        userPrompt: 'Summarize @page://about',
+      })
+
+      expect(userPrompt).toMatch(
+        /<\/reference_page>\n\n<content_language>Deutsch \(de\)<\/content_language>$/,
+      )
     })
   })
 

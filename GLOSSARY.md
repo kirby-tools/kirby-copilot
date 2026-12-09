@@ -30,7 +30,7 @@ _Avoid_: agent skill (model-invoked in agent frameworks)
 The text an editor has selected in a field, sent as is next to an editor prompt.
 
 **Prompt context**:
-Everything assembled around a prompt before a run: system prompt, skills, referenced pages, selection, attached files, response format.
+Everything assembled around a prompt before a run: system prompt, skills, referenced pages, selection, attached files, response format, content language.
 _Avoid_: payload, request context
 
 ### Generation

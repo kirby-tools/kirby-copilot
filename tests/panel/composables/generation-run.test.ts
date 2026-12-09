@@ -16,6 +16,7 @@ const pluginContext = vi.hoisted(() => ({
 const panel = {
   isLoading: false,
   view: { title: 'Test Page' },
+  language: { code: null, name: null },
   t: (key: string) => key,
   notification: {
     success: vi.fn(),

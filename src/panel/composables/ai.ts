@@ -230,7 +230,7 @@ export async function resolveLanguageModel({
 
 /**
  * Resolves placeholders and reference tokens in an editor prompt and wraps
- * it with the selection and the response format, ready for `useStreamText`.
+ * it with the selection, the response format, and the content language.
  *
  * @remarks
  * Resolution never reaches into the selection or a placeholder's value.
@@ -317,6 +317,12 @@ export async function resolveEditorPrompt({
     if (pageContextBlocks) {
       userPromptWithContext += `\n\n${pageContextBlocks}`
     }
+  }
+
+  // Last: an editor prompt in another language outweighs a block ahead of it.
+  const { code, name } = usePanel().language
+  if (code) {
+    userPromptWithContext += `\n\n<content_language>${name} (${code})</content_language>`
   }
 
   return {
