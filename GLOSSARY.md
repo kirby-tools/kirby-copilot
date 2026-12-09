@@ -29,6 +29,9 @@ _Avoid_: agent skill (model-invoked in agent frameworks)
 **Selection**:
 The text an editor has selected in a field, sent as is next to an editor prompt.
 
+**Field selection**:
+The fields an editor lets a run from the view button change; not the selection.
+
 **Prompt context**:
 Everything assembled around a prompt before a run: system prompt, skills, referenced pages, selection, attached files, response format, content language.
 _Avoid_: payload, request context
@@ -42,6 +45,18 @@ _Avoid_: generation job, stream, request
 **Sink**:
 The place a generation run's output lands: streamed text in a field, or field values saved at the end.
 _Avoid_: target, callback, handler
+
+**Follow-up**:
+An editor prompt that revises the result on screen instead of starting over.
+_Avoid_: reply, chat message, refinement
+
+**Session**:
+A generation run and the follow-ups that revise its result.
+_Avoid_: chat, conversation, thread
+
+**Composer**:
+The one input where an editor writes every prompt of a session except the first prompt of a Copilot field.
+_Avoid_: prompt dialog, chat box
 
 **Inline suggestion**:
 Ghost text the writer field proposes while an editor types. Unlike a generation run, it fails silently and shows no loading state.
