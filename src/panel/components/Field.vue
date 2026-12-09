@@ -186,7 +186,7 @@ async function generate() {
 
   const startedSession = startSession(createSessionOptions(field))
   session.value = startedSession
-  openComposer({ session: startedSession })
+  openComposer({ session: startedSession, sinkFieldName: field.name.toLowerCase() })
 
   const hasResult = await startedSession.run(currentPrompt.value, { files: [...files.value] })
   // Without a result there is nothing to revise.

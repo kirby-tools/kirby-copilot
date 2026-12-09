@@ -13,7 +13,6 @@ import { copilotSuggestions as copilotSuggestionsMark } from './extensions/write
 import { copilotThirdPartyApi } from './third-party'
 import 'virtual:uno.css'
 import './styles/copilot-suggestions.css'
-import './styles/copilot-generating.css'
 
 window.panel.plugin('johannschopplich/copilot', {
   viewButtons: {

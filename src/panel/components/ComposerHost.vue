@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { ComposerRequest } from '../composables'
 import { usePanel } from 'kirbyuse'
 import { nextTick, ref, shallowRef, watch } from 'vue'
 import { activeSession, closeComposer, composerRequest, useComposerState } from '../composables'
@@ -33,29 +34,39 @@ watch([() => panel.drawer.isOpen, () => panel.drawer.id], async () => {
   if (hostElement.value !== document.body && !hostElement.value.matches('[open]')) close()
 })
 
-// Marks the field selection on the page while the composer is open for it.
 watch(
   [composerRequest, selectedFieldNames, () => activeSession.value?.isRunning.value],
   ([request, fieldNames, isRunning]) => {
-    for (const element of document.querySelectorAll<HTMLElement>('[data-copilot-selected]')) {
-      delete element.dataset.copilotSelected
-      delete element.dataset.copilot
+    for (const element of document.querySelectorAll<HTMLElement>('[data-copilot-sink]')) {
+      delete element.dataset.copilotSink
     }
 
-    if (!request?.fields) return
+    if (!request) return
 
-    for (const name of fieldNames) {
-      const element = document.querySelector<HTMLElement>(
-        `.k-panel-main .k-field-name-${CSS.escape(name)}`,
-      )
-      if (!element) continue
-
-      element.dataset.copilotSelected = ''
-      if (isRunning) element.dataset.copilot = 'generating'
+    for (const element of findSinkElements(request, fieldNames)) {
+      element.dataset.copilotSink = isRunning ? 'generating' : ''
     }
   },
   { deep: true, flush: 'post' },
 )
+
+function findSinkElements(request: ComposerRequest, fieldNames: string[]) {
+  if (request.activeField) return [request.activeField.element]
+
+  const sinkFieldNames = request.fields
+    ? fieldNames
+    : request.sinkFieldName
+      ? [request.sinkFieldName]
+      : []
+
+  return sinkFieldNames.flatMap((name) => {
+    const elements = document.querySelectorAll<HTMLElement>(
+      `.k-panel-main .k-field-name-${CSS.escape(name)}`,
+    )
+    // A field inside another field, like one of a block, can share the name.
+    return [...elements].find((element) => !element.parentElement?.closest('.k-field')) ?? []
+  })
+}
 
 function close() {
   if (!composerRequest.value) return
@@ -72,23 +83,60 @@ function close() {
 </template>
 
 <style>
-.k-field[data-copilot-selected] {
+@property --copilot-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
+[data-copilot-sink] {
+  --copilot-sink-offset: var(--spacing-2);
+  --copilot-sink-rounded: var(--rounded-lg);
   position: relative;
 }
 
-/* An outline would round its corners by its offset on top of the radius. */
-.k-field[data-copilot-selected]:not([data-copilot='generating'])::after {
+/* A block has its neighbors right next to it, so its line stays inside. */
+.k-block-container[data-copilot-sink] {
+  --copilot-sink-offset: -1px;
+  --copilot-sink-rounded: calc(var(--rounded) - 1px);
+}
+
+/* An outline adds its offset to the corner radius. */
+[data-copilot-sink]::before {
   content: '';
   position: absolute;
-  inset: calc(-1 * var(--spacing-2));
+  inset: calc(-1 * var(--copilot-sink-offset));
   border: 1px dashed var(--color-purple-500);
-  border-radius: var(--rounded-lg);
+  border-radius: var(--copilot-sink-rounded);
   pointer-events: none;
 }
 
-/* The ring takes the place of the dashed line. */
-.k-field[data-copilot-selected][data-copilot='generating'] {
-  --copilot-ring-offset: calc(var(--spacing-2) + 1px);
-  --copilot-ring-rounded: calc(var(--rounded-lg) + 1px);
+/* A run turns the dashed line into a ring. */
+[data-copilot-sink='generating']::before {
+  inset: calc(-1 * var(--copilot-sink-offset) - 1px);
+  border: 0;
+  border-radius: calc(var(--copilot-sink-rounded) + 1px);
+  padding: 2px;
+  background: conic-gradient(
+    from var(--copilot-angle),
+    var(--color-purple-500),
+    var(--color-blue-500),
+    transparent 30%,
+    transparent 70%,
+    var(--color-blue-500),
+    var(--color-purple-500)
+  );
+  mask:
+    linear-gradient(#fff, #fff) content-box,
+    linear-gradient(#fff, #fff);
+  mask-composite: exclude;
+  -webkit-mask-composite: xor;
+  animation: k-copilot-rotate 2s linear infinite;
+}
+
+@keyframes k-copilot-rotate {
+  to {
+    --copilot-angle: 360deg;
+  }
 }
 </style>

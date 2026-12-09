@@ -7,7 +7,7 @@ export type OutputFormat = 'text' | 'markdown' | 'rich-text'
 export type Translate = (key: string, data?: Record<string, unknown>) => string
 
 export interface ActiveField {
-  /** Element a run marks while it writes into it. */
+  /** Field or block the composer marks as the sink. */
   element: HTMLElement
   path?: string
 }

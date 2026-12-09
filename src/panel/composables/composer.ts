@@ -10,6 +10,8 @@ export interface ComposerRequest {
   selection?: string
   userPrompt?: string
   activeField?: ActiveField
+  /** Field a Copilot field writes into. */
+  sinkFieldName?: string
   /**
    * Starts the session of the first prompt. Without a session in return, the
    * composer keeps the prompt for another try.
