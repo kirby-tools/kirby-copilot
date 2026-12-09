@@ -13,7 +13,10 @@
   content: '';
   position: absolute;
   inset: calc(-1 * var(--copilot-ring-offset, 2px));
-  border-radius: calc(var(--input-rounded, var(--rounded)) + var(--copilot-ring-offset, 2px));
+  border-radius: var(
+    --copilot-ring-rounded,
+    calc(var(--input-rounded, var(--rounded)) + var(--copilot-ring-offset, 2px))
+  );
   padding: 2px;
   background: conic-gradient(
     from var(--copilot-angle),

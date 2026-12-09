@@ -73,14 +73,22 @@ function close() {
 
 <style>
 .k-field[data-copilot-selected] {
-  border-radius: var(--rounded);
-  outline: 1px dashed var(--color-purple-500);
-  outline-offset: var(--spacing-2);
+  position: relative;
 }
 
-/* While a run writes the field, the ring takes the place of the outline. */
+/* An outline would round its corners by its offset on top of the radius. */
+.k-field[data-copilot-selected]:not([data-copilot='generating'])::after {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--spacing-2));
+  border: 1px dashed var(--color-purple-500);
+  border-radius: var(--rounded-lg);
+  pointer-events: none;
+}
+
+/* The ring takes the place of the dashed line. */
 .k-field[data-copilot-selected][data-copilot='generating'] {
   --copilot-ring-offset: calc(var(--spacing-2) + 1px);
-  outline-color: transparent;
+  --copilot-ring-rounded: calc(var(--rounded-lg) + 1px);
 }
 </style>
