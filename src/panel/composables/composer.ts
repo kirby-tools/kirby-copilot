@@ -25,14 +25,26 @@ export interface ComposerRequest {
 
 export const useComposerState = createGlobalState(() => {
   const prompt = ref('')
+  // A predefined prompt is no draft of the editor.
+  let predefinedPrompt = ''
   const files = ref<File[]>([])
   const selectedFieldNames = ref<string[]>([])
   const insertOption = ref<InsertMode>('replace')
 
   function reset(initialPrompt = '') {
-    prompt.value = initialPrompt
+    predefinePrompt(initialPrompt)
     files.value = []
     resetSelection()
+  }
+
+  function predefinePrompt(text: string) {
+    predefinedPrompt = text
+    prompt.value = text
+  }
+
+  function dropUntouchedPredefinedPrompt() {
+    if (prompt.value === predefinedPrompt) prompt.value = ''
+    predefinedPrompt = ''
   }
 
   function resetSelection() {
@@ -47,6 +59,8 @@ export const useComposerState = createGlobalState(() => {
     insertOption,
     reset,
     resetSelection,
+    predefinePrompt,
+    dropUntouchedPredefinedPrompt,
   }
 })
 
@@ -55,7 +69,9 @@ export const composerRequest = shallowRef<ComposerRequest>()
 export function openComposer(request: ComposerRequest) {
   if (activeSession.value !== request.session && !endActiveSession()) return
 
-  const { reset, resetSelection } = useComposerState()
+  const { reset, resetSelection, dropUntouchedPredefinedPrompt } = useComposerState()
+
+  dropUntouchedPredefinedPrompt()
 
   // A caller's own prompt outranks the draft, which otherwise survives a
   // dismissal so that a stray click outside the composer costs nothing.

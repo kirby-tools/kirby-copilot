@@ -49,7 +49,7 @@ const { openSaveTemplateDialog, openEditTemplatesDialog } = useTemplateDialogs()
 const { getModelFields } = useModelFields()
 const contentContext = createContentContext()
 
-const { prompt, files, selectedFieldNames, insertOption } = useComposerState()
+const { prompt, files, selectedFieldNames, insertOption, predefinePrompt } = useComposerState()
 const filePreviews = useFilePreviews(files)
 
 const dialogElement = ref<HTMLDialogElement>()
@@ -116,7 +116,7 @@ const placeholderFields = computed<PlaceholderField[]>(() =>
     ) as (KirbyFieldProps & { copilot?: { userPrompt?: string } }) | undefined
 
     if (typeof fieldDefinition?.copilot?.userPrompt === 'string') {
-      prompt.value = fieldDefinition.copilot.userPrompt
+      predefinePrompt(fieldDefinition.copilot.userPrompt)
     }
   }
 })()
