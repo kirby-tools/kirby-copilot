@@ -81,3 +81,19 @@ it('marks the activeField as generating while its session runs', async () => {
   await nextTick()
   expect(fieldElement.dataset.copilotSink).toBe('generating')
 })
+
+it('scrolls the activeField into view once when the composer opens', async () => {
+  const fieldElement = mountHost()
+  fieldElement.scrollIntoView = vi.fn()
+  const isRunning = ref(false)
+  const session = { isRunning } as Session
+  activeSession.value = session
+
+  openComposer({ session, activeField: { element: fieldElement } })
+  await nextTick()
+  expect(fieldElement.scrollIntoView).toHaveBeenCalledTimes(1)
+
+  isRunning.value = true
+  await nextTick()
+  expect(fieldElement.scrollIntoView).toHaveBeenCalledTimes(1)
+})

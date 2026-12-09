@@ -393,6 +393,10 @@ function getFieldPreview(fieldName: string) {
 </template>
 
 <style>
+:root {
+  --copilot-composer-clearance: 14rem;
+}
+
 .k-copilot-composer {
   position: fixed;
   inset: auto 0 calc(var(--spacing-6) + var(--copilot-composer-covered, 0px));
@@ -464,6 +468,6 @@ function getFieldPreview(fieldName: string) {
 /* Room to scroll the last field clear of the composer. */
 body:has(> .k-copilot-composer) .k-panel-main,
 .k-overlay:has(> .k-copilot-composer) .k-drawer-body {
-  padding-bottom: 14rem;
+  padding-bottom: var(--copilot-composer-clearance);
 }
 </style>

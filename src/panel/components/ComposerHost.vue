@@ -36,16 +36,20 @@ watch([() => panel.drawer.isOpen, () => panel.drawer.id], async () => {
 
 watch(
   [composerRequest, selectedFieldNames, () => activeSession.value?.isRunning.value],
-  ([request, fieldNames, isRunning]) => {
+  ([request, fieldNames, isRunning], [previousRequest]) => {
     for (const element of document.querySelectorAll<HTMLElement>('[data-copilot-sink]')) {
       delete element.dataset.copilotSink
     }
 
     if (!request) return
 
-    for (const element of findSinkElements(request, fieldNames)) {
+    const sinkElements = findSinkElements(request, fieldNames)
+    for (const element of sinkElements) {
       element.dataset.copilotSink = isRunning ? 'generating' : ''
     }
+
+    // The composer opens over the bottom of the page.
+    if (request !== previousRequest) sinkElements[0]?.scrollIntoView({ block: 'nearest' })
   },
   { deep: true, flush: 'post' },
 )
@@ -93,6 +97,11 @@ function close() {
   --copilot-sink-offset: var(--spacing-2);
   --copilot-sink-rounded: var(--rounded-lg);
   position: relative;
+}
+
+/* Clear of the header of the view and of the composer. */
+[data-copilot-sink] {
+  scroll-margin-block: var(--spacing-24) var(--copilot-composer-clearance);
 }
 
 /* A block has its neighbors right next to it, so its line stays inside. */
