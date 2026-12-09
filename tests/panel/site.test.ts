@@ -11,12 +11,12 @@ describe('site barrel', () => {
   it('loads without `window`', async () => {
     expect(globalThis.window).toBeUndefined()
 
-    const { ConsentView, FieldBody, PromptDialogBody, ViewButtonBody } =
+    const { ConsentView, FieldBody, ComposerBody, ViewButtonBody } =
       await import('../../src/panel/site')
 
     expect(ConsentView).toBeTypeOf('object')
     expect(FieldBody).toBeTypeOf('object')
-    expect(PromptDialogBody).toBeTypeOf('object')
+    expect(ComposerBody).toBeTypeOf('object')
     expect(ViewButtonBody).toBeTypeOf('object')
   })
 

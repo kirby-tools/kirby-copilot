@@ -27,14 +27,10 @@ import {
   openFilePicker,
   resolvePlaceholders,
 } from '../utils'
-import {
-  createInsertOptions,
-  createPromptDialogLabels,
-  createSessionBarLabels,
-} from '../utils/labels'
+import { createComposerLabels, createInsertOptions, createSessionBarLabels } from '../utils/labels'
 import { insertRefToken } from '../utils/reference-tokens'
 import PromptEditor from './PromptEditor/PromptEditor.vue'
-import PromptDialogBody from './Ui/PromptDialogBody.vue'
+import ComposerBody from './Ui/ComposerBody.vue'
 import SessionBar from './Ui/SessionBar.vue'
 
 const props = defineProps({
@@ -71,7 +67,7 @@ const { licenseStatus, licenseDialog } = useLicenseStatus({
 const modelFields = ref<KirbyFieldProps[]>([...(props.request.fields ?? [])])
 const placeholderSearch = ref('')
 
-const labels = createPromptDialogLabels(panel.t)
+const labels = createComposerLabels(panel.t)
 const sessionBarLabels = createSessionBarLabels(panel.t)
 
 const selectionInsertOptions = createInsertOptions(panel.t)
@@ -339,12 +335,12 @@ function getFieldPreview(fieldName: string) {
       @click="close()"
     />
 
-    <PromptDialogBody
+    <ComposerBody
       v-if="!session?.isPromptLocked"
       v-model:selected-field-names="selectedFieldNames"
       v-model:insert-option="insertOption"
       v-model:placeholder-search="placeholderSearch"
-      :labels="isRevising ? { ...labels, generate: sessionBarLabels.revise } : labels"
+      :labels="isRevising ? { ...labels, generate: labels.revise } : labels"
       :prompt="prompt"
       :preview="hasPlaceholders ? resolvedPrompt : undefined"
       :file-previews="filePreviews"
@@ -371,7 +367,7 @@ function getFieldPreview(fieldName: string) {
         autofocus
         :placeholder="
           isRevising
-            ? sessionBarLabels.followUp
+            ? labels.followUp
             : panel.t('johannschopplich.copilot.prompt.placeholder') +
               (request.selection
                 ? ` (${panel.t('johannschopplich.copilot.prompt.selectionContext')})`
@@ -381,7 +377,7 @@ function getFieldPreview(fieldName: string) {
         @submit="handleEditorSubmit"
         @keydown="handleEditorKeydown"
       />
-    </PromptDialogBody>
+    </ComposerBody>
 
     <LicensingButtonGroup
       v-if="hasLicenseButtons && licenseStatus && licenseDialog"

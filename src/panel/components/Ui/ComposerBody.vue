@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import type { PropType } from 'vue'
 import type {
+  ComposerLabels,
   FilePreview,
+  InsertMode,
   InsertOption,
   PlaceholderField,
-  PromptContext,
-  PromptDialogLabels,
   PromptTemplate,
 } from '../../types'
 import { computed, nextTick, ref, useTemplateRef } from 'vue'
@@ -14,7 +14,7 @@ import FileTags from './FileTags.vue'
 
 const props = defineProps({
   labels: {
-    type: Object as PropType<PromptDialogLabels>,
+    type: Object as PropType<ComposerLabels>,
     required: true,
   },
   prompt: {
@@ -36,7 +36,7 @@ const props = defineProps({
   },
   /** Text selected in a field, which the result replaces or extends. */
   selection: String,
-  insertOption: String as PropType<PromptContext['insertMode']>,
+  insertOption: String as PropType<InsertMode>,
   insertOptions: {
     type: Array as PropType<InsertOption[]>,
     default: () => [],
@@ -74,7 +74,7 @@ const emit = defineEmits<{
   (event: 'loadTemplate', template: PromptTemplate): void
   (event: 'loadPrompt', prompt: string): void
   (event: 'update:selectedFieldNames', value: string[]): void
-  (event: 'update:insertOption', value: NonNullable<PromptContext['insertMode']>): void
+  (event: 'update:insertOption', value: InsertMode): void
   (event: 'update:placeholderSearch', value: string): void
   (event: 'submit'): void
 }>()

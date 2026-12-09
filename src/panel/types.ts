@@ -139,7 +139,7 @@ export interface InsertOption {
   text: string
 }
 
-export interface PromptDialogLabels {
+export interface ComposerLabels {
   preview: string
   selectFiles: string
   insert: string
@@ -153,6 +153,8 @@ export interface PromptDialogLabels {
   history: string
   fields: string
   generate: string
+  revise: string
+  followUp: string
 }
 
 export interface SessionBarLabels {
@@ -162,8 +164,6 @@ export interface SessionBarLabels {
   retry: string
   stop: string
   done: string
-  revise: string
-  followUp: string
 }
 
 /** Field the composer offers as a `{name}` placeholder. */
