@@ -434,10 +434,6 @@ function getFieldPreview(fieldName: string) {
   bottom: calc(100% + var(--spacing-2));
 }
 
-.k-copilot-composer-licensing-buttons[data-layout='collapsed'] > .k-button {
-  --theme-color-border: var(--color-pink-900);
-}
-
 /* Room to scroll the last field clear of the composer. */
 :has(> .k-copilot-composer:not([data-modal='true'])) :is(.k-panel-main, .k-drawer-body) {
   padding-bottom: 14rem;
