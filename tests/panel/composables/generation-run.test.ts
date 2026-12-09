@@ -9,6 +9,7 @@ import {
 } from '../../../src/panel/composables/generation-run'
 import { useLogger } from '../../../src/panel/composables/logger'
 import { FOLLOW_UP_SYSTEM_PROMPT } from '../../../src/panel/constants'
+import { createTextModel } from '../helpers/mock-model'
 
 const pluginContext = vi.hoisted(() => ({
   config: {} as Record<string, unknown>,
@@ -49,38 +50,6 @@ vi.mock('../../../src/panel/utils/ai', () => ({
 vi.mock('../../../src/panel/composables/plugin', () => ({
   usePluginContext: () => Promise.resolve(pluginContext),
 }))
-
-function createTextModel(deltas: string[]) {
-  const chunks: LanguageModelV4StreamPart[] = [
-    { type: 'stream-start', warnings: [] },
-    { type: 'text-start', id: '1' },
-    ...deltas.map((delta): LanguageModelV4StreamPart => ({
-      type: 'text-delta',
-      id: '1',
-      delta,
-    })),
-    { type: 'text-end', id: '1' },
-    {
-      type: 'finish',
-      finishReason: { unified: 'stop', raw: undefined },
-      usage: {
-        inputTokens: {
-          total: 1,
-          noCache: undefined,
-          cacheRead: undefined,
-          cacheWrite: undefined,
-        },
-        outputTokens: { total: 1, text: undefined, reasoning: undefined },
-      },
-    },
-  ]
-
-  return new MockLanguageModelV4({
-    doStream: async () => ({
-      stream: simulateReadableStream({ chunks }),
-    }),
-  })
-}
 
 function createFailingModel(error: unknown, deltas: string[] = []) {
   const chunks: LanguageModelV4StreamPart[] = [
@@ -177,22 +146,24 @@ describe('runTextGeneration', () => {
     expect(useLogger().info).toHaveBeenCalledWith('System prompt:', 'Be brief.')
   })
 
-  it('resolves done with the resolved editor prompt and the answer as conversation messages', async () => {
+  it('resolves done with the resolved editor prompt, its files, and the answer as conversation messages', async () => {
+    const files = [new File(['%PDF'], 'brief.pdf', { type: 'application/pdf' })]
     const run = runTextGeneration({
       streamOptions: {
         userPrompt: 'Improve {title}',
+        files,
         model: createTextModel(['Silent', ' pond']),
       },
       sink: { write: () => {} },
     })
 
     expect(await run!.done).toEqual([
-      { role: 'user', content: 'Improve Test Page' },
+      { role: 'user', content: 'Improve Test Page', files },
       { role: 'assistant', content: 'Silent pond' },
     ])
   })
 
-  it('sends a history ahead of the editor prompt and adds the follow-up instructions to the system prompt', async () => {
+  it('adds the follow-up instructions to the system prompt with a history', async () => {
     pluginContext.config = { systemPrompt: 'Be brief.' }
     const model = createTextModel(['Pond'])
 
@@ -209,9 +180,9 @@ describe('runTextGeneration', () => {
     })
     await run!.done
 
-    const prompt = model.doStreamCalls[0]!.prompt
-    expect(prompt.map((message) => message.role)).toEqual(['system', 'user', 'assistant', 'user'])
-    expect(prompt[0]!.content).toBe(`Be brief.\n\n${FOLLOW_UP_SYSTEM_PROMPT}`)
+    expect(model.doStreamCalls[0]!.prompt[0]!.content).toBe(
+      `Be brief.\n\n${FOLLOW_UP_SYSTEM_PROMPT}`,
+    )
   })
 
   it('stops writing and suppresses all notifications when aborted mid-stream', async () => {

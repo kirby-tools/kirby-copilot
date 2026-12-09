@@ -13,7 +13,10 @@ import { handleStreamError } from '../utils/error'
 import { resolveEditorPrompt, useStreamText } from './ai'
 import { usePluginContext } from './plugin'
 
-type StreamTextOptions = Omit<Parameters<typeof useStreamText>[0], 'abortSignal' | 'logLevel'> & {
+export type GenerationStreamOptions = Omit<
+  Parameters<typeof useStreamText>[0],
+  'abortSignal' | 'logLevel'
+> & {
   /** Text selected in a field, sent as is next to the editor prompt. */
   selection?: string
   /** Per-run override of the global `logLevel` option. */
@@ -71,12 +74,17 @@ export function ensurePlaygroundApiKey(): boolean {
   return false
 }
 
+export function notifyRunInProgress() {
+  const panel = usePanel()
+  panel.notification.info(panel.t('johannschopplich.copilot.notification.running'))
+}
+
 export function runTextGeneration({
   streamOptions,
   sink,
   ...runOptions
 }: GenerationRunOptions & {
-  streamOptions: StreamTextOptions
+  streamOptions: GenerationStreamOptions
   sink: TextGenerationSink
 }): GenerationRun | undefined {
   return startGenerationRun(runOptions, async (signal) => {
@@ -102,8 +110,8 @@ export function runStructuredGeneration({
   sink,
   ...runOptions
 }: GenerationRunOptions & {
-  streamOptions: StreamTextOptions & {
-    output: NonNullable<StreamTextOptions['output']>
+  streamOptions: GenerationStreamOptions & {
+    output: NonNullable<GenerationStreamOptions['output']>
   }
   sink: StructuredGenerationSink
 }): GenerationRun | undefined {
@@ -143,8 +151,7 @@ function startGenerationRun(
   execute: (signal: AbortSignal) => Promise<ConversationMessage[] | undefined>,
 ): GenerationRun | undefined {
   if (hasActiveRun) {
-    const panel = usePanel()
-    panel.notification.info(panel.t('johannschopplich.copilot.notification.running'))
+    notifyRunInProgress()
     return
   }
 
@@ -194,7 +201,7 @@ async function resolveStreamOptions({
   systemPrompt,
   logLevel,
   ...streamOptions
-}: StreamTextOptions) {
+}: GenerationStreamOptions) {
   const { config } = await usePluginContext()
 
   return {
