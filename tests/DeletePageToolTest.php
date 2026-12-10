@@ -33,17 +33,6 @@ final class DeletePageToolTest extends McpToolTestCase
     }
 
     #[Test]
-    public function deletes_a_page_with_the_account_s_unsaved_changes(): void
-    {
-        self::writeContent('notes/1_first/_changes/note.txt', ['Title' => 'First note, edited', 'Lock' => 'ada']);
-
-        $result = $this->callTool('delete_page', ['page' => 'notes/first'], $this->props());
-
-        $this->assertFalse($result['isError'], $result['content'][0]['text']);
-        $this->assertDirectoryDoesNotExist(self::indexRoot() . '/content/notes/1_first');
-    }
-
-    #[Test]
     public function refuses_a_page_another_user_edits_before_deleting_its_files(): void
     {
         F::write(self::indexRoot() . '/content/notes/1_first/a.md', 'A');

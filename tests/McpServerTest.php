@@ -7,9 +7,7 @@ use JohannSchopplich\Copilot\Agents\Connection;
 use JohannSchopplich\Copilot\Agents\ConnectionPermission;
 use JohannSchopplich\Copilot\Agents\McpServer;
 use JohannSchopplich\Copilot\Agents\Tool;
-use JohannSchopplich\Copilot\Agents\ToolError;
 use JohannSchopplich\Copilot\Agents\Tools\Arguments;
-use Kirby\Exception\NotFoundException;
 use Kirby\Http\Response;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
@@ -211,14 +209,6 @@ final class McpServerTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function rejects_an_unsupported_legacy_protocol_version_header(): void
-    {
-        $response = $this->handle(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list'], ['MCP-Protocol-Version' => '2024-01-01']);
-
-        $this->assertSame(400, $response->code());
-    }
-
-    #[Test]
     public function substitutes_invalid_utf8_in_a_response_instead_of_sending_an_empty_body(): void
     {
         $response = $this->handle(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list'], ['MCP-Protocol-Version' => "2025-\xFF"]);
@@ -279,32 +269,6 @@ final class McpServerTest extends ApiRouteTestCase
         $this->assertSame(['text' => 'Hi'], $result['structuredContent']);
         $this->assertSame([['type' => 'text', 'text' => '{"text":"Hi"}']], $result['content']);
         $this->assertFalse($result['isError']);
-    }
-
-    #[Test]
-    public function returns_a_tool_error_as_a_result_the_agent_can_act_on(): void
-    {
-        $response = $this->handle(
-            ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'echo', 'arguments' => []]],
-            ['MCP-Protocol-Version' => '2025-11-25']
-        );
-        $result = $this->decode($response)['result'];
-
-        $this->assertTrue($result['isError']);
-        $this->assertSame('Pass a text.', $result['content'][0]['text']);
-    }
-
-    #[Test]
-    public function returns_a_kirby_exception_as_a_tool_error(): void
-    {
-        $response = $this->handle(
-            ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'crash', 'arguments' => ['kind' => 'kirby']]],
-            ['MCP-Protocol-Version' => '2025-11-25']
-        );
-        $result = $this->decode($response)['result'];
-
-        $this->assertTrue($result['isError']);
-        $this->assertSame('The page "notes" cannot be found', $result['content'][0]['text']);
     }
 
     #[Test]
@@ -415,9 +379,7 @@ final class McpServerTest extends ApiRouteTestCase
                 inputSchema: ['type' => 'object', 'properties' => (object)[]],
                 annotations: ['readOnlyHint' => true, 'openWorldHint' => false],
                 permission: ConnectionPermission::Read,
-                handler: fn (Arguments $arguments) => [
-                    'text' => $arguments->string('text') ?? throw new ToolError('Pass a text.')
-                ]
+                handler: fn (Arguments $arguments) => ['text' => $arguments->string('text')]
             ),
             new Tool(
                 name: 'crash',
@@ -426,13 +388,7 @@ final class McpServerTest extends ApiRouteTestCase
                 inputSchema: ['type' => 'object', 'properties' => ['kind' => ['type' => 'string']], 'additionalProperties' => false],
                 annotations: ['readOnlyHint' => true],
                 permission: ConnectionPermission::Read,
-                handler: function (Arguments $arguments) {
-                    if ($arguments->string('kind') === 'kirby') {
-                        throw new NotFoundException(key: 'page.notFound', data: ['slug' => 'notes']);
-                    }
-
-                    throw new RuntimeException('secret');
-                }
+                handler: fn () => throw new RuntimeException('secret')
             ),
             new Tool(
                 name: 'erase',

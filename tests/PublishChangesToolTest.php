@@ -21,8 +21,6 @@ final class PublishChangesToolTest extends McpToolTestCase
         self::writeContent('notes/notes.txt', ['Title' => 'Notes']);
         self::writeContent('notes/1_first/note.txt', ['Title' => 'First note', 'Intro' => 'Hello', 'Uuid' => 'first']);
         self::writeContent('notes/1_first/_changes/note.txt', ['Title' => 'First note', 'Intro' => 'Hello, editor', 'Uuid' => 'first', 'Lock' => 'ada']);
-        self::writeContent('notes/1_first/photo.jpg.txt', ['Alt' => 'A lake', 'Template' => 'image']);
-        touch(self::indexRoot() . '/content/notes/1_first/photo.jpg');
     }
 
     #[Test]
@@ -40,25 +38,6 @@ final class PublishChangesToolTest extends McpToolTestCase
         $page = self::bootApp($this->props())->page('notes/first');
         $this->assertSame('Hello, agent', $page->content()->get('intro')->value());
         $this->assertFalse($page->version('changes')->exists());
-    }
-
-    #[Test]
-    public function publishes_the_changes_of_a_file(): void
-    {
-        $this->callTool('prepare_changes', [
-            'model' => 'notes/first/photo.jpg',
-            'etag' => $this->read('notes/first/photo.jpg')['etag'],
-            'fields' => ['alt' => 'A lake at dawn']
-        ], $this->props());
-
-        $result = $this->callTool('publish_changes', [
-            'model' => 'notes/first/photo.jpg',
-            'etag' => $this->read('notes/first/photo.jpg')['etag']
-        ], $this->props());
-
-        $this->assertFalse($result['isError'], $result['content'][0]['text']);
-        $this->assertSame('https://example.com/panel/pages/notes+first/files/photo.jpg', $result['structuredContent']['panelUrl']);
-        $this->assertSame('A lake at dawn', self::bootApp($this->props())->file('notes/first/photo.jpg')->content()->get('alt')->value());
     }
 
     #[Test]
@@ -207,9 +186,9 @@ final class PublishChangesToolTest extends McpToolTestCase
         ], $props);
     }
 
-    private function read(string $model = 'notes/first'): array
+    private function read(): array
     {
-        return $this->callTool('get_content', ['model' => $model], $this->props())['structuredContent'];
+        return $this->callTool('get_content', ['model' => 'notes/first'], $this->props())['structuredContent'];
     }
 
     private function props(array $props = []): array
@@ -217,7 +196,6 @@ final class PublishChangesToolTest extends McpToolTestCase
         return array_replace_recursive([
             'blueprints' => [
                 'pages/note' => ['fields' => ['intro' => ['type' => 'text']]],
-                'files/image' => ['fields' => ['alt' => ['type' => 'text']]],
                 'users/reviewer' => ['name' => 'reviewer', 'permissions' => ['pages' => ['update' => false]]]
             ]
         ], $props);

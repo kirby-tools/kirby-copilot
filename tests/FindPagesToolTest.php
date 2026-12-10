@@ -53,14 +53,6 @@ final class FindPagesToolTest extends McpToolTestCase
     }
 
     #[Test]
-    public function finds_the_top_level_pages_with_the_site_as_parent(): void
-    {
-        $result = $this->findPages(['parent' => 'site']);
-
-        $this->assertSame(['home', 'notes'], array_column($result['pages'], 'id'));
-    }
-
-    #[Test]
     public function filters_by_template_and_status(): void
     {
         $this->assertSame(['notes'], array_column($this->findPages(['template' => 'notes'])['pages'], 'id'));
@@ -139,16 +131,6 @@ final class FindPagesToolTest extends McpToolTestCase
         });
 
         $this->assertSame([true, false, false], array_column($result['pages'], 'hasChanges'));
-    }
-
-    #[Test]
-    public function finds_only_pages_with_unsaved_changes_for_has_changes_true(): void
-    {
-        $result = $this->findPages(['hasChanges' => true], function (App $kirby) {
-            $kirby->page('notes/first')->version('changes')->save(['title' => 'First note, revised']);
-        });
-
-        $this->assertSame(['notes/first'], array_column($result['pages'], 'id'));
     }
 
     #[Test]

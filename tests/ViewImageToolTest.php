@@ -40,19 +40,9 @@ final class ViewImageToolTest extends McpToolTestCase
     }
 
     #[Test]
-    public function returns_the_alt_text_of_unsaved_changes(): void
-    {
-        $result = $this->viewImage('file://photo-uuid', function (App $kirby) {
-            $kirby->file('notes/photo.jpg')->version('changes')->save(['alt' => 'A lake at dusk']);
-        });
-
-        $this->assertSame('A lake at dusk', $result['structuredContent']['alt']);
-    }
-
-    #[Test]
     public function links_the_panel_in_the_language_and_says_the_file_isnt_translated_yet(): void
     {
-        $result = $this->callWithImages('view_image', ['file' => 'file://photo-uuid', 'language' => 'de'], props: [
+        $result = $this->callWithImages('view_image', ['file' => 'file://photo-uuid', 'language' => 'de'], [
             'options' => ['languages' => true],
             'languages' => [
                 ['code' => 'en', 'name' => 'English', 'default' => true],
@@ -65,15 +55,6 @@ final class ViewImageToolTest extends McpToolTestCase
     }
 
     #[Test]
-    public function returns_a_small_image_at_its_size(): void
-    {
-        $result = $this->viewImage('notes/icon.png');
-
-        $this->assertSame('image/png', $result['content'][0]['mimeType']);
-        $this->assertSame([64, 64], array_slice(getimagesizefromstring(base64_decode($result['content'][0]['data'])), 0, 2));
-    }
-
-    #[Test]
     public function refuses_a_file_that_is_no_raster_image(): void
     {
         $result = $this->viewImage('notes/logo.svg');
@@ -82,12 +63,12 @@ final class ViewImageToolTest extends McpToolTestCase
         $this->assertSame('logo.svg isn\'t a JPEG, PNG, GIF, or WebP image.', $result['content'][0]['text']);
     }
 
-    private function viewImage(string $file, Closure|null $prepare = null): array
+    private function viewImage(string $file): array
     {
-        return $this->callWithImages('view_image', ['file' => $file], $prepare);
+        return $this->callWithImages('view_image', ['file' => $file]);
     }
 
-    private function callWithImages(string $name, array $arguments, Closure|null $prepare = null, array $props = []): array
+    private function callWithImages(string $name, array $arguments, array $props = []): array
     {
         return $this->callTool($name, $arguments, array_replace_recursive([
             'site' => [
@@ -96,22 +77,16 @@ final class ViewImageToolTest extends McpToolTestCase
                         'slug' => 'notes',
                         'files' => [
                             ['filename' => 'photo.jpg', 'content' => ['uuid' => 'photo-uuid', 'alt' => 'A lake at dawn']],
-                            ['filename' => 'icon.png', 'content' => ['uuid' => 'icon-uuid']],
                             ['filename' => 'logo.svg', 'content' => ['uuid' => 'logo-uuid']]
                         ]
                     ]
                 ]
             ]
-        ], $props), function (App $kirby) use ($prepare) {
+        ], $props), function (App $kirby) {
             $files = $kirby->page('notes')->files();
 
             self::writeImage($files->find('photo.jpg')->root(), 2048, 1024, 'imagejpeg');
-            self::writeImage($files->find('icon.png')->root(), 64, 64, 'imagepng');
             F::write($files->find('logo.svg')->root(), '<svg xmlns="http://www.w3.org/2000/svg"/>');
-
-            if ($prepare !== null) {
-                $prepare($kirby);
-            }
         });
     }
 

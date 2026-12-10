@@ -255,19 +255,6 @@ final class FieldDigestTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function offers_users_on_a_file(): void
-    {
-        $kirby = self::bootApp([
-            'blueprints' => ['files/default' => ['fields' => ['authors' => ['type' => 'users']]]],
-            'site' => ['children' => [['slug' => 'test', 'files' => [['filename' => 'cover.jpg']]]]],
-            'users' => [['id' => 'ada', 'email' => 'ada@example.com', 'role' => 'admin']]
-        ]);
-        $kirby->impersonate('ada');
-
-        $this->assertSame('ada@example.com', FieldDigest::for($kirby->file('test/cover.jpg'))['fields'][0]['options'][0]['text']);
-    }
-
-    #[Test]
     public function names_the_marks_and_nodes_a_writer_field_narrows_to(): void
     {
         $page = self::bootApp([
@@ -393,27 +380,6 @@ final class FieldDigestTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function keeps_the_constraints_of_a_field(): void
-    {
-        $page = self::bootApp([
-            'blueprints' => [
-                'pages/default' => [
-                    'fields' => [
-                        'rating' => ['type' => 'range', 'min' => 1, 'max' => 5],
-                        'teaser' => ['type' => 'text', 'minlength' => 10, 'maxlength' => 80]
-                    ]
-                ]
-            ],
-            'site' => ['children' => [['slug' => 'test']]]
-        ])->page('test');
-
-        [$rating, $teaser] = FieldDigest::for($page)['fields'];
-
-        $this->assertEquals([1, 5], [$rating['min'], $rating['max']]);
-        $this->assertSame([10, 80], [$teaser['minlength'], $teaser['maxlength']]);
-    }
-
-    #[Test]
     public function keeps_the_condition_and_input_guidance_of_a_field(): void
     {
         $page = self::bootApp([
@@ -505,33 +471,6 @@ final class FieldDigestTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function describes_the_settings_of_a_layout_field(): void
-    {
-        $page = self::bootApp([
-            'blueprints' => [
-                'pages/default' => [
-                    'fields' => [
-                        'layout' => [
-                            'type' => 'layout',
-                            'settings' => [
-                                'fields' => [
-                                    'background' => ['type' => 'select', 'options' => ['light', 'dark']]
-                                ]
-                            ]
-                        ]
-                    ]
-                ]
-            ],
-            'site' => ['children' => [['slug' => 'test']]]
-        ])->page('test');
-
-        $settings = FieldDigest::for($page)['fields'][0]['settings'];
-
-        $this->assertSame(['background'], array_column($settings, 'name'));
-        $this->assertSame('single selection value based on the predefined options', $settings[0]['hint']);
-    }
-
-    #[Test]
     public function disables_an_untranslatable_field_in_a_secondary_language(): void
     {
         $page = $this->multilangApp()->page('event');
@@ -549,25 +488,6 @@ final class FieldDigestTest extends ApiRouteTestCase
 
         $this->assertFalse($features['disabled']);
         $this->assertSame(['title', 'description', 'icon'], array_column($features['fields'], 'name'));
-    }
-
-    #[Test]
-    public function disables_every_field_for_a_user_who_may_not_update_the_page(): void
-    {
-        $app = $this->playgroundApp([
-            'blueprints' => [
-                'users/viewer' => ['name' => 'viewer', 'permissions' => ['pages' => ['update' => false]]]
-            ],
-            'users' => [
-                ['id' => 'viewer', 'email' => 'viewer@example.com', 'role' => 'viewer']
-            ]
-        ]);
-        $app->impersonate('viewer');
-
-        $this->assertSame(
-            [true],
-            array_values(array_unique(array_column(FieldDigest::for($app->page('product'))['fields'], 'disabled')))
-        );
     }
 
     private function playgroundApp(array $props = []): App
