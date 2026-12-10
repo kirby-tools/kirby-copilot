@@ -394,14 +394,19 @@ function getFieldPreview(fieldName: string) {
 /* A tab that is part of the composer, so the line of the composer runs around both. */
 .k-copilot-composer-licensing-buttons {
   position: absolute;
-  right: var(--spacing-6);
+  right: 0;
   bottom: 100%;
   padding: var(--spacing-1) var(--spacing-1) 0;
   background: var(--input-color-back);
-  border-radius: var(--rounded-lg) var(--rounded-lg) 0 0;
+  border-radius: var(--rounded-lg) var(--dialog-rounded) 0 0;
   outline: var(--copilot-composer-outline);
   /* The line ends where the tab meets the composer. */
   clip-path: inset(-1rem -1rem 0);
+}
+
+/* The right edge of the composer runs straight up into the tab. */
+.k-copilot-composer:has(> .k-copilot-composer-licensing-buttons) {
+  border-top-right-radius: 0;
 }
 
 /* The tab clips what a focus ring draws below a button. */
