@@ -125,10 +125,10 @@ describe('fieldToZodSchema', () => {
   })
 
   describe('selection fields', () => {
-    const toOptions = (values: string[]): KirbyOption[] =>
+    const toOptions = (values: (string | number)[]): KirbyOption[] =>
       values.map((value) => ({
         value,
-        text: value,
+        text: String(value),
         disabled: false,
         icon: null,
         info: null,
@@ -180,13 +180,7 @@ describe('fieldToZodSchema', () => {
             type: 'select',
             label: 'Columns',
             name: 'columns',
-            options: [1, 2, 3].map((value) => ({
-              value,
-              text: String(value),
-              disabled: false,
-              icon: null,
-              info: null,
-            })),
+            options: toOptions([1, 2, 3]),
           }),
         ),
       )
