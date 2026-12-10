@@ -495,8 +495,7 @@ function resolveModelId({
 }): string {
   const prefix = parseGatewayPrefix(providerConfig.model ?? '')
 
-  // Cross-provider gateway prefix: require explicit `completionModel` rather
-  // than derive a 404 (e.g. `google-ai-studio/gpt-6-luna`).
+  // A default completion model derived behind another provider's gateway would 404.
   if (isInlineSuggestion && !providerConfig.completionModel && prefix && prefix !== provider) {
     throw new CopilotError(
       `Cannot derive a default completionModel for the "${provider}" provider with gateway-prefixed model "${providerConfig.model}". Set "completionModel" explicitly in "johannschopplich.copilot.providers.${provider}" in your Kirby config.`,
