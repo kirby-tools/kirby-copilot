@@ -123,6 +123,23 @@ it('resolves the userPrompt through the button-options route', async () => {
   )
 })
 
+it('sends its own systemPrompt when the button-options route answers a null systemPrompt', async () => {
+  api.get.mockResolvedValue({ userPrompt: null, systemPrompt: null })
+  const fieldModel = createAnswerModel(JSON.stringify({ text: 'About us' }))
+  model.current = fieldModel
+  const request = await clickButton({ systemPrompt: 'Answer in a formal tone' })
+  request.fieldSelection!.names.value = ['text']
+
+  await request.onFirstPrompt!({ insertMode: 'replace' }).run('Write the text')
+
+  expect(fieldModel.doStreamCalls[0]!.prompt[0]).toEqual(
+    expect.objectContaining({
+      role: 'system',
+      content: expect.stringContaining('Answer in a formal tone'),
+    }),
+  )
+})
+
 it("builds a run's output schema from the selected fields only", async () => {
   const { session, fieldModel, selectedFieldNames } = await startSessionFor(
     ['text'],
