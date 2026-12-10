@@ -7,7 +7,6 @@ namespace JohannSchopplich\Copilot\Agents\Tools;
 use JohannSchopplich\Copilot\Agents\AgentWrites;
 use JohannSchopplich\Copilot\Agents\ConnectionPermission;
 use JohannSchopplich\Copilot\Agents\Tool;
-use Kirby\Content\LockedContentException;
 
 final class DeleteFile
 {
@@ -35,12 +34,7 @@ final class DeleteFile
     {
         $file = $arguments->file('file');
 
-        return AgentWrites::lock(function () use ($file) {
-            // As the Panel's delete button, since Kirby deletes a file another user edits.
-            if ($file->lock()->isLocked()) {
-                throw new LockedContentException($file->lock());
-            }
-
+        return AgentWrites::act($file, function () use ($file) {
             $file->delete();
 
             return ['deleted' => $file->id()];

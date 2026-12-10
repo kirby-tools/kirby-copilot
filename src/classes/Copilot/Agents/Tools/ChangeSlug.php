@@ -8,7 +8,6 @@ use JohannSchopplich\Copilot\Agents\AgentWrites;
 use JohannSchopplich\Copilot\Agents\ConnectionPermission;
 use JohannSchopplich\Copilot\Agents\Tool;
 use Kirby\Cms\App;
-use Kirby\Content\LockedContentException;
 
 final class ChangeSlug
 {
@@ -40,11 +39,7 @@ final class ChangeSlug
         $page = $arguments->page('page');
         $slug = $arguments->requiredString('slug');
 
-        $page = AgentWrites::lock(function () use ($page, $slug, $language) {
-            if ($page->lock()->isLocked()) {
-                throw new LockedContentException($page->lock());
-            }
-
+        $page = AgentWrites::act($page, function () use ($page, $slug, $language) {
             return $page->changeSlug($slug, App::instance()->multilang() ? $language->code() : null);
         });
 

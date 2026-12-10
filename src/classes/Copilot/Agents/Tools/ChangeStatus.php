@@ -11,7 +11,6 @@ use JohannSchopplich\Copilot\Agents\Tool;
 use JohannSchopplich\Copilot\Agents\ToolError;
 use Kirby\Cms\File;
 use Kirby\Cms\Page;
-use Kirby\Content\LockedContentException;
 
 final class ChangeStatus
 {
@@ -47,11 +46,7 @@ final class ChangeStatus
             throw new ToolError('`position` applies only to `listed`.');
         }
 
-        $page = AgentWrites::lock(function () use ($page, $status, $position) {
-            if ($page->lock()->isLocked()) {
-                throw new LockedContentException($page->lock());
-            }
-
+        $page = AgentWrites::act($page, function () use ($page, $status, $position) {
             if ($page->isDraft() && $status !== 'draft') {
                 self::refuseIncompleteDraft($page);
             }

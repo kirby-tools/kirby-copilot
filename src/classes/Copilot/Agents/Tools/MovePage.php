@@ -7,7 +7,6 @@ namespace JohannSchopplich\Copilot\Agents\Tools;
 use JohannSchopplich\Copilot\Agents\AgentWrites;
 use JohannSchopplich\Copilot\Agents\ConnectionPermission;
 use JohannSchopplich\Copilot\Agents\Tool;
-use Kirby\Content\LockedContentException;
 
 final class MovePage
 {
@@ -36,11 +35,7 @@ final class MovePage
     {
         $page = $arguments->page('page');
         $parent = $arguments->parent('parent');
-        $page = AgentWrites::lock(function () use ($page, $parent) {
-            if ($page->lock()->isLocked()) {
-                throw new LockedContentException($page->lock());
-            }
-
+        $page = AgentWrites::act($page, function () use ($page, $parent) {
             return $page->move($parent);
         });
 

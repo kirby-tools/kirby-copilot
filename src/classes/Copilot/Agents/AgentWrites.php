@@ -8,6 +8,7 @@ use Closure;
 use Kirby\Cms\App;
 use Kirby\Cms\Language;
 use Kirby\Cms\ModelWithContent;
+use Kirby\Content\LockedContentException;
 use Kirby\Filesystem\Dir;
 
 /**
@@ -51,6 +52,33 @@ final class AgentWrites
     }
 
     /**
+     * Runs an agent's action on a whole page or file, unless another user
+     * edits it, which Kirby doesn't check up front.
+     *
+     * @template T
+     * @param Closure(): T $action
+     * @return T
+     */
+    public static function act(ModelWithContent $model, Closure $action): mixed
+    {
+        return self::lock(function () use ($model, $action) {
+            if ($model->lock()->isLocked()) {
+                throw new LockedContentException($model->lock());
+            }
+
+            return $action();
+        });
+    }
+
+    /**
+     * @return int|null Unix timestamp in milliseconds
+     */
+    public static function lastWrittenAt(ModelWithContent $model, Language $language): int|null
+    {
+        return Agents::cache()->get(self::key($model, $language));
+    }
+
+    /**
      * Runs a closure while no other agent request writes, moves, or deletes
      * content, so two requests can't both pass their checks.
      *
@@ -58,7 +86,7 @@ final class AgentWrites
      * @param Closure(): T $run
      * @return T
      */
-    public static function lock(Closure $run): mixed
+    private static function lock(Closure $run): mixed
     {
         $root = App::instance()->root('cache') . '/johannschopplich/copilot-agents';
         Dir::make($root);
@@ -72,14 +100,6 @@ final class AgentWrites
             flock($handle, LOCK_UN);
             fclose($handle);
         }
-    }
-
-    /**
-     * @return int|null Unix timestamp in milliseconds
-     */
-    public static function lastWrittenAt(ModelWithContent $model, Language $language): int|null
-    {
-        return Agents::cache()->get(self::key($model, $language));
     }
 
     private static function record(ModelWithContent $model, Language $language): void

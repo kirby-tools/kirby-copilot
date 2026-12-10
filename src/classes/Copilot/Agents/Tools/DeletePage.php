@@ -10,7 +10,6 @@ use JohannSchopplich\Copilot\Agents\Tool;
 use JohannSchopplich\Copilot\Agents\ToolError;
 use Kirby\Cms\File;
 use Kirby\Cms\Files;
-use Kirby\Content\LockedContentException;
 
 final class DeletePage
 {
@@ -38,7 +37,7 @@ final class DeletePage
     {
         $page = $arguments->page('page');
 
-        return AgentWrites::lock(function () use ($page) {
+        return AgentWrites::act($page, function () use ($page) {
             $guards = $page->guards();
             $guards->ensureAvailable('delete');
             $guards->validators()->ensure('delete', false);
@@ -48,11 +47,6 @@ final class DeletePage
 
             if ($protectedFiles->count() > 0) {
                 throw new ToolError('The account may not delete these files of the page, which deleting it would delete too: ' . self::fileList($protectedFiles) . '.');
-            }
-
-            // As the Panel's delete button, since Kirby deletes a page another user edits.
-            if ($page->lock()->isLocked()) {
-                throw new LockedContentException($page->lock());
             }
 
             $page->delete();
