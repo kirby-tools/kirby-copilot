@@ -80,7 +80,7 @@ final class CopilotOptions
                 continue;
             }
 
-            if ($definition === true) {
+            if ($definition === true || $definition === null) {
                 $definition = 'blocks/' . $type;
             }
 
