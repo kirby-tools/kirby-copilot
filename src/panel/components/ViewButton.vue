@@ -57,6 +57,8 @@ async function openFieldsComposer() {
 
   if (!ensurePlaygroundApiKey()) return
 
+  const viewPath = panel.view.path
+  const languageCode = panel.language.code
   const fields = await getModelFields()
 
   if (fields.length === 0) {
@@ -78,6 +80,8 @@ async function openFieldsComposer() {
   // from `panel.viewButtons`, which the button then uses as written.
   const userPrompt = queriedProps.userPrompt ?? props.userPrompt
   const systemPrompt = queriedProps.systemPrompt ?? props.systemPrompt
+
+  if (panel.view.path !== viewPath || panel.language.code !== languageCode) return
 
   const selectedFieldNames = ref<string[]>([])
 
