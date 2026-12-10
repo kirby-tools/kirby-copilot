@@ -18,7 +18,7 @@ final class CopilotFieldTest extends ApiRouteTestCase
     {
         $props = $this->formField($this->appWithField([
             'userPrompt' => "  Write about {{ page.title }} for {audience}\n",
-            'systemPrompt' => 'Answer as JSON: {"title": "…"}',
+            'systemPrompt' => 'Answer about {{ page.title }} as JSON: {"title": "…"}',
             'storage' => false,
             'editable' => false,
             'files' => 'auto',
@@ -35,7 +35,7 @@ final class CopilotFieldTest extends ApiRouteTestCase
             'licenseStatus' => 'inactive',
             'logLevel' => 'debug',
             'storage' => false,
-            'systemPrompt' => 'Answer as JSON: {"title": "…"}',
+            'systemPrompt' => 'Answer about Kirby Copilot as JSON: {"title": "…"}',
             'theme' => 'positive',
             'userPrompt' => 'Write about Kirby Copilot for {audience}'
         ];
