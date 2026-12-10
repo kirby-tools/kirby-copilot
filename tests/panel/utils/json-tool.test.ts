@@ -48,6 +48,7 @@ describe('jsonToolMiddleware', () => {
     expect(partialOutputs).toEqual([{ title: 'Quiet' }, { title: 'Quiet garden' }])
     expect(await result.output).toEqual({ title: 'Quiet garden' })
     expect(await result.toolCalls).toEqual([])
+    expect(await result.finishReason).toBe('stop')
   })
 
   it('reads the output from the text of a response that calls no tool', async () => {

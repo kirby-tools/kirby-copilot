@@ -89,7 +89,7 @@ function createJsonToolTextTransform() {
         case 'finish':
           for (const heldTextPart of heldTextParts) controller.enqueue(heldTextPart)
           controller.enqueue(
-            jsonToolInputId
+            jsonToolInputId && part.finishReason.unified === 'tool-calls'
               ? { ...part, finishReason: { ...part.finishReason, unified: 'stop' } }
               : part,
           )
