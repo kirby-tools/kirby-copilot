@@ -426,6 +426,17 @@ final class PrepareChangesToolTest extends McpToolTestCase
     }
 
     #[Test]
+    public function wraps_plain_text_for_a_writer_setting_of_a_new_layout_row_in_paragraphs(): void
+    {
+        $this->editResult([
+            ['operation' => 'insert', 'field' => 'layout', 'content' => ['note' => "One\n\nTwo"], 'columns' => [['width' => '1/1']]]
+        ]);
+
+        $layouts = $this->app()->page('notes/first')->version('changes')->content()->get('layout')->toLayouts();
+        $this->assertSame('<p>One</p><p>Two</p>', $layouts->last()->attrs()->note()->value());
+    }
+
+    #[Test]
     #[TestWith([[['operation' => 'replace', 'field' => 'text', 'old' => 'Goodbye', 'new' => 'x']], 'edit 1: `old` doesn\'t occur in text. get_content returns its current value.'])]
     #[TestWith([[['operation' => 'replace', 'field' => 'text', 'old' => 'iframe', 'new' => 'x']], 'edit 1: `old` occurs 2 times in text. Make it longer so it occurs once.'])]
     #[TestWith([[['operation' => 'replace', 'field' => 'body', 'old' => 'b1', 'new' => 'x']], 'edit 1: `old` doesn\'t occur in body. get_content returns its current value.'])]
@@ -811,7 +822,7 @@ final class PrepareChangesToolTest extends McpToolTestCase
                         'locked' => ['type' => 'text', 'disabled' => true],
                         'text' => ['type' => 'textarea'],
                         'body' => ['type' => 'blocks', 'fieldsets' => ['text', 'markdown', 'button' => ['fields' => ['link' => ['type' => 'link']]], 'heading']],
-                        'layout' => ['type' => 'layout', 'fieldsets' => ['text', 'button' => ['fields' => ['link' => ['type' => 'link']]]]],
+                        'layout' => ['type' => 'layout', 'fieldsets' => ['text', 'button' => ['fields' => ['link' => ['type' => 'link']]]], 'settings' => ['fields' => ['note' => ['type' => 'writer']]]],
                         'price' => ['type' => 'text', 'translate' => false],
                         'website' => ['type' => 'url'],
                         'cta' => ['type' => 'link', 'options' => ['url', 'custom']],
