@@ -406,20 +406,20 @@ function getFieldPreview(fieldName: string) {
 /* A tab that is part of the composer, so the line of the composer runs around both. */
 .k-copilot-composer-licensing-buttons {
   position: absolute;
-  right: 0;
   bottom: 100%;
+  left: 0;
   padding: var(--spacing-1) var(--spacing-1) 0;
   background: var(--input-color-back);
-  border-radius: var(--rounded-lg) var(--dialog-rounded) 0 0;
+  border-radius: var(--dialog-rounded) var(--rounded-lg) 0 0;
   outline: var(--copilot-composer-outline);
   /* The line ends where the tab meets the composer. */
   clip-path: inset(-1rem -1rem 0);
 }
 
-/* The right edge of the composer runs straight up into the tab. */
+/* The left edge of the composer runs straight up into the tab. */
 .k-copilot-composer:has(> .k-copilot-composer-licensing-buttons) {
   --copilot-composer-tab-height: calc(var(--height-xs) + var(--spacing-1));
-  border-top-right-radius: 0;
+  border-top-left-radius: 0;
 }
 
 /* Kirby divides only the filled buttons of a group. */
