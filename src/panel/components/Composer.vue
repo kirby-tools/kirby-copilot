@@ -409,6 +409,17 @@ function getFieldPreview(fieldName: string) {
   border-top-right-radius: 0;
 }
 
+/* Kirby divides only the filled buttons of a group. */
+.k-copilot-composer-licensing-buttons > .k-button:not(:first-child) {
+  border-inline-start: 1px solid var(--input-color-border);
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}
+
+.k-copilot-composer-licensing-buttons > .k-button:focus-visible {
+  border-radius: var(--button-rounded);
+}
+
 /* The tab clips what a focus ring draws below a button. */
 .k-copilot-composer-licensing-buttons .k-button:focus-visible {
   outline-offset: -2px;
