@@ -138,31 +138,33 @@ function loadPrompt(prompt: string) {
 </script>
 
 <template>
-  <div class="kai-relative">
-    <slot />
+  <div class="kai-relative kai-min-h-0 kai-flex kai-flex-col">
+    <k-scrollable>
+      <slot />
 
-    <details
-      v-if="preview"
-      :open="previewOpen"
-      class="kai-group kai-mx-[var(--spacing-2)] kai-mb-[var(--spacing-2)] kai-rounded-[var(--rounded)] kai-bg-[var(--panel-color-back)]"
-    >
-      <summary
-        class="kai-flex kai-cursor-pointer kai-list-none kai-items-center kai-gap-0.5 kai-rounded-[var(--rounded)] kai-p-1.5 [&::-webkit-details-marker]:kai-hidden"
+      <details
+        v-if="preview"
+        :open="previewOpen"
+        class="kai-group kai-mx-[var(--spacing-2)] kai-mb-[var(--spacing-2)] kai-rounded-[var(--rounded)] kai-bg-[var(--panel-color-back)]"
       >
-        <k-icon
-          type="angle-dropdown"
-          class="kai-[transform:rotate(-90deg)] kai-size-[var(--icon-size)] kai-transition-transform group-open:kai-[transform:rotate(0deg)]"
-        />
-        <span>{{ labels.preview }}</span>
-      </summary>
-      <div class="kai-px-1.5 kai-py-[var(--spacing-2)]">
-        <p class="kai-whitespace-pre-wrap kai-leading-[1.375]" v-text="preview" />
-      </div>
-    </details>
+        <summary
+          class="kai-flex kai-cursor-pointer kai-list-none kai-items-center kai-gap-0.5 kai-rounded-[var(--rounded)] kai-p-1.5 [&::-webkit-details-marker]:kai-hidden"
+        >
+          <k-icon
+            type="angle-dropdown"
+            class="kai-[transform:rotate(-90deg)] kai-size-[var(--icon-size)] kai-transition-transform group-open:kai-[transform:rotate(0deg)]"
+          />
+          <span>{{ labels.preview }}</span>
+        </summary>
+        <div class="kai-px-1.5 kai-py-[var(--spacing-2)]">
+          <p class="kai-whitespace-pre-wrap kai-leading-[1.375]" v-text="preview" />
+        </div>
+      </details>
 
-    <div v-if="filePreviews.length" class="kai-px-[var(--spacing-2)] kai-pb-[var(--spacing-2)]">
-      <FileTags :previews="filePreviews" @remove="removeFile" />
-    </div>
+      <div v-if="filePreviews.length" class="kai-px-[var(--spacing-2)] kai-pb-[var(--spacing-2)]">
+        <FileTags :previews="filePreviews" @remove="removeFile" />
+      </div>
+    </k-scrollable>
 
     <div
       class="kai-flex kai-items-center kai-justify-between kai-px-[var(--spacing-2)] kai-pb-[var(--spacing-2)]"

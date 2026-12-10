@@ -337,19 +337,30 @@ function getFieldPreview(fieldName: string) {
 
 .k-copilot-composer {
   --copilot-composer-outline: 1px solid var(--input-color-border);
+  --copilot-composer-margin: var(--spacing-6);
   position: fixed;
-  inset: auto 0 calc(var(--spacing-6) + var(--copilot-composer-covered, 0px));
+  inset: auto 0 calc(var(--copilot-composer-margin) + var(--copilot-composer-covered, 0px));
   z-index: var(--z-navigation);
   margin: 0 auto;
   padding: 0;
   overflow: visible;
   border: 0;
   width: min(44rem, calc(var(--copilot-composer-available-width, 100vw) - 2 * var(--spacing-3)));
+  max-height: calc(
+    100dvh - 2 * var(--copilot-composer-margin) - var(--copilot-composer-tab-height, 0px) -
+      var(--copilot-composer-covered, 0px)
+  );
   color: var(--color-text);
   background: var(--input-color-back);
   border-radius: var(--dialog-rounded);
   box-shadow: var(--dialog-shadow);
   outline: var(--copilot-composer-outline);
+}
+
+/* The prompt scrolls between the session bar and the tools. */
+.k-copilot-composer[open] {
+  display: flex;
+  flex-direction: column;
 }
 
 .k-copilot-composer:has(.ProseMirror:focus) {
@@ -407,6 +418,7 @@ function getFieldPreview(fieldName: string) {
 
 /* The right edge of the composer runs straight up into the tab. */
 .k-copilot-composer:has(> .k-copilot-composer-licensing-buttons) {
+  --copilot-composer-tab-height: calc(var(--height-xs) + var(--spacing-1));
   border-top-right-radius: 0;
 }
 
