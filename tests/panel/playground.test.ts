@@ -31,6 +31,20 @@ describe('persistPlaygroundSettings', () => {
     })
   })
 
+  it('brings the pick of the browser session back once it is installed', () => {
+    sessionStorage.setItem(
+      'kirby$copilot$playgroundSettings',
+      JSON.stringify({ modelprovider: 'anthropic' }),
+    )
+    const panel = createPanel()
+    persistPlaygroundSettings(panel)
+
+    expect(panel.content.version('changes')).toEqual({
+      ...SERVER_CONTENT,
+      modelprovider: 'anthropic',
+    })
+  })
+
   it('keeps the defaults of a discard after a view load', async () => {
     const panel = createPanel()
     persistPlaygroundSettings(panel)
