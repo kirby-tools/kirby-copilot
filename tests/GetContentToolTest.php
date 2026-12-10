@@ -251,6 +251,26 @@ final class GetContentToolTest extends McpToolTestCase
     }
 
     #[Test]
+    public function outlines_a_large_layout_value_by_its_rows_columns_and_blocks(): void
+    {
+        $content = $this->getContent(['model' => 'notes/first'], function (App $kirby) {
+            $kirby->page('notes/first')->version('changes')->save([
+                'title' => 'First note',
+                'sections' => json_encode([['id' => 'l1', 'attrs' => [], 'columns' => [[
+                    'id' => 'c1',
+                    'width' => '1/2',
+                    'blocks' => [['id' => 'b3', 'type' => 'image', 'isHidden' => false, 'content' => ['caption' => str_repeat('a', 90_000)]]]
+                ]]]])
+            ]);
+        });
+
+        $this->assertSame(
+            [['id' => 'l1', 'columns' => [['id' => 'c1', 'width' => '1/2', 'blocks' => [['id' => 'b3', 'type' => 'image', 'text' => str_repeat('a', 80) . '…']]]]]],
+            $content['fields'][5]['outline']
+        );
+    }
+
+    #[Test]
     public function reads_the_content_of_a_file(): void
     {
         $content = $this->getContent(['model' => 'notes/first/photo.jpg']);
