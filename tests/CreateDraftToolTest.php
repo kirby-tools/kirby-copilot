@@ -155,6 +155,7 @@ final class CreateDraftToolTest extends McpToolTestCase
     #[Test]
     #[TestWith([['topics' => ['news', 'nonsense']], 'topics doesn\'t take ["news","nonsense"]. Its options: news, events.'], 'one unknown option')]
     #[TestWith([['topics' => 'nonsense'], 'topics doesn\'t take "nonsense". Its options: news, events.'], 'unknown option as a string')]
+    #[TestWith([['rating' => 'ten'], 'rating doesn\'t take "ten".'], 'number Kirby stores as empty')]
     public function refuses_a_value_kirby_would_drop(array $fields, string $reason): void
     {
         $result = $this->createResult(['parent' => 'notes', 'template' => 'note', 'title' => 'Hello', 'fields' => $fields]);
