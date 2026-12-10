@@ -18,6 +18,8 @@ beforeEach(() => {
     fields: [
       field({ name: 'title', type: 'text', label: 'Title' }),
       field({ name: 'text', type: 'textarea', label: 'Text' }),
+      field({ name: 'price', type: 'number', label: 'Price' }),
+      field({ name: 'tags', type: 'tags', label: 'Tags' }),
     ],
     selectedFieldNames,
     content,
@@ -101,4 +103,13 @@ it('keeps the session open for a field selected for the next run', async () => {
 
   expect(end).not.toHaveBeenCalled()
   expect(content.value).toEqual({ title: 'Mine', text: 'About us' })
+})
+
+it('keeps a field as it is for a run that answers it with null or an empty array', async () => {
+  content.value = { ...content.value, price: 42, tags: ['kirby'] }
+  selectedFieldNames.value = ['price', 'tags']
+
+  await run({ price: null, tags: [] })
+
+  expect(content.value).toMatchObject({ price: 42, tags: ['kirby'] })
 })
