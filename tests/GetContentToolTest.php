@@ -283,6 +283,17 @@ final class GetContentToolTest extends McpToolTestCase
     }
 
     #[Test]
+    public function caps_the_files_and_names_their_total(): void
+    {
+        $props = array_replace_recursive($this->props(), ['site' => ['files' => array_map(fn (int $i) => ['filename' => "photo-{$i}.jpg"], range(1, 101))]]);
+
+        $content = $this->getContent(['model' => 'site'], props: $props);
+
+        $this->assertCount(100, $content['files']);
+        $this->assertSame(['Lists the first 100 of 101 files. find_files with `parent` lists the rest.'], $content['notices']);
+    }
+
+    #[Test]
     public function returns_the_info_fields_and_info_sections_of_all_tabs(): void
     {
         $props = array_replace_recursive($this->props(), [
