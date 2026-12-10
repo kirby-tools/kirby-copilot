@@ -31,6 +31,7 @@ final class AnthropicProviderTest extends TestCase
     private function fixture(
         array $responses,
         array $options = [],
+        string|null $model = null,
     ): array {
         $mockHandler = new MockHandler($responses);
         $stack = HandlerStack::create($mockHandler);
@@ -44,7 +45,7 @@ final class AnthropicProviderTest extends TestCase
         );
 
         $provider = new AnthropicProvider(
-            config: new ProviderConfig(apiKey: 'sk-ant-test', options: $options),
+            config: new ProviderConfig(apiKey: 'sk-ant-test', model: $model, options: $options),
             client: $client,
         );
 
@@ -234,6 +235,22 @@ final class AnthropicProviderTest extends TestCase
             $this->assertStringContainsString('cURL error 28: Operation timed out', $e->getMessage());
             $this->assertStringNotContainsString("\n", $e->getMessage());
         }
+    }
+
+    #[Test]
+    public function sends_the_configured_model(): void
+    {
+        [, $provider] = $this->fixture(
+            responses: [$this->textOnlyResponse('{"ok":true}')],
+            model: 'claude-opus-5',
+        );
+
+        $provider->generateObject(
+            messages: [['role' => 'user', 'content' => 'hi']],
+            schema: ['type' => 'object'],
+        );
+
+        $this->assertSame('claude-opus-5', $this->lastRequestBody()['model'] ?? null);
     }
 
     #[Test]
