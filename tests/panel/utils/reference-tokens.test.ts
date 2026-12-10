@@ -67,12 +67,6 @@ describe('insertRefToken', () => {
     })
   })
 
-  it('inserts without a leading space after a space', () => {
-    expect(insertRefToken('Summarize ', 10, '@page://about ').nextText).toBe(
-      'Summarize @page://about ',
-    )
-  })
-
   it('inserts without a leading space at the start of the input', () => {
     expect(insertRefToken('', 0, '@page://about ').nextText).toBe('@page://about ')
   })

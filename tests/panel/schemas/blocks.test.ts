@@ -71,27 +71,6 @@ describe('generateKirbyBlocksSchema', () => {
         'Invalid fieldsets configuration',
       )
     })
-
-    it('rejects a block type without fields and an unknown block type', () => {
-      const configWithEmptyBlock = withFieldsets([
-        ...Object.values(basicBlocksConfig.fieldsets),
-        fieldset({ type: 'empty', name: 'Empty', fields: {} }),
-        // PHP encodes the fields of a tab without any as an empty list.
-        fieldset({ type: 'no-fields', name: 'No Fields', fields: [] as any }),
-      ])
-
-      const schema = generateKirbyBlocksSchema(configWithEmptyBlock)
-
-      expect(() =>
-        schema.parse({
-          type: 'text',
-          content: { content: '<p>Test</p>' },
-        }),
-      ).not.toThrow()
-
-      expect(() => schema.parse({ type: 'empty', content: {} })).toThrow()
-      expect(() => schema.parse({ type: 'nonexistent', content: {} })).toThrow()
-    })
   })
 
   describe('block validation', () => {

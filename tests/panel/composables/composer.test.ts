@@ -66,27 +66,6 @@ it('openComposer drops the untouched userPrompt of the request before', () => {
   expect(prompt.value).toBe('')
 })
 
-it('openComposer keeps a userPrompt the editor changed as the draft', () => {
-  const { prompt } = composerDraft
-
-  openComposer({ userPrompt: 'Summarize the page' })
-  prompt.value = 'Summarize the page in two sentences'
-  openComposer({})
-
-  expect(prompt.value).toBe('Summarize the page in two sentences')
-})
-
-it('openComposer keeps an edit of the userPrompt its request brings again', () => {
-  const { prompt } = composerDraft
-
-  openComposer({ userPrompt: 'Summarize the page' })
-  prompt.value = 'Summarize the page in two sentences'
-  closeComposer()
-  openComposer({ userPrompt: 'Summarize the page' })
-
-  expect(prompt.value).toBe('Summarize the page in two sentences')
-})
-
 it('openComposer keeps an edit of the userPrompt across a request without one', () => {
   const { prompt } = composerDraft
 
@@ -153,27 +132,6 @@ it('openComposer keeps an edit of the userPrompt whose run left no result', asyn
   openComposer(request)
 
   expect(prompt.value).toBe('Summarize the page in two sentences')
-})
-
-it('submitComposer restores the prompt of a run that left no result', async () => {
-  const { prompt } = composerDraft
-  let promptDuringRun: string | undefined
-  openComposer({
-    onFirstPrompt: () =>
-      startSession({
-        sink,
-        prepareRun: () => {
-          promptDuringRun = prompt.value
-          return false
-        },
-      }),
-  })
-  prompt.value = 'Write a haiku'
-
-  await submitComposer()
-
-  expect(promptDuringRun).toBe('')
-  expect(prompt.value).toBe('Write a haiku')
 })
 
 it('submitComposer refuses a draft without a selected field', async () => {

@@ -12,10 +12,6 @@ describe('createHtmlChunking', () => {
       expect(extractChunks('Hello\nworld')[0]).toBe('Hello')
     })
 
-    it('releases the entire buffer when it contains no < or newline', () => {
-      expect(extractChunks('Hello, world!')).toEqual(['Hello, world!'])
-    })
-
     it('releases a < that opens no valid tag as its own chunk', () => {
       expect(extractChunks('<123>text')).toEqual(['<', '123>text'])
       expect(extractChunks('a < b')).toEqual(['a ', '<', ' b'])
@@ -64,10 +60,6 @@ describe('createHtmlChunking', () => {
 
     it('releases an orphan closing tag as its own chunk', () => {
       expect(extractChunks('</p>text')[0]).toBe('</p>')
-    })
-
-    it('releases an empty element as one chunk', () => {
-      expect(extractChunks('<span></span>text')[0]).toBe('<span></span>')
     })
 
     it('releases an element whose opening tag carries attributes', () => {

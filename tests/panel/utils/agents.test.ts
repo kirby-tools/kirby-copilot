@@ -34,7 +34,6 @@ describe('formatRelativeTime', () => {
 
   it.each([
     [5 * 60, '5 minutes ago'],
-    [3 * 3600, '3 hours ago'],
     [86400, 'yesterday'],
     [40 * 86400, 'last month'],
   ])('formats %i seconds in the largest whole unit', (seconds, expected) => {

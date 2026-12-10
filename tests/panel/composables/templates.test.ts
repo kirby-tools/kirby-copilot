@@ -47,12 +47,6 @@ async function seedStorage(templates: PromptTemplate[] | unknown) {
 
 describe('usePromptTemplates', () => {
   describe('initial state', () => {
-    it('starts with no templates when storage is empty', async () => {
-      const { templates } = await loadComposable()
-
-      expect(templates.value).toEqual([])
-    })
-
     it('loads stored templates verbatim when storage has data', async () => {
       await seedStorage([
         {

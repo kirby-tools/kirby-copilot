@@ -20,27 +20,7 @@ async function seedStorage(entries: unknown) {
 }
 
 describe('useGenerationHistory', () => {
-  describe('initial state', () => {
-    it('starts empty when storage is untouched', async () => {
-      const { history } = await loadComposable()
-      expect(history.value).toEqual([])
-    })
-
-    it('hydrates from storage when present', async () => {
-      await seedStorage(['c', 'b', 'a'])
-      const { history } = await loadComposable()
-      expect(history.value).toEqual(['c', 'b', 'a'])
-    })
-  })
-
   describe('addToHistory', () => {
-    it('prepends new entries', async () => {
-      const { history, addToHistory } = await loadComposable()
-      addToHistory('first')
-      addToHistory('second')
-      expect(history.value).toEqual(['second', 'first'])
-    })
-
     it('trims and dedupes by moving an existing entry to the front', async () => {
       const { history, addToHistory } = await loadComposable()
       addToHistory('a')

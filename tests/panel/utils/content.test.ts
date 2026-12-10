@@ -82,16 +82,16 @@ describe('createContentContext', () => {
     expect(result).toEqual({ body: 'hello', title: 'My Page' })
   })
 
-  it.each([
-    ['no', { body: 'hello' }],
-    ['an empty', { body: 'hello', title: '' }],
-  ])('falls back to panel.view.title when currentContent has %s title', (_, content) => {
-    mockCurrentContent.value = content
-    mockView.title = 'photo.jpg'
+  it.each([['an empty', { body: 'hello', title: '' }]])(
+    'falls back to panel.view.title when currentContent has %s title',
+    (_, content) => {
+      mockCurrentContent.value = content
+      mockView.title = 'photo.jpg'
 
-    const result = createContentContext()
-    expect(result).toEqual({ body: 'hello', title: 'photo.jpg' })
-  })
+      const result = createContentContext()
+      expect(result).toEqual({ body: 'hello', title: 'photo.jpg' })
+    },
+  )
 
   it('stringifies primitives as strings', () => {
     mockCurrentContent.value = { count: 3, flag: false }

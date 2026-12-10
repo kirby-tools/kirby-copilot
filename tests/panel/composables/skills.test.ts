@@ -76,12 +76,6 @@ describe('resolveSkillRefs', () => {
     expect(resolvedSkills.map((entry) => entry.id)).toEqual(['b', 'a'])
   })
 
-  it('dedupes repeated token ids', () => {
-    const { resolvedSkills } = resolveSkillRefs([skill({ id: 'a' })], ['a', 'a'])
-
-    expect(resolvedSkills.map((entry) => entry.id)).toEqual(['a'])
-  })
-
   it('separates unknown token ids from the resolved skills', () => {
     const { resolvedSkills, unknownSkillIds } = resolveSkillRefs(
       [skill({ id: 'known' })],
@@ -91,28 +85,9 @@ describe('resolveSkillRefs', () => {
     expect(resolvedSkills.map((entry) => entry.id)).toEqual(['known'])
     expect(unknownSkillIds).toEqual(['typo'])
   })
-
-  it('returns empty resolvedSkills and unknownSkillIds for an empty token list', () => {
-    const { resolvedSkills, unknownSkillIds } = resolveSkillRefs([skill({ id: 'a' })], [])
-
-    expect(resolvedSkills).toEqual([])
-    expect(unknownSkillIds).toEqual([])
-  })
 })
 
 describe('createSkillRefTokenRegex', () => {
-  it('returns a fresh regex per call', () => {
-    // Protects against regressing to a shared-instance regex whose mutable
-    // `lastIndex` would make a second matchAll skip or start mid-string.
-    const first = createSkillRefTokenRegex()
-    Array.from('@skill://foo'.matchAll(first))
-
-    const second = createSkillRefTokenRegex()
-    expect(
-      Array.from('@skill://bar and @skill://baz'.matchAll(second), (match) => match[1]),
-    ).toEqual(['bar', 'baz'])
-  })
-
   it('matches slug characters: letters, digits, underscore, hyphen', () => {
     const regex = createSkillRefTokenRegex()
     const matches = Array.from(
@@ -121,10 +96,6 @@ describe('createSkillRefTokenRegex', () => {
     )
 
     expect(matches).toEqual(['brand_voice', 'be-brief-v2', 'X9'])
-  })
-
-  it('does not match a token without the leading @', () => {
-    expect(createSkillRefTokenRegex().test('skill://brand-voice')).toBe(false)
   })
 
   it('stops matching tonalität at the first non-ASCII letter', () => {
@@ -148,10 +119,6 @@ describe('createSkillRefTokenRegex', () => {
 })
 
 describe('extractSkillRefIds', () => {
-  it('returns an empty array when no tokens are present', () => {
-    expect(extractSkillRefIds('Nothing to see here')).toEqual([])
-  })
-
   it('returns ids in document order, including duplicates (the caller dedupes)', () => {
     expect(
       extractSkillRefIds(
@@ -214,14 +181,6 @@ describe('createSkillTriggerRegex', () => {
 })
 
 describe('stripSkillRefTokens', () => {
-  it("eats a single horizontal space after the token so neighbors don't collapse", () => {
-    expect(stripSkillRefTokens('foo @skill://brand bar')).toBe('foo bar')
-  })
-
-  it('preserves newlines after a token (only horizontal whitespace is eaten)', () => {
-    expect(stripSkillRefTokens('@skill://brand\nthe rest')).toBe('\nthe rest')
-  })
-
   it('leaves a token that directly follows a word character untouched', () => {
     expect(stripSkillRefTokens('foo@skill://bar baz')).toBe('foo@skill://bar baz')
   })

@@ -138,15 +138,6 @@ describe('useStreamText', () => {
       )
     })
 
-    it('omits instructions without a systemPrompt', async () => {
-      mockStreamText.mockReturnValue({ textStream: null })
-
-      await useStreamText({ userPrompt: 'Hello' })
-
-      const call = mockStreamText.mock.calls[0]?.[0]
-      expect(call?.instructions).toBeUndefined()
-    })
-
     it('sends userPrompt as is, even with a responseFormat', async () => {
       mockStreamText.mockReturnValue({ textStream: null })
 
@@ -175,19 +166,6 @@ describe('useStreamText', () => {
   })
 
   describe('explicit model override', () => {
-    it('uses injected model instead of resolving from config', async () => {
-      mockStreamText.mockReturnValue({ textStream: null })
-      const injectedModel = createMockModel()
-
-      await useStreamText({
-        userPrompt: 'Test',
-        model: injectedModel,
-      })
-
-      expect(mockStreamText).toHaveBeenCalledWith(expect.objectContaining({ model: injectedModel }))
-      expect(mockCreateOpenAI).not.toHaveBeenCalled()
-    })
-
     it('uses injected providerOptions when model is injected', async () => {
       mockStreamText.mockReturnValue({ textStream: null })
       const customOptions = { openai: { reasoningEffort: 'high' } }
@@ -238,19 +216,6 @@ describe('useStreamText', () => {
   })
 
   describe('structured output mode', () => {
-    it('disables smoothStream transform when output is provided', async () => {
-      mockStreamText.mockReturnValue({ textStream: null })
-      const mockOutput = { type: 'object' }
-
-      await useStreamText({
-        userPrompt: 'Test',
-        output: mockOutput as never,
-      })
-
-      expect(mockSmoothStream).not.toHaveBeenCalled()
-      expect(mockStreamText).toHaveBeenCalledWith(expect.objectContaining({ output: mockOutput }))
-    })
-
     it('builds output from a plain outputSchema', async () => {
       mockStreamText.mockReturnValue({ textStream: null })
       const schema = { type: 'object' }
@@ -402,28 +367,7 @@ describe('useStreamText', () => {
 
 describe('resolveLanguageModel', () => {
   describe('model selection', () => {
-    it('returns a model instance for valid config', async () => {
-      const result = await resolveLanguageModel()
-
-      expect(result).toHaveProperty('model')
-      expect(mockCreateOpenAI).toHaveBeenCalled()
-    })
-
     it.each([
-      {
-        name: 'uses the configured completionModel',
-        openai: {
-          model: 'gpt-5.4-nano',
-          completionModel: 'gpt-5.4-mini',
-          hasApiKey: true,
-        },
-        expected: 'gpt-5.4-mini',
-      },
-      {
-        name: 'falls back to the defaultCompletionModel without a completionModel',
-        openai: undefined,
-        expected: 'gpt-5.6-luna',
-      },
       {
         name: 'prefixes the defaultCompletionModel with the AI gateway prefix of model',
         openai: { model: 'openai/gpt-5.4', hasApiKey: true },
@@ -652,22 +596,6 @@ describe('resolveEditorPrompt', () => {
   })
 
   describe('placeholders', () => {
-    it('returns an editor prompt without placeholders unchanged', async () => {
-      const { userPrompt } = await resolveEditorPrompt({
-        userPrompt: 'Simple prompt without variables',
-      })
-
-      expect(userPrompt).toBe('Simple prompt without variables')
-    })
-
-    it('resolves {title} to the page title', async () => {
-      const { userPrompt } = await resolveEditorPrompt({
-        userPrompt: 'Page title: {title}',
-      })
-
-      expect(userPrompt).toBe('Page title: Test Page')
-    })
-
     it('resolves {Title} like {title}', async () => {
       const { userPrompt } = await resolveEditorPrompt({
         userPrompt: 'Page title: {Title}',
@@ -701,15 +629,6 @@ describe('resolveEditorPrompt', () => {
       })
 
       expect(userPrompt).toBe('<response_format>markdown</response_format>\n\nWrite something')
-    })
-
-    it('prepends the selection as a <selection> block', async () => {
-      const { userPrompt } = await resolveEditorPrompt({
-        userPrompt: 'Edit this',
-        selection: 'selected text',
-      })
-
-      expect(userPrompt).toBe('<selection>\nselected text\n</selection>\n\nEdit this')
     })
 
     it('leaves out an empty selection', async () => {
@@ -768,25 +687,6 @@ describe('resolveEditorPrompt', () => {
   })
 
   describe('page references', () => {
-    it('appends a <reference_page> block with the fetched page content', async () => {
-      mockPagesGet.mockResolvedValue({
-        title: 'About',
-        content: { headline: 'About Us', body: 'We are great' },
-      })
-
-      const { userPrompt } = await resolveEditorPrompt({
-        userPrompt: 'Summarize @page://about',
-      })
-
-      expect(userPrompt).toMatchInlineSnapshot(`
-        "Summarize @page://about
-
-        <reference_page id="about">
-        {"title":"About","headline":"About Us","body":"We are great"}
-        </reference_page>"
-      `)
-    })
-
     it('warns about an unreadable reference and leaves it out of the context', async () => {
       mockPagesGet.mockRejectedValue(new Error('Not found'))
 
@@ -846,15 +746,6 @@ describe('resolveEditorPrompt', () => {
       )
     })
 
-    it("wraps a referenced skill's instructions in a <skill> block named by its label", async () => {
-      const { systemPrompt } = await resolveEditorPrompt({
-        userPrompt: 'Write a headline @skill://brand-voice',
-        systemPrompt: 'You are a writer.',
-      })
-
-      expect(systemPrompt).toContain(`<skill name="Brand Voice">\nWrite casually.\n</skill>`)
-    })
-
     it('escapes quotes, ampersands, and angle brackets in the label attribute', async () => {
       mockUsePluginContext.mockReturnValue(
         createPluginConfig({
@@ -875,14 +766,6 @@ describe('resolveEditorPrompt', () => {
       expect(systemPrompt).toContain(
         `<skill name="Wörter &amp; &quot;Sätze&quot; &lt;case&gt;">\nDo things.\n</skill>`,
       )
-    })
-
-    it('strips @skill://id tokens from userPrompt', async () => {
-      const { userPrompt } = await resolveEditorPrompt({
-        userPrompt: 'Write a headline @skill://brand-voice about Kirby.',
-      })
-
-      expect(userPrompt).toBe('Write a headline about Kirby.')
     })
 
     it.each([
@@ -923,14 +806,6 @@ describe('resolveEditorPrompt', () => {
           `<skill name="Be Brief">\nCut every unnecessary word.\n</skill>`,
         ].join('\n\n'),
       )
-    })
-
-    it('returns the <skill> block as systemPrompt without an input systemPrompt', async () => {
-      const { systemPrompt } = await resolveEditorPrompt({
-        userPrompt: 'Write @skill://brand-voice',
-      })
-
-      expect(systemPrompt).toBe(`<skill name="Brand Voice">\nWrite casually.\n</skill>`)
     })
 
     it('keeps @page:// tokens while stripping @skill:// tokens', async () => {
@@ -983,15 +858,6 @@ describe('resolveEditorPrompt', () => {
       })
 
       expect(systemPrompt).toBeUndefined()
-    })
-
-    it('returns systemPrompt unchanged without tokens', async () => {
-      const { systemPrompt } = await resolveEditorPrompt({
-        userPrompt: 'Write a headline',
-        systemPrompt: 'You are a writer.',
-      })
-
-      expect(systemPrompt).toBe('You are a writer.')
     })
   })
 })

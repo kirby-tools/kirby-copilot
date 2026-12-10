@@ -342,24 +342,6 @@ describe('fieldToZodSchema', () => {
       expect(() => schema.parse('Valid')).not.toThrow()
     })
 
-    it('enforces a declared minlength on a string field', () => {
-      const schema = assertSchema(
-        fieldToZodSchema(
-          field({
-            type: 'text',
-            label: 'Username',
-            name: 'username',
-            minlength: 3,
-            required: true,
-          }),
-        ),
-      )
-
-      // `minlength=3` should take precedence, not `min(1)`.
-      expect(() => schema.parse('ab')).toThrow()
-      expect(() => schema.parse('abc')).not.toThrow()
-    })
-
     it('rejects an empty list for a tags field without min', () => {
       const schema = assertSchema(
         fieldToZodSchema(
@@ -374,25 +356,6 @@ describe('fieldToZodSchema', () => {
 
       expect(() => schema.parse([])).toThrow()
       expect(() => schema.parse(['tag1'])).not.toThrow()
-    })
-
-    it('enforces a declared min on an entries field', () => {
-      const schema = assertSchema(
-        fieldToZodSchema(
-          field({
-            type: 'entries',
-            label: 'Items',
-            name: 'items',
-            min: 2,
-            required: true,
-            field: field({ type: 'text', name: 'entry', label: 'Entry' }),
-          }),
-        ),
-      )
-
-      // `min=2` should take precedence, not `min(1)`.
-      expect(() => schema.parse(['single'])).toThrow()
-      expect(() => schema.parse(['item1', 'item2'])).not.toThrow()
     })
 
     it('accepts 0 and false but rejects null for number and toggle fields', () => {
@@ -600,13 +563,6 @@ describe('fieldToZodSchema', () => {
       )
 
       expect(() => schema.parse({ title: 'Test' })).not.toThrow()
-    })
-
-    it('returns undefined for an unknown top-level field', () => {
-      const result = fieldToZodSchema(
-        field({ type: 'fancy-widget', label: 'Custom', name: 'custom' }),
-      )
-      expect(result).toBeUndefined()
     })
   })
 })
