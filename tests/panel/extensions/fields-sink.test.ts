@@ -7,11 +7,13 @@ import { field } from '../utils'
 const content = ref<Record<string, unknown>>({})
 const selectedFieldNames = ref<string[]>([])
 const end = vi.fn()
+const saves: Record<string, unknown>[] = []
 let sink: FieldsSink
 let stopWatchingEdits: () => void
 
 beforeEach(() => {
   end.mockClear()
+  saves.length = 0
   content.value = { title: 'About', text: '' }
   selectedFieldNames.value = []
   sink = createFieldsSink({
@@ -23,8 +25,9 @@ beforeEach(() => {
     ],
     selectedFieldNames,
     content,
-    update: async (values) => {
+    update: async (values, shouldSave) => {
       content.value = { ...content.value, ...values }
+      if (shouldSave) saves.push(values)
     },
   })
   stopWatchingEdits = sink.watchManualEdits!(end)
@@ -112,4 +115,15 @@ it('keeps a field as it is for a run that answers it with null or an empty array
   await run({ price: null, tags: [] })
 
   expect(content.value).toMatchObject({ price: 42, tags: ['kirby'] })
+})
+
+it('saves a final result and no partial one', async () => {
+  selectedFieldNames.value = ['title']
+  await sink.joinSelectedFields()
+  const result = sink.merge!(undefined, { title: 'Us' })
+
+  await sink.render(result, { isFinal: false })
+  await sink.render(result, { isFinal: true })
+
+  expect(saves).toEqual([{ title: 'Us' }])
 })
