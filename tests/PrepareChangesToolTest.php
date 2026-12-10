@@ -294,6 +294,16 @@ final class PrepareChangesToolTest extends McpToolTestCase
     }
 
     #[Test]
+    public function replaces_a_passage_of_the_title_in_the_unsaved_changes(): void
+    {
+        self::writeContent(self::CHANGES, ['Title' => 'First note, revised', 'Lock' => 'ada']);
+
+        $this->editResult([['operation' => 'replace', 'field' => 'title', 'old' => 'First', 'new' => 'Opening']]);
+
+        $this->assertSame('Opening note, revised', $this->app()->page('notes/first')->version('changes')->content()->title()->value());
+    }
+
+    #[Test]
     public function replaces_the_text_of_the_block_with_the_given_id(): void
     {
         self::writeBlocks([self::block('b1', '<p>Welcome</p>'), self::block('b2', '<p>Welcome back</p>')]);
