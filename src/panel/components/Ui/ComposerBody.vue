@@ -167,7 +167,10 @@ function loadPrompt(prompt: string) {
     <div
       class="kai-flex kai-items-center kai-justify-between kai-px-[var(--spacing-2)] kai-pb-[var(--spacing-2)]"
     >
-      <div class="kai-flex kai-flex-wrap kai-items-center kai-gap-[var(--spacing-1)]">
+      <!-- The icon of the first tool sits below the first letter of the prompt. -->
+      <div
+        class="kai-ms-[calc((var(--icon-size)_-_var(--height-md))/2)] kai-flex kai-flex-wrap kai-items-center kai-gap-[var(--spacing-1)]"
+      >
         <!-- File picker button -->
         <k-button
           ref="attachButton"
