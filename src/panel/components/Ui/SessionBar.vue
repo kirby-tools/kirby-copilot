@@ -40,7 +40,7 @@ const position = computed(() =>
   >
     <k-icon
       :type="isRunning ? 'loader' : 'sparkling'"
-      class="kai-shrink-0 kai-text-[color:var(--color-purple-600)]"
+      class="kai-shrink-0 kai-text-[color:var(--color-orange-600)]"
     />
     <span
       class="kai-min-w-0 kai-flex-1 kai-truncate kai-text-[color:var(--color-text-dimmed)]"
@@ -52,6 +52,7 @@ const position = computed(() =>
       v-if="isRunning"
       icon="cancel"
       size="xs"
+      theme="notice"
       variant="filled"
       :text="labels.stop"
       @click="emit('stop')"

@@ -95,7 +95,7 @@ function findSinkElements(request: ComposerRequest) {
   > :is(:first-child, .k-field-header + *):not(.k-field-header, k-validator),
 .k-field[data-copilot-sink] > k-validator:is(:first-child, .k-field-header + *) > :first-child {
   border-radius: var(--rounded);
-  outline: 2px solid var(--color-purple-500);
+  outline: 2px solid var(--color-orange-500);
   animation: var(--copilot-sink-animation, none);
 }
 
@@ -111,7 +111,7 @@ function findSinkElements(request: ComposerRequest) {
 
 @keyframes k-copilot-pulse {
   from {
-    outline-color: color-mix(in srgb, var(--color-purple-500) 20%, transparent);
+    outline-color: color-mix(in srgb, var(--color-orange-500) 20%, transparent);
   }
 }
 </style>

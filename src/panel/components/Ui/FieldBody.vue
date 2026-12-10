@@ -93,6 +93,7 @@ const actionButtons = computed(() => [
         key: 'run',
         icon: 'loader',
         text: props.labels.stop,
+        theme: 'notice',
         click: (event: MouseEvent) => {
           // Generate turns into Stop on the first click of a double-click.
           if (event.detail > 1) return
