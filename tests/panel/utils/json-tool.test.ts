@@ -51,6 +51,26 @@ describe('jsonToolMiddleware', () => {
     expect(await result.finishReason).toBe('stop')
   })
 
+  it('keeps the length finish reason of a json tool input the token limit cut off', async () => {
+    const { result } = run([
+      { type: 'tool-input-start', id: 'call', toolName: 'json' },
+      { type: 'tool-input-delta', id: 'call', delta: '{"title":"Quiet' },
+      finish('length'),
+    ])
+    await result.consumeStream()
+
+    expect(await result.finishReason).toBe('length')
+  })
+
+  it('turns off parallel tool use beside the anthropic providerOptions of the request', async () => {
+    const { model, result } = run([finish('stop')])
+    await result.consumeStream()
+
+    expect(model.doStreamCalls[0]!.providerOptions).toEqual({
+      anthropic: { sendReasoning: false, disableParallelToolUse: true },
+    })
+  })
+
   it('reads the output from the text of a response that calls no tool', async () => {
     const { result } = run([
       { type: 'text-start', id: 'text' },
@@ -83,13 +103,14 @@ function run(parts: LanguageModelV4StreamPart[], runOutput: typeof output | null
     model: wrapLanguageModel({ model, middleware: jsonToolMiddleware }),
     output: runOutput ?? undefined,
     instructions: 'Write briefly.',
+    providerOptions: { anthropic: { sendReasoning: false } },
     prompt: 'Name a garden.',
   })
 
   return { model, result }
 }
 
-function finish(unified: 'stop' | 'tool-calls'): LanguageModelV4StreamPart {
+function finish(unified: 'stop' | 'tool-calls' | 'length'): LanguageModelV4StreamPart {
   return {
     type: 'finish',
     finishReason: { unified, raw: undefined },
