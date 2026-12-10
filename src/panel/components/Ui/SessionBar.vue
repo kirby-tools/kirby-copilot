@@ -58,21 +58,26 @@ const position = computed(() =>
       @click="emit('stop')"
     />
     <template v-else>
-      <k-button-group class="kai-shrink-0 kai-items-center">
+      <k-button-group layout="collapsed" class="kai-shrink-0">
         <k-button
           icon="angle-left"
           size="xs"
+          variant="filled"
           :title="labels.previous"
           :disabled="index < 0"
           @click="emit('step', -1)"
         />
-        <span
-          class="kai-min-w-[3.25rem] kai-text-center kai-text-[color:var(--color-text-dimmed)] kai-tabular-nums"
-          >{{ position }}</span
-        >
+        <k-button
+          element="span"
+          size="xs"
+          variant="filled"
+          :text="position"
+          class="kai-[--button-padding:var(--spacing-3)] kai-pointer-events-none kai-text-[length:var(--text-xs)]"
+        />
         <k-button
           icon="angle-right"
           size="xs"
+          variant="filled"
           :title="labels.next"
           :disabled="index >= count - 1"
           @click="emit('step', 1)"
