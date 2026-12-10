@@ -266,8 +266,9 @@ function getFieldPreview(fieldName: string) {
       @stop="session.abort()"
       @done="closeComposer()"
     />
+    <!-- A click outside closes a modal composer; one that handed the page back needs a button. -->
     <k-button
-      v-else
+      v-else-if="!isModal"
       class="k-copilot-composer-close"
       icon="cancel-small"
       size="xs"
