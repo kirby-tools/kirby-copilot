@@ -388,6 +388,22 @@ describe('end', () => {
     expect(activeSession.value).toBe(secondSession)
     expect(await firstSession.run('Write a haiku')).toBe(false)
   })
+
+  it('stops writing into the sink when the session ends mid-run', async () => {
+    const { sink, shown } = createSink()
+    const session = startSession({
+      sink,
+      streamOptions: { model: createAnswerModel('Silent\npond') },
+    })
+    sink.render = (result, { isFinal }) => {
+      shown.push({ result, isFinal })
+      panel.events.emit('content.discard')
+    }
+
+    await session.run('Write a haiku')
+
+    expect(shown).toEqual([{ result: 'Silent\n', isFinal: false }])
+  })
 })
 
 describe('endActiveSession', () => {
