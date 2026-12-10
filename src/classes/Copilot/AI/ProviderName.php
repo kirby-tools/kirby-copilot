@@ -6,6 +6,7 @@ namespace JohannSchopplich\Copilot\AI;
 
 use Closure;
 use Kirby\Cms\App;
+use Kirby\Exception\InvalidArgumentException;
 
 enum ProviderName: string
 {
@@ -36,6 +37,26 @@ enum ProviderName: string
             self::Google => 'generativelanguage.googleapis.com',
             self::Mistral => 'api.mistral.ai',
         };
+    }
+
+    /**
+     * Resolves the `provider` option, which no fallback replaces: another
+     * provider would receive the content of the site.
+     */
+    public static function fromOption(mixed $name): self
+    {
+        $name ??= self::Google->value;
+
+        if (!is_string($name)) {
+            throw new InvalidArgumentException(
+                message: 'Invalid provider: expected string, got ' . get_debug_type($name)
+            );
+        }
+
+        return self::tryFrom(strtolower($name)) ?? throw new InvalidArgumentException(
+            message: 'Unknown provider "' . $name . '" – set "johannschopplich.copilot.provider" to one of: ' .
+            implode(', ', array_column(self::cases(), 'value'))
+        );
     }
 
     /**

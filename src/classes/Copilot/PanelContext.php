@@ -48,7 +48,6 @@ final class PanelContext
         $config['providers'] = ProviderName::normalizeProviders($providers);
 
         $defaultConfig = [
-            'provider' => ProviderName::Google->value,
             'providers' => [],
             'reasoningEffort' => 'low',
             'logLevel' => 'warn'
@@ -61,11 +60,7 @@ final class PanelContext
         }
 
         $config = array_replace_recursive($defaultConfig, $config);
-        $config['provider'] = strtolower(
-            self::validateType($config['provider'], 'provider', ['string'], ProviderName::Google->value)
-        );
-
-        self::validateEnum($config, 'provider', array_column(ProviderName::cases(), 'value'), ProviderName::Google->value);
+        $config['provider'] = ProviderName::fromOption($config['provider'] ?? null)->value;
 
         // The Panel only ever needs to know a key is present, never the key
         // itself, and `timeout` bounds the PHP provider classes alone.

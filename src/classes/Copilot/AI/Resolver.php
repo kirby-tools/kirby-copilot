@@ -6,7 +6,6 @@ namespace JohannSchopplich\Copilot\AI;
 
 use Closure;
 use Kirby\Cms\App;
-use Kirby\Exception\InvalidArgumentException;
 
 final readonly class Resolver
 {
@@ -24,18 +23,8 @@ final readonly class Resolver
         $kirby = App::instance();
         $config = $kirby->option('johannschopplich.copilot', []);
 
-        $providerName = strtolower((string)($config['provider'] ?? ProviderName::Google->value));
-        $defaultProvider = ProviderName::tryFrom($providerName);
-
-        if ($defaultProvider === null) {
-            throw new InvalidArgumentException(
-                message: 'Unknown provider "' . $providerName . '" – set "johannschopplich.copilot.provider" to one of: ' .
-                implode(', ', array_column(ProviderName::cases(), 'value'))
-            );
-        }
-
         return new self(
-            defaultProvider: $defaultProvider,
+            defaultProvider: ProviderName::fromOption($config['provider'] ?? null),
             providers: ProviderName::normalizeProviders($config['providers'] ?? null),
         );
     }

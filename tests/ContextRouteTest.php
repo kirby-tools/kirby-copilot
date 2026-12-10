@@ -58,7 +58,6 @@ final class ContextRouteTest extends ApiRouteTestCase
     public static function invalidEnumFallbacks(): array
     {
         return [
-            'provider falls back to google'       => ['provider',        'bogus', 'google'],
             'reasoningEffort falls back to low'   => ['reasoningEffort', 'ultra', 'low'],
             'logLevel falls back to warn'         => ['logLevel',        'trace', 'warn'],
         ];
@@ -73,6 +72,17 @@ final class ContextRouteTest extends ApiRouteTestCase
         ]);
 
         $this->assertSame($expected, self::readConfigPath($response['config'], $path));
+    }
+
+    #[Test]
+    public function throws_for_an_unknown_provider_without_debug(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Unknown provider "bogus"');
+
+        $this->callContextRoute([
+            'johannschopplich.copilot' => self::buildConfigWithOverride('provider', 'bogus'),
+        ]);
     }
 
     #[Test]
@@ -190,7 +200,6 @@ final class ContextRouteTest extends ApiRouteTestCase
     public static function mistypedOptionFallbacks(): array
     {
         return [
-            'provider'         => ['provider',         ['openai'], 'provider',               'google'],
             'providers'        => ['providers',        'openai',   'providers.openai.model', 'gpt-5.6-terra'],
             'providers.openai' => ['providers.openai', 'test-key', 'providers.openai.model', 'gpt-5.6-terra'],
             'completion'       => ['completion',       'yes',      'completion',             ['debounce' => 1000]],
