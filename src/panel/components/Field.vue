@@ -212,9 +212,7 @@ function createSessionOptions(field: KirbyFieldProps): SessionOptions {
     },
     prepareRun: isStructured
       ? async () => {
-          const schema = await getItemSchema(
-            field as KirbyBlocksFieldProps | KirbyLayoutFieldProps,
-          )
+          const schema = await getItemSchema(field as KirbyBlocksFieldProps | KirbyLayoutFieldProps)
           const { Output } = await loadAISDK()
 
           return { output: Output.array({ element: schema as z.ZodObject }) }
