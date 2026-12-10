@@ -8,7 +8,6 @@ import {
   useStreamText,
 } from '../../../src/panel/composables/ai'
 import { CopilotError } from '../../../src/panel/utils/error'
-import { jsonToolMiddleware } from '../../../src/panel/utils/json-tool'
 
 const mockPagesGet = vi.fn()
 const defaultContent = { title: 'Test Page', body: 'Content' }
@@ -414,29 +413,6 @@ describe('resolveLanguageModel', () => {
       const { providerOptions } = await resolveLanguageModel()
 
       expect(providerOptions?.openai).toEqual({ parallelToolCalls: false })
-    })
-
-    it('wraps the anthropic model in jsonToolMiddleware unless providers.anthropic.options sets structuredOutputMode', async () => {
-      const anthropic = { model: 'claude-sonnet-5', hasApiKey: true }
-      mockUsePluginContext.mockReturnValue(
-        createPluginConfig({ provider: 'anthropic', providers: { anthropic } }),
-      )
-
-      const { model } = await resolveLanguageModel()
-
-      mockUsePluginContext.mockReturnValue(
-        createPluginConfig({
-          provider: 'anthropic',
-          providers: {
-            anthropic: { ...anthropic, options: { structuredOutputMode: 'outputFormat' } },
-          },
-        }),
-      )
-
-      const { model: configuredModel } = await resolveLanguageModel()
-
-      expect(model).toMatchObject({ middleware: jsonToolMiddleware })
-      expect(configuredModel).not.toHaveProperty('middleware')
     })
   })
 })

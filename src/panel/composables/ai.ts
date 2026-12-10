@@ -213,9 +213,8 @@ export async function resolveLanguageModel({
     ? { [provider]: providerConfig.options }
     : undefined
   const { wrapLanguageModel } = await loadAISDK()
-  // Config that sets `structuredOutputMode` keeps the AI SDK's structured output.
   const model =
-    provider === 'anthropic' && !providerOptions?.anthropic?.structuredOutputMode
+    provider === 'anthropic'
       ? wrapLanguageModel({ model: providerModel, middleware: jsonToolMiddleware })
       : providerModel
 
