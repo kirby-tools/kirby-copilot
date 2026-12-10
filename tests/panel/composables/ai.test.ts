@@ -123,7 +123,7 @@ beforeEach(() => {
 describe('useStreamText', () => {
   describe('prompt', () => {
     it('passes systemPrompt as instructions and userPrompt as prompt', async () => {
-      mockStreamText.mockResolvedValue({ textStream: null })
+      mockStreamText.mockReturnValue({ textStream: null })
 
       await useStreamText({
         userPrompt: 'Hello',
@@ -139,7 +139,7 @@ describe('useStreamText', () => {
     })
 
     it('omits instructions without a systemPrompt', async () => {
-      mockStreamText.mockResolvedValue({ textStream: null })
+      mockStreamText.mockReturnValue({ textStream: null })
 
       await useStreamText({ userPrompt: 'Hello' })
 
@@ -148,7 +148,7 @@ describe('useStreamText', () => {
     })
 
     it('sends userPrompt as is, even with a responseFormat', async () => {
-      mockStreamText.mockResolvedValue({ textStream: null })
+      mockStreamText.mockReturnValue({ textStream: null })
 
       await useStreamText({
         userPrompt: 'Summarize {title} @page://about @skill://brand-voice',
@@ -165,7 +165,7 @@ describe('useStreamText', () => {
 
   describe('reasoning', () => {
     it('passes the configured reasoningEffort as reasoning', async () => {
-      mockStreamText.mockResolvedValue({ textStream: null })
+      mockStreamText.mockReturnValue({ textStream: null })
       mockUsePluginContext.mockReturnValue(createPluginConfig({ reasoningEffort: 'medium' }))
 
       await useStreamText({ userPrompt: 'Hello' })
@@ -176,7 +176,7 @@ describe('useStreamText', () => {
 
   describe('explicit model override', () => {
     it('uses injected model instead of resolving from config', async () => {
-      mockStreamText.mockResolvedValue({ textStream: null })
+      mockStreamText.mockReturnValue({ textStream: null })
       const injectedModel = createMockModel()
 
       await useStreamText({
@@ -189,7 +189,7 @@ describe('useStreamText', () => {
     })
 
     it('uses injected providerOptions when model is injected', async () => {
-      mockStreamText.mockResolvedValue({ textStream: null })
+      mockStreamText.mockReturnValue({ textStream: null })
       const customOptions = { openai: { reasoningEffort: 'high' } }
 
       await useStreamText({
@@ -206,7 +206,7 @@ describe('useStreamText', () => {
 
   describe('response format chunking', () => {
     it('chunks a rich-text responseFormat by HTML', async () => {
-      mockStreamText.mockResolvedValue({ textStream: null })
+      mockStreamText.mockReturnValue({ textStream: null })
 
       await useStreamText({
         userPrompt: 'Test',
@@ -218,7 +218,7 @@ describe('useStreamText', () => {
     })
 
     it('chunks a text responseFormat by line', async () => {
-      mockStreamText.mockResolvedValue({ textStream: null })
+      mockStreamText.mockReturnValue({ textStream: null })
 
       await useStreamText({
         userPrompt: 'Test',
@@ -229,7 +229,7 @@ describe('useStreamText', () => {
     })
 
     it('chunks by line without a responseFormat', async () => {
-      mockStreamText.mockResolvedValue({ textStream: null })
+      mockStreamText.mockReturnValue({ textStream: null })
 
       await useStreamText({ userPrompt: 'Test' })
 
@@ -239,7 +239,7 @@ describe('useStreamText', () => {
 
   describe('structured output mode', () => {
     it('disables smoothStream transform when output is provided', async () => {
-      mockStreamText.mockResolvedValue({ textStream: null })
+      mockStreamText.mockReturnValue({ textStream: null })
       const mockOutput = { type: 'object' }
 
       await useStreamText({
@@ -252,7 +252,7 @@ describe('useStreamText', () => {
     })
 
     it('builds output from a plain outputSchema', async () => {
-      mockStreamText.mockResolvedValue({ textStream: null })
+      mockStreamText.mockReturnValue({ textStream: null })
       const schema = { type: 'object' }
       const builtOutput = { responseFormat: 'json' }
       mockOutputObject.mockReturnValue(builtOutput)
@@ -271,7 +271,7 @@ describe('useStreamText', () => {
   describe('logging', () => {
     it('logs the warnings the SDK reports', async () => {
       const warnings = [{ type: 'unsupported', feature: 'reasoning' }]
-      mockStreamText.mockResolvedValue({
+      mockStreamText.mockReturnValue({
         textStream: null,
         warnings: Promise.resolve(warnings),
       })
@@ -284,7 +284,7 @@ describe('useStreamText', () => {
     })
 
     it('stays silent when the SDK reports no warnings', async () => {
-      mockStreamText.mockResolvedValue({
+      mockStreamText.mockReturnValue({
         textStream: null,
         warnings: Promise.resolve([]),
       })
@@ -298,7 +298,7 @@ describe('useStreamText', () => {
 
   describe('file attachments', () => {
     it('includes image attachments in messages array', async () => {
-      mockStreamText.mockResolvedValue({ textStream: null })
+      mockStreamText.mockReturnValue({ textStream: null })
       const imageFile = new File(['test'], 'test.png', { type: 'image/png' })
 
       await useStreamText({
@@ -322,7 +322,7 @@ describe('useStreamText', () => {
     })
 
     it('sends a PDF as application/pdf', async () => {
-      mockStreamText.mockResolvedValue({ textStream: null })
+      mockStreamText.mockReturnValue({ textStream: null })
       const pdfFile = new File(['pdf'], 'doc.pdf', { type: 'application/pdf' })
 
       await useStreamText({ userPrompt: 'Summarize this', files: [pdfFile] })
@@ -339,7 +339,7 @@ describe('useStreamText', () => {
     })
 
     it('leaves a text/plain file out of the request', async () => {
-      mockStreamText.mockResolvedValue({ textStream: null })
+      mockStreamText.mockReturnValue({ textStream: null })
       const textFile = new File(['text'], 'notes.txt', { type: 'text/plain' })
 
       await useStreamText({ userPrompt: 'Summarize this', files: [textFile] })
@@ -352,7 +352,7 @@ describe('useStreamText', () => {
 
   describe('history', () => {
     it('sends the history ahead of userPrompt, each file with the message it came with', async () => {
-      mockStreamText.mockResolvedValue({ textStream: null })
+      mockStreamText.mockReturnValue({ textStream: null })
       const pdfFile = new File(['pdf'], 'doc.pdf', { type: 'application/pdf' })
 
       await useStreamText({
@@ -385,7 +385,7 @@ describe('useStreamText', () => {
 
   describe('abort', () => {
     it('forwards abortSignal', async () => {
-      mockStreamText.mockResolvedValue({ textStream: null })
+      mockStreamText.mockReturnValue({ textStream: null })
       const controller = new AbortController()
 
       await useStreamText({

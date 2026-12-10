@@ -107,7 +107,7 @@ export async function useStreamText({
 
   let firstStreamError: unknown
 
-  const result = await streamText({
+  const result = streamText({
     model,
     reasoning,
     providerOptions,
