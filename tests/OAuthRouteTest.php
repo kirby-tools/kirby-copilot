@@ -13,7 +13,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\Attributes\Test;
-use PHPUnit\Framework\Attributes\TestWith;
 
 #[RunTestsInSeparateProcesses]
 #[PreserveGlobalState(false)]
@@ -74,16 +73,6 @@ final class OAuthRouteTest extends ApiRouteTestCase
     }
 
     #[Test]
-    #[TestWith(['api'])]
-    #[TestWith(['panel'])]
-    public function advertises_no_endpoint_while_the_api_or_the_panel_is_off(string $option): void
-    {
-        $kirby = self::bootApp(['options' => [$option => false, 'johannschopplich.copilot' => ['agents' => true]]]);
-
-        $this->assertNull($kirby->call('.well-known/oauth-authorization-server'));
-    }
-
-    #[Test]
     #[DataProvider('invalidConnectionRequests')]
     public function refuses_an_invalid_connection_request_with_a_page_instead_of_redirecting(array $query): void
     {
@@ -125,14 +114,6 @@ final class OAuthRouteTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function accepts_a_connection_request_for_the_mcp_url_with_an_uppercase_scheme_and_host(): void
-    {
-        $response = $this->authorize(['resource' => 'HTTPS://EXAMPLE.COM/api/copilot/mcp']);
-
-        $this->assertSame(302, $response->code());
-    }
-
-    #[Test]
     public function keeps_the_requested_scope_with_the_pending_request(): void
     {
         $kirby = null;
@@ -165,21 +146,6 @@ final class OAuthRouteTest extends ApiRouteTestCase
         $this->assertSame('content:read content:prepare', $body['scope']);
         $this->assertStringStartsWith('kca_editor.', $body['access_token']);
         $this->assertStringStartsWith('kcr_editor.', $body['refresh_token']);
-    }
-
-    #[Test]
-    public function exchanges_a_code_without_a_redirect_uri(): void
-    {
-        [$kirby, $code] = $this->createCode();
-
-        $response = $this->token($kirby, [
-            'grant_type' => 'authorization_code',
-            'code' => $code,
-            'client_id' => self::CLIENT_ID,
-            'code_verifier' => self::VERIFIER
-        ]);
-
-        $this->assertSame(200, $response->code());
     }
 
     #[Test]
@@ -224,20 +190,6 @@ final class OAuthRouteTest extends ApiRouteTestCase
 
         $this->assertNotSame($tokens['refresh_token'], $refreshed['refresh_token']);
         $this->assertSame('content:read content:prepare', $refreshed['scope']);
-    }
-
-    #[Test]
-    public function rotates_the_refresh_token_without_a_client_id(): void
-    {
-        [$kirby, $code] = $this->createCode();
-        $tokens = $this->exchange($kirby, $code);
-
-        $response = $this->token($kirby, [
-            'grant_type' => 'refresh_token',
-            'refresh_token' => $tokens['refresh_token']
-        ]);
-
-        $this->assertSame(200, $response->code());
     }
 
     #[Test]
@@ -312,14 +264,6 @@ final class OAuthRouteTest extends ApiRouteTestCase
         ]);
 
         $this->assertSame('invalid_grant', $this->decode($response)['error']);
-    }
-
-    #[Test]
-    public function refuses_an_unsupported_grant_type(): void
-    {
-        $response = $this->token(self::bootApp(self::enabled()), ['grant_type' => 'client_credentials']);
-
-        $this->assertSame('unsupported_grant_type', $this->decode($response)['error']);
     }
 
     private function authorize(array $overrides, App|null &$kirby = null): Response

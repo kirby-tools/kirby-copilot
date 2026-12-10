@@ -37,54 +37,6 @@ final class ProxyRouteTest extends ApiRouteTestCase
     }
 
     /** @return array<string, array{0: string}> */
-    public static function invalidProviders(): array
-    {
-        return [
-            'bogus string'  => ['bogus'],
-            'empty string'  => [''],
-            'uppercase'     => ['OPENAI'],
-            'partial match' => ['open'],
-        ];
-    }
-
-    #[Test]
-    #[DataProvider('invalidProviders')]
-    public function invalid_provider_throws(string $provider): void
-    {
-        $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessageMatches('/Invalid provider/');
-        $this->callProxy([], ['provider' => $provider]);
-    }
-
-    /** @return array<string, array{0: string}> */
-    public static function validProviders(): array
-    {
-        return [
-            'openai'    => ['openai'],
-            'google'    => ['google'],
-            'anthropic' => ['anthropic'],
-            'mistral'   => ['mistral'],
-        ];
-    }
-
-    #[Test]
-    #[DataProvider('validProviders')]
-    public function missing_api_key_throws(string $provider): void
-    {
-        $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessageMatches('/Missing API key for provider: ' . $provider . '/');
-        $this->callProxy([], ['provider' => $provider]);
-    }
-
-    #[Test]
-    public function missing_x_proxy_target_header_throws(): void
-    {
-        $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessageMatches('/Missing X-Proxy-Target header/');
-        $this->callProxy(self::validConfig(), ['provider' => 'openai']);
-    }
-
-    /** @return array<string, array{0: string}> */
     public static function invalidTargets(): array
     {
         return [

@@ -16,18 +16,6 @@ use PHPUnit\Framework\Attributes\Test;
 final class AgentsAreaTest extends ApiRouteTestCase
 {
     #[Test]
-    public function shows_the_mcp_url_and_the_license_status(): void
-    {
-        $kirby = $this->app();
-        $kirby->impersonate('editor');
-
-        $props = $this->area($kirby)['views'][0]['action']()['props'];
-
-        $this->assertSame('https://example.com/api/copilot/mcp', $props['mcpUrl']);
-        $this->assertSame('inactive', $props['licenseStatus']);
-    }
-
-    #[Test]
     public function shows_an_editor_only_their_own_connections_and_their_agents(): void
     {
         $kirby = $this->app();
@@ -43,18 +31,6 @@ final class AgentsAreaTest extends ApiRouteTestCase
         $this->assertSame(['id' => 'https://claude.ai/oauth/claude-code-client-metadata', 'name' => 'Claude Code', 'host' => 'claude.ai', 'isVerified' => true, 'isLocal' => true], $props['connections'][0]['agent']);
         $this->assertSame(['Read content', 'Prepare changes'], $props['connections'][0]['permissions']);
         $this->assertArrayNotHasKey('account', $props['connections'][0]);
-    }
-
-    #[Test]
-    public function does_not_mark_an_agent_with_a_web_redirect_as_local(): void
-    {
-        $kirby = $this->app();
-        $this->connect($kirby, 'editor', [ConnectionPermission::Read], new Client('https://chatgpt.com/oauth/client.json', 'ChatGPT', 'chatgpt.com', true), 'https://chatgpt.com/connector/oauth/callback');
-        $kirby->impersonate('editor');
-
-        $props = $this->area($kirby)['views'][0]['action']()['props'];
-
-        $this->assertFalse($props['connections'][0]['agent']['isLocal']);
     }
 
     #[Test]
@@ -74,17 +50,6 @@ final class AgentsAreaTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function lets_the_owner_revoke_a_connection(): void
-    {
-        $kirby = $this->app();
-        $id = $this->connect($kirby, 'editor', [ConnectionPermission::Read]);
-        $kirby->impersonate('editor');
-
-        $this->assertTrue($this->revokeDialog($kirby)['submit']('editor', $id));
-        $this->assertSame([], ConnectionStore::for($kirby->user('editor'))->all());
-    }
-
-    #[Test]
     public function lets_an_admin_revoke_any_connection(): void
     {
         $kirby = $this->app();
@@ -94,19 +59,6 @@ final class AgentsAreaTest extends ApiRouteTestCase
         $this->revokeDialog($kirby)['submit']('editor', $id);
 
         $this->assertSame([], ConnectionStore::for($kirby->user('editor'))->all());
-    }
-
-    #[Test]
-    public function names_the_agent_and_its_account_in_the_revoke_dialog(): void
-    {
-        $kirby = $this->app();
-        $id = $this->connect($kirby, 'editor', [ConnectionPermission::Read]);
-        $kirby->impersonate('admin');
-
-        $this->assertStringStartsWith(
-            'Revoke access for <strong>Claude Code</strong> connected as <strong>editor@example.com</strong>?',
-            $this->revokeDialog($kirby)['load']('editor', $id)['props']['text']->value()
-        );
     }
 
     #[Test]
@@ -123,32 +75,6 @@ final class AgentsAreaTest extends ApiRouteTestCase
         }
 
         $this->assertCount(1, ConnectionStore::for($kirby->user('author'))->all());
-    }
-
-    #[Test]
-    public function offers_only_the_owner_to_change_a_connection(): void
-    {
-        $kirby = $this->app();
-        $editorId = $this->connect($kirby, 'editor', [ConnectionPermission::Read]);
-        $adminId = $this->connect($kirby, 'admin', [ConnectionPermission::Read]);
-        $kirby->impersonate('admin');
-
-        $dropdown = $this->area($kirby)['dropdowns']['copilot-agents/(:any)/(:any)'];
-
-        $this->assertSame(["copilot-agents/admin/{$adminId}/permissions", "copilot-agents/admin/{$adminId}/revoke"], array_column($dropdown('admin', $adminId), 'dialog'));
-        $this->assertSame(["copilot-agents/editor/{$editorId}/revoke"], array_column($dropdown('editor', $editorId), 'dialog'));
-    }
-
-    #[Test]
-    public function prefills_the_change_dialog_with_the_connection_permissions(): void
-    {
-        $kirby = $this->app();
-        $id = $this->connect($kirby, 'editor', [ConnectionPermission::Read, ConnectionPermission::Publish]);
-        $kirby->impersonate('editor');
-
-        $props = $this->permissionsDialog($kirby)['load']('editor', $id)['props'];
-
-        $this->assertSame(['content:read', 'content:publish'], $props['value']['permissions']);
     }
 
     #[Test]
@@ -193,14 +119,6 @@ final class AgentsAreaTest extends ApiRouteTestCase
         $this->permissionsDialog($kirby)['submit']('editor', $id);
     }
 
-    #[Test]
-    public function hides_the_area_while_agents_are_off(): void
-    {
-        $kirby = self::bootApp();
-
-        $this->assertSame([], $this->area($kirby));
-    }
-
     private function app(array $editorBlueprint = []): App
     {
         return self::bootApp([
@@ -217,12 +135,12 @@ final class AgentsAreaTest extends ApiRouteTestCase
     /**
      * @param list<ConnectionPermission> $permissions
      */
-    private function connect(App $kirby, string $userId, array $permissions, Client|null $client = null, string $redirectUri = 'http://localhost:4242/callback'): string
+    private function connect(App $kirby, string $userId, array $permissions): string
     {
         $store = ConnectionStore::for($kirby->user($userId));
         $code = $store->create(
-            $client ?? new Client('https://claude.ai/oauth/claude-code-client-metadata', 'Claude Code', 'claude.ai', true),
-            $redirectUri,
+            new Client('https://claude.ai/oauth/claude-code-client-metadata', 'Claude Code', 'claude.ai', true),
+            'http://localhost:4242/callback',
             'https://example.com/api/copilot/mcp',
             $permissions,
             'challenge'

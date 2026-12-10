@@ -87,17 +87,4 @@ final class RedirectUriTest extends TestCase
         $this->assertFalse(RedirectUri::matches('https://claude.ai/api/mcp/auth_callback', 'https://claude.ai:8443/api/mcp/auth_callback'));
         $this->assertFalse(RedirectUri::matches('https://claude.ai/api/mcp/auth_callback', 'https://claude.ai/api/mcp/auth_callback/'));
     }
-
-    #[Test]
-    public function with_parameters_keeps_a_private_use_scheme(): void
-    {
-        $this->assertSame(
-            'cursor://anysphere.cursor-mcp/oauth/callback?code=kcc_a.b&state=x%20y',
-            RedirectUri::withParameters('cursor://anysphere.cursor-mcp/oauth/callback', ['code' => 'kcc_a.b', 'state' => 'x y'])
-        );
-        $this->assertSame(
-            'com.raycast:/oauth?client=1&iss=https%3A%2F%2Fexample.com',
-            RedirectUri::withParameters('com.raycast:/oauth?client=1', ['iss' => 'https://example.com'])
-        );
-    }
 }

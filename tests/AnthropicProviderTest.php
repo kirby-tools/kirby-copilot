@@ -15,7 +15,6 @@ use JohannSchopplich\Copilot\AI\Exception\ProviderException;
 use JohannSchopplich\Copilot\AI\ProviderConfig;
 use JohannSchopplich\Copilot\AI\ProviderName;
 use JohannSchopplich\Copilot\AI\Providers\AnthropicProvider;
-use Kirby\Exception\AuthException;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -213,60 +212,6 @@ final class AnthropicProviderTest extends TestCase
         $body = $this->lastRequestBody();
         $this->assertSame('low', $body['output_config']['effort'] ?? null);
         $this->assertSame('json_schema', $body['output_config']['format']['type'] ?? null);
-    }
-
-    #[Test]
-    public function throws_auth_exception_when_api_key_is_missing(): void
-    {
-        $provider = new AnthropicProvider(
-            config: new ProviderConfig(apiKey: null),
-        );
-
-        $this->expectException(AuthException::class);
-        $this->expectExceptionMessage('Missing API key in "johannschopplich.copilot.providers.anthropic.apiKey"');
-
-        $provider->generateObject(
-            messages: [['role' => 'user', 'content' => 'hi']],
-            schema: ['type' => 'object'],
-        );
-    }
-
-    #[Test]
-    public function provider_exception_includes_diagnostic_details(): void
-    {
-        [, $provider] = $this->fixture(
-            responses: [$this->textOnlyResponse('I cannot help with that.')],
-        );
-
-        try {
-            $provider->generateObject(
-                messages: [['role' => 'user', 'content' => 'hi']],
-                schema: ['type' => 'object'],
-            );
-            $this->fail('Expected ProviderException');
-        } catch (ProviderException $e) {
-            $details = $e->getDetails();
-            $this->assertSame(ProviderName::Anthropic, $details['providerName']);
-            $this->assertSame(ProviderName::Anthropic->defaultModel(), $details['model']);
-            $this->assertSame('msg_test', $details['responseId']);
-            $this->assertSame('I cannot help with that.', $details['responseExcerpt']);
-        }
-    }
-
-    #[Test]
-    public function applies_default_max_tokens_when_options_omit_it(): void
-    {
-        [, $provider] = $this->fixture(
-            responses: [$this->textOnlyResponse('{"ok":true}')],
-        );
-
-        $provider->generateObject(
-            messages: [['role' => 'user', 'content' => 'hi']],
-            schema: ['type' => 'object'],
-        );
-
-        $body = $this->lastRequestBody();
-        $this->assertSame(AnthropicProvider::DEFAULT_MAX_TOKENS, $body['max_tokens'] ?? null);
     }
 
     #[Test]

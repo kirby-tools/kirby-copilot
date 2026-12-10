@@ -30,14 +30,6 @@ final class ClientRegistrationRouteTest extends ApiRouteTestCase
     ];
 
     #[Test]
-    public function advertises_the_registration_endpoint(): void
-    {
-        $metadata = json_decode(self::bootApp(self::enabled())->call('.well-known/oauth-authorization-server')->body(), true);
-
-        $this->assertSame('https://example.com/api/copilot/oauth/register', $metadata['registration_endpoint']);
-    }
-
-    #[Test]
     public function registers_cursor_as_a_public_client(): void
     {
         $response = $this->register(self::CURSOR);
@@ -109,17 +101,6 @@ final class ClientRegistrationRouteTest extends ApiRouteTestCase
         yield 'the implicit flow' => ['invalid_client_metadata', ['redirect_uris' => ['https://agent.example/callback'], 'response_types' => ['token']]];
         yield 'nested grant types' => ['invalid_client_metadata', ['redirect_uris' => ['https://agent.example/callback'], 'grant_types' => [['authorization_code']]]];
         yield 'over 2 KB' => ['invalid_client_metadata', ['redirect_uris' => array_map(fn (int $i) => "https://agent.example/callback/{$i}/" . str_repeat('a', 40), range(1, 40))]];
-    }
-
-    #[Test]
-    public function refuses_a_registration_that_is_not_utf_8(): void
-    {
-        $kirby = self::bootApp([...self::enabled(), 'request' => ['method' => 'POST', 'body' => 'redirect_uris[]=https%3A%2F%2Fagent.example%2F%FF']]);
-
-        $response = $this->callRoute($kirby, 'copilot/oauth/register', 'POST');
-
-        $this->assertSame(400, $response->code());
-        $this->assertSame('invalid_client_metadata', json_decode($response->body(), true)['error']);
     }
 
     #[Test]

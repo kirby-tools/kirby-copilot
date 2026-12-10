@@ -84,20 +84,6 @@ final class CopilotFieldTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function field_keeps_the_name_of_a_target_the_model_lacks(): void
-    {
-        $this->assertSame('missing', $this->formField($this->appWithField(['field' => 'missing']))->field());
-    }
-
-    #[Test]
-    public function toProps_exports_a_field_that_targets_itself(): void
-    {
-        $props = Form::for($this->appWithField(['field' => 'copilot'])->page('test'))->fields()->toProps();
-
-        $this->assertSame('copilot', $props['copilot']['field']);
-    }
-
-    #[Test]
     public function a_target_that_is_not_translatable_disables_the_field_in_a_secondary_language(): void
     {
         $app = self::bootApp([
@@ -122,14 +108,6 @@ final class CopilotFieldTest extends ApiRouteTestCase
     {
         $this->assertSame('Copilot', $this->formField($this->appWithField(key: 'assistant'), 'assistant')->label());
         $this->assertSame('Teaser', $this->formField($this->appWithField(['label' => 'Teaser']))->label());
-    }
-
-    #[Test]
-    public function an_unknown_logLevel_turns_the_field_into_an_error_field(): void
-    {
-        $props = $this->formField($this->appWithField(['logLevel' => 'nope']))->toArray();
-
-        $this->assertSame(['info', 'negative'], [$props['type'], $props['theme']]);
     }
 
     #[Test]

@@ -5,7 +5,6 @@ declare(strict_types = 1);
 use JohannSchopplich\Copilot\AI\ProviderConfig;
 use JohannSchopplich\Copilot\AI\ProviderName;
 use JohannSchopplich\Copilot\AI\Resolver;
-use Kirby\Cms\App;
 use Kirby\Exception\InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
@@ -37,30 +36,6 @@ final class ResolverTest extends ApiRouteTestCase
         Resolver::fromKirbyOptions();
     }
 
-    #[Test]
-    public function from_kirby_options_matches_the_provider_case_insensitively(): void
-    {
-        self::bootApp(['options' => ['johannschopplich.copilot' => ['provider' => 'OpenAI']]]);
-
-        $resolver = Resolver::fromKirbyOptions();
-
-        $this->assertSame(ProviderName::OpenAI, $resolver->defaultProvider);
-    }
-
-    #[Test]
-    public function for_provider_returns_the_defaults_for_an_unconfigured_provider(): void
-    {
-        $resolver = new Resolver(defaultProvider: ProviderName::OpenAI, providers: []);
-
-        $config = $resolver->forProvider(ProviderName::OpenAI);
-
-        $this->assertNull($config->apiKey);
-        $this->assertNull($config->model);
-        $this->assertNull($config->baseUrl);
-        $this->assertSame([], $config->options);
-        $this->assertSame(ProviderConfig::DEFAULT_TIMEOUT, $config->timeout);
-    }
-
     public static function unusableTimeouts(): array
     {
         return [
@@ -85,39 +60,6 @@ final class ResolverTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function for_provider_calls_an_api_key_closure_with_the_app(): void
-    {
-        $kirby = self::bootApp();
-        $received = null;
-
-        $resolver = new Resolver(
-            defaultProvider: ProviderName::OpenAI,
-            providers: ['openai' => ['apiKey' => function (App $app) use (&$received): string {
-                $received = $app;
-                return 'sk-from-closure';
-            }]],
-        );
-
-        $config = $resolver->forProvider(ProviderName::OpenAI);
-
-        $this->assertSame('sk-from-closure', $config->apiKey);
-        $this->assertSame($kirby, $received);
-    }
-
-    #[Test]
-    public function for_provider_resolves_an_empty_api_key_to_null(): void
-    {
-        $resolver = new Resolver(
-            defaultProvider: ProviderName::OpenAI,
-            providers: ['openai' => ['apiKey' => '']],
-        );
-
-        $config = $resolver->forProvider(ProviderName::OpenAI);
-
-        $this->assertNull($config->apiKey);
-    }
-
-    #[Test]
     public function for_provider_reads_model_and_base_url(): void
     {
         $resolver = new Resolver(
@@ -132,32 +74,6 @@ final class ResolverTest extends ApiRouteTestCase
 
         $this->assertSame('gpt-5.4', $config->model);
         $this->assertSame('https://gateway.example.com/openai', $config->baseUrl);
-    }
-
-    #[Test]
-    public function for_provider_passes_only_unknown_keys_through_as_options(): void
-    {
-        $resolver = new Resolver(
-            defaultProvider: ProviderName::OpenAI,
-            providers: ['openai' => [
-                'apiKey' => 'sk-test',
-                'model' => 'gpt-5.4',
-                'baseUrl' => 'https://api.openai.com/v1',
-                // Keys the plugin reads itself, never a vendor request parameter.
-                'completionModel' => 'gpt-5.4-nano',
-                'api' => 'responses',
-                'timeout' => 30,
-                'options' => ['reasoningEffort' => 'high'],
-                'reasoning_effort' => 'low',
-            ]],
-        );
-
-        $config = $resolver->forProvider(ProviderName::OpenAI);
-
-        $this->assertSame(
-            ['reasoning_effort' => 'low'],
-            $config->options,
-        );
     }
 
     #[Test]

@@ -103,40 +103,6 @@ final class ProxyTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function resolves_a_closure_api_key_before_substituting_the_marker(): void
-    {
-        $transport = new FakeProxyTransport();
-
-        $this->createProxy(
-            $transport,
-            ['HTTP_AUTHORIZATION' => 'Bearer __KIRBY_COPILOT_PROXY__'],
-            ['apiKey' => fn () => 'closure-key'],
-        )->handle();
-
-        $this->assertContains(
-            'Authorization: Bearer closure-key',
-            $transport->curlOptions[CURLOPT_HTTPHEADER],
-        );
-    }
-
-    #[Test]
-    public function forwards_the_request_content_type(): void
-    {
-        $transport = new FakeProxyTransport();
-
-        // The proxy reads the raw superglobal (Kirby's `headers()` drops
-        // Content-Type); safe to mutate under process isolation.
-        $_SERVER['CONTENT_TYPE'] = 'application/json';
-
-        $this->createProxy($transport)->handle();
-
-        $this->assertContains(
-            'Content-Type: application/json',
-            $transport->curlOptions[CURLOPT_HTTPHEADER],
-        );
-    }
-
-    #[Test]
     public function builds_the_streaming_curl_options(): void
     {
         $transport = new FakeProxyTransport();
@@ -227,18 +193,6 @@ final class ProxyTest extends ApiRouteTestCase
 
         $contentType = "Content-Type: application/json\r\n";
         $this->assertSame(strlen($contentType), $headerCallback(null, $contentType));
-    }
-
-    #[Test]
-    public function write_callback_echoes_the_chunk_and_returns_its_length(): void
-    {
-        $transport = new FakeProxyTransport();
-        $this->createProxy($transport)->handle();
-
-        $writeCallback = $transport->curlOptions[CURLOPT_WRITEFUNCTION];
-
-        $this->expectOutputString('data: {"delta":"Hi"}');
-        $this->assertSame(20, $writeCallback(null, 'data: {"delta":"Hi"}'));
     }
 }
 

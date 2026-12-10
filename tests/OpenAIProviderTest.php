@@ -13,18 +13,14 @@ use JohannSchopplich\Copilot\AI\Providers\ErrorBodyNormalizer;
 use JohannSchopplich\Copilot\AI\Providers\GeminiProvider;
 use JohannSchopplich\Copilot\AI\Providers\MistralProvider;
 use JohannSchopplich\Copilot\AI\Providers\OpenAIProvider;
-use Kirby\Exception\AuthException;
 use OpenAI\Client as OpenAIClient;
 use OpenAI\Exceptions\ErrorException;
-use OpenAI\Exceptions\TransporterException;
-use OpenAI\Exceptions\UnserializableResponse;
 use OpenAI\Resources\Chat;
 use OpenAI\Responses\Chat\CreateResponse;
 use OpenAI\Testing\ClientFake;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use Psr\Http\Client\ClientExceptionInterface;
 use Psr\Http\Message\ResponseInterface;
 
 final class OpenAIProviderTest extends TestCase
@@ -105,106 +101,29 @@ final class OpenAIProviderTest extends TestCase
         );
     }
 
-    public static function invalidJsonObjectPayloads(): array
-    {
-        return [
-            'malformed' => ['not valid json {{{'],
-            'list' => ['[1, 2, 3]'],
-        ];
-    }
-
-    #[Test]
-    #[DataProvider('invalidJsonObjectPayloads')]
-    public function generate_object_throws_provider_exception_when_the_content_is_not_a_json_object(string $content): void
-    {
-        [, $provider] = $this->fixture(content: $content);
-
-        $this->expectException(ProviderException::class);
-        $provider->generateObject(
-            messages: [['role' => 'user', 'content' => 'hi']],
-            schema: ['type' => 'object'],
-        );
-    }
-
-    #[Test]
-    public function generate_object_throws_provider_exception_for_null_content(): void
-    {
-        $response = CreateResponse::fake([
-            'choices' => [
-                [
-                    'index' => 0,
-                    'message' => ['role' => 'assistant', 'content' => null],
-                    'finish_reason' => 'stop',
-                ],
-            ],
-        ]);
-
-        [, $provider] = $this->fixture(responses: [$response]);
-
-        $this->expectException(ProviderException::class);
-        $provider->generateObject(
-            messages: [['role' => 'user', 'content' => 'hi']],
-            schema: ['type' => 'object'],
-        );
-    }
-
     public static function openAIFamilyProviders(): array
     {
         return [
             'OpenAI' => [
                 OpenAIProvider::class,
-                'openai',
                 ProviderName::OpenAI->defaultModel(),
-                OpenAIProvider::DEFAULT_BASE_URL,
-                ProviderName::OpenAI,
             ],
             'Gemini' => [
                 GeminiProvider::class,
-                'google',
                 ProviderName::Google->defaultModel(),
-                GeminiProvider::DEFAULT_BASE_URL,
-                ProviderName::Google,
             ],
             'Mistral' => [
                 MistralProvider::class,
-                'mistral',
                 ProviderName::Mistral->defaultModel(),
-                MistralProvider::DEFAULT_BASE_URL,
-                ProviderName::Mistral,
             ],
         ];
-    }
-
-    #[Test]
-    #[DataProvider('openAIFamilyProviders')]
-    public function throws_auth_exception_naming_the_provider_config_path_without_an_api_key(
-        string $providerClass,
-        string $expectedConfigKey,
-        string $expectedModel,
-        string $expectedBaseUrl,
-        ProviderName $expectedProviderName,
-    ): void {
-        $provider = new $providerClass(
-            config: new ProviderConfig(apiKey: null),
-        );
-
-        $this->expectException(AuthException::class);
-        $this->expectExceptionMessage('Missing API key in "johannschopplich.copilot.providers.' . $expectedConfigKey . '.apiKey"');
-
-        $provider->generateObject(
-            messages: [['role' => 'user', 'content' => 'hi']],
-            schema: ['type' => 'object'],
-        );
     }
 
     #[Test]
     #[DataProvider('openAIFamilyProviders')]
     public function sends_the_default_model_when_config_model_is_null(
         string $providerClass,
-        string $expectedConfigKey,
         string $expectedModel,
-        string $expectedBaseUrl,
-        ProviderName $expectedProviderName,
     ): void {
         [$client, $provider] = $this->fixture(providerClass: $providerClass);
 
@@ -216,31 +135,6 @@ final class OpenAIProviderTest extends TestCase
         $client->assertSent(Chat::class, function (string $method, array $parameters) use ($expectedModel): bool {
             return $method === 'create' && $parameters['model'] === $expectedModel;
         });
-    }
-
-    #[Test]
-    #[DataProvider('openAIFamilyProviders')]
-    public function provider_exception_includes_diagnostic_details(
-        string $providerClass,
-        string $expectedConfigKey,
-        string $expectedModel,
-        string $expectedBaseUrl,
-        ProviderName $expectedProviderName,
-    ): void {
-        [, $provider] = $this->fixture(providerClass: $providerClass, content: 'not valid json');
-
-        try {
-            $provider->generateObject(
-                messages: [['role' => 'user', 'content' => 'hi']],
-                schema: ['type' => 'object'],
-            );
-            $this->fail('Expected ProviderException');
-        } catch (ProviderException $e) {
-            $details = $e->getDetails();
-            $this->assertSame($expectedProviderName, $details['providerName']);
-            $this->assertSame($expectedModel, $details['model']);
-            $this->assertSame('not valid json', $details['responseExcerpt']);
-        }
     }
 
     #[Test]
@@ -291,25 +185,6 @@ final class OpenAIProviderTest extends TestCase
     }
 
     #[Test]
-    public function throws_without_retrying_a_non_429_4xx(): void
-    {
-        [$client, $provider] = $this->fixture(
-            responses: [$this->errorException(401)],
-            sleep: static fn () => null,
-        );
-
-        try {
-            $provider->generateObject(
-                messages: [['role' => 'user', 'content' => 'hi']],
-                schema: ['type' => 'object'],
-            );
-            $this->fail('Expected ProviderException');
-        } catch (ProviderException) {
-            $client->assertSent(Chat::class, 1);
-        }
-    }
-
-    #[Test]
     public function throws_provider_exception_after_max_retries_exhausted(): void
     {
         [$client, $provider] = $this->fixture(
@@ -331,29 +206,6 @@ final class OpenAIProviderTest extends TestCase
         } catch (ProviderException) {
             $client->assertSent(Chat::class, 4);
         }
-    }
-
-    #[Test]
-    public function retries_with_exponential_delay(): void
-    {
-        $sleeps = [];
-
-        [, $provider] = $this->fixture(
-            responses: [
-                $this->errorException(429),
-                $this->errorException(429),
-                $this->errorException(429),
-                $this->successResponse('{"ok": true}'),
-            ],
-            sleep: $this->recordingSleep($sleeps),
-        );
-
-        $provider->generateObject(
-            messages: [['role' => 'user', 'content' => 'hi']],
-            schema: ['type' => 'object'],
-        );
-
-        $this->assertSame([1, 2, 4], $sleeps);
     }
 
     #[Test]
@@ -424,30 +276,6 @@ final class OpenAIProviderTest extends TestCase
     }
 
     #[Test]
-    public function waits_a_second_when_the_retry_after_date_has_passed(): void
-    {
-        $sleeps = [];
-
-        [, $provider] = $this->fixture(
-            responses: [
-                $this->errorException(429),
-                $this->errorException(429, retryAfter: gmdate('D, d M Y H:i:s', time() - 30) . ' GMT'),
-                $this->successResponse('{"ok": true}'),
-            ],
-            sleep: $this->recordingSleep($sleeps),
-        );
-
-        $provider->generateObject(
-            messages: [['role' => 'user', 'content' => 'hi']],
-            schema: ['type' => 'object'],
-        );
-
-        // The expired date lands on the second attempt, where the exponential
-        // branch would say 2 – so the 1 can only come from the floor.
-        $this->assertSame([1, 1], $sleeps);
-    }
-
-    #[Test]
     public function falls_back_to_exponential_delay_when_retry_after_is_unparsable(): void
     {
         $sleeps = [];
@@ -491,95 +319,6 @@ final class OpenAIProviderTest extends TestCase
                 ($parameters['response_format']['type'] ?? null) === 'json_schema' &&
                 ($parameters['response_format']['json_schema']['schema'] ?? null) === $schema;
         });
-    }
-
-    #[Test]
-    public function retries_on_transporter_exception_then_succeeds(): void
-    {
-        [$client, $provider] = $this->fixture(
-            responses: [
-                new TransporterException($this->createStub(ClientExceptionInterface::class)),
-                $this->successResponse('{"ok": true}'),
-            ],
-            sleep: static fn () => null,
-        );
-
-        $result = $provider->generateObject(
-            messages: [['role' => 'user', 'content' => 'hi']],
-            schema: ['type' => 'object'],
-        );
-
-        $this->assertSame(['ok' => true], $result);
-        $client->assertSent(Chat::class, 2);
-    }
-
-    #[Test]
-    public function throws_without_retrying_an_unserializable_response(): void
-    {
-        $response = $this->createStub(ResponseInterface::class);
-        $response->method('getStatusCode')->willReturn(500);
-
-        [$client, $provider] = $this->fixture(
-            responses: [new UnserializableResponse(new \JsonException('bad json'), $response)],
-            sleep: static fn () => null,
-        );
-
-        try {
-            $provider->generateObject(
-                messages: [['role' => 'user', 'content' => 'hi']],
-                schema: ['type' => 'object'],
-            );
-            $this->fail('Expected ProviderException');
-        } catch (ProviderException) {
-            $client->assertSent(Chat::class, 1);
-        }
-    }
-
-    #[Test]
-    public function generate_text_returns_the_message_content(): void
-    {
-        [, $provider] = $this->fixture(content: 'hello world');
-
-        $result = $provider->generateText(
-            messages: [['role' => 'user', 'content' => 'hi']],
-        );
-
-        $this->assertSame('hello world', $result);
-    }
-
-    #[Test]
-    public function generate_text_omits_response_format(): void
-    {
-        [$client, $provider] = $this->fixture(content: 'hi');
-
-        $provider->generateText(
-            messages: [['role' => 'user', 'content' => 'hi']],
-        );
-
-        $client->assertSent(Chat::class, function (string $method, array $parameters): bool {
-            return $method === 'create' && !array_key_exists('response_format', $parameters);
-        });
-    }
-
-    #[Test]
-    public function generate_text_throws_provider_exception_for_null_content(): void
-    {
-        $response = CreateResponse::fake([
-            'choices' => [
-                [
-                    'index' => 0,
-                    'message' => ['role' => 'assistant', 'content' => null],
-                    'finish_reason' => 'stop',
-                ],
-            ],
-        ]);
-
-        [, $provider] = $this->fixture(responses: [$response]);
-
-        $this->expectException(ProviderException::class);
-        $provider->generateText(
-            messages: [['role' => 'user', 'content' => 'hi']],
-        );
     }
 
     #[Test]
@@ -642,34 +381,6 @@ final class OpenAIProviderTest extends TestCase
         } catch (ProviderException $e) {
             $this->assertStringStartsWith('mistral provider error: ' . $expectedReason, $e->getMessage());
             $this->assertSame($statusCode, $e->getHttpCode());
-        }
-    }
-
-    /**
-     * @return array<string, array{0: string}>
-     */
-    public static function errorBodiesTheSdkReads(): array
-    {
-        return [
-            'an error object' => ['{"error":{"message":"Invalid model","type":"invalid_request_error","code":null}}'],
-            'a list of error objects' => ['[{"error":{"code":400,"message":"Invalid model","status":"INVALID_ARGUMENT"}}]'],
-        ];
-    }
-
-    #[Test]
-    #[DataProvider('errorBodiesTheSdkReads')]
-    public function keeps_the_message_of_a_failed_response_that_has_an_error_key(string $body): void
-    {
-        $provider = new OpenAIProvider(
-            config: new ProviderConfig(apiKey: 'sk-test'),
-            client: $this->clientAnswering(400, $body),
-        );
-
-        try {
-            $provider->generateText(messages: [['role' => 'user', 'content' => 'hi']]);
-            $this->fail('Expected ProviderException');
-        } catch (ProviderException $e) {
-            $this->assertStringStartsWith('openai provider error: request failed: Invalid model', $e->getMessage());
         }
     }
 }

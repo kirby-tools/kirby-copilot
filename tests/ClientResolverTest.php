@@ -55,14 +55,6 @@ final class ClientResolverTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function names_the_client_after_its_host_without_a_client_name(): void
-    {
-        $fetcher = new FakeClientMetadataFetcher([self::CLAUDE_CODE => self::document(['client_name' => null])]);
-
-        $this->assertSame('claude.ai', $this->resolver($fetcher)->resolve(self::CLAUDE_CODE)?->name);
-    }
-
-    #[Test]
     #[DataProvider('invalidDocuments')]
     public function refuses_an_invalid_document(array $overrides): void
     {

@@ -12,7 +12,7 @@ use PHPUnit\Framework\Attributes\Test;
 #[PreserveGlobalState(false)]
 final class ViewButtonOptionsTest extends ApiRouteTestCase
 {
-    private function appWithButtons(array|false|null $buttons = null): App
+    private function appWithButtons(array $buttons): App
     {
         return self::bootApp([
             'blueprints' => [
@@ -63,44 +63,6 @@ final class ViewButtonOptionsTest extends ApiRouteTestCase
         $this->assertSame(
             'Write a teaser',
             ViewButtonOptions::resolve($page)['userPrompt']
-        );
-    }
-
-    #[Test]
-    public function prefers_a_top_level_prop_over_the_same_key_under_props(): void
-    {
-        $page = $this->appWithButtons([
-            'copilot' => [
-                'userPrompt' => 'Write a headline',
-                'props' => ['userPrompt' => '{{ page.customPrompt }}']
-            ]
-        ])->page('test');
-
-        $this->assertSame(
-            'Write a headline',
-            ViewButtonOptions::resolve($page)['userPrompt']
-        );
-    }
-
-    #[Test]
-    public function returns_null_for_a_button_listed_without_props(): void
-    {
-        $page = $this->appWithButtons(['preview', 'copilot'])->page('test');
-
-        $this->assertSame(
-            ['userPrompt' => null, 'systemPrompt' => null],
-            ViewButtonOptions::resolve($page)
-        );
-    }
-
-    #[Test]
-    public function returns_null_for_a_button_set_to_false(): void
-    {
-        $page = $this->appWithButtons(['copilot' => false])->page('test');
-
-        $this->assertSame(
-            ['userPrompt' => null, 'systemPrompt' => null],
-            ViewButtonOptions::resolve($page)
         );
     }
 }

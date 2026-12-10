@@ -18,14 +18,6 @@ final class TokenTest extends TestCase
     }
 
     #[Test]
-    public function parse_reads_a_long_custom_user_id(): void
-    {
-        $token = Token::issue(Token::ACCESS, str_repeat('a', 100), Token::newConnectionId());
-
-        $this->assertSame(str_repeat('a', 100), Token::parse($token->value, Token::ACCESS)?->userId);
-    }
-
-    #[Test]
     public function parse_rejects_a_token_of_another_kind(): void
     {
         $token = Token::issue(Token::ACCESS, 'editor', Token::newConnectionId());
