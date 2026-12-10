@@ -75,6 +75,24 @@ final class CopilotFieldTest extends ApiRouteTestCase
     }
 
     #[Test]
+    public function field_resolves_a_plugin_target_to_the_core_type_its_plugin_maps_it_onto(): void
+    {
+        App::plugin('test/rating', extends: [
+            'fields' => ['rating' => PluginField::class],
+            'johannschopplich.copilot' => ['fieldTypes' => ['rating' => 'number']]
+        ]);
+        $app = self::bootApp([
+            'blueprints' => ['pages/default' => ['fields' => [
+                'stars' => ['type' => 'rating'],
+                'copilot' => ['type' => 'copilot', 'field' => 'stars']
+            ]]],
+            'site' => ['children' => [['slug' => 'test']]]
+        ]);
+
+        $this->assertSame('number', $this->formField($app)->field()['type']);
+    }
+
+    #[Test]
     public function field_keeps_the_name_of_a_target_the_model_lacks(): void
     {
         $this->assertSame('missing', $this->formField($this->appWithField(['field' => 'missing']))->field());
