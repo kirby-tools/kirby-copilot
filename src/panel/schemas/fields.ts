@@ -107,30 +107,9 @@ const FIELD_TYPE_TO_SCHEMA: Record<string, SchemaBuilder> = {
   },
 
   blocks: (field, context) => {
-    const _field = field as KirbyBlocksFieldProps
-    const availableFieldsets = context?.fieldsets
-    const generateBlockSchema = context?.generateBlockSchema
-
-    if (!availableFieldsets?.length || !generateBlockSchema) {
-      return z
-        .array(z.record(z.string(), z.unknown()))
-        .describe(`"${field.label}", ${fieldHints.blocks}`)
-    }
-
-    let nestedFieldsets = availableFieldsets
-    if (_field.fieldsets) {
-      const allowedTypes = Array.isArray(_field.fieldsets)
-        ? _field.fieldsets
-        : Object.keys(_field.fieldsets)
-      nestedFieldsets = availableFieldsets.filter((fieldset) =>
-        allowedTypes.includes(fieldset.type),
-      )
-    }
-
-    const blockSchemas = nestedFieldsets
-      // No context passed to prevent further nesting.
-      .map((fieldset) => generateBlockSchema(fieldset))
-      .filter((schema) => schema != null)
+    // Without a context the field sits outside a block or in a nested one.
+    const blockSchemas =
+      context?.generateBlockSchemas((field as KirbyBlocksFieldProps).fieldsets) ?? []
 
     if (blockSchemas.length === 0) {
       return z

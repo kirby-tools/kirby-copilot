@@ -9,15 +9,17 @@ use Kirby\Cms\App;
 use Kirby\Cms\Fieldsets;
 
 /**
- * Kirby exports only the props a field class declares, so the `copilot`
- * options of a field come from its blueprint definition.
+ * Kirby exports only the props a field or fieldset class declares, so the
+ * `copilot` options of a field and the `description` of a block type come
+ * from their blueprint definitions.
  */
 final class CopilotOptions
 {
     /**
      * Merges the `copilot` options of the blueprint fields into their
      * exported props, down through structure, object, block and layout
-     * fields and the settings of a layout.
+     * fields and the settings of a layout, and the `description` of each
+     * block type into its fieldset.
      *
      * @param array<string, array> $fields Exported props keyed by lowercased name
      * @param array<string|int, mixed> $definitions
@@ -88,6 +90,14 @@ final class CopilotOptions
             if ($type === 'group') {
                 $fieldsets = self::mergeFieldsets($fieldsets, $definition['fieldsets'] ?? []);
                 continue;
+            }
+
+            if (!is_array($fieldsets[$type] ?? null)) {
+                continue;
+            }
+
+            if (isset($definition['description'])) {
+                $fieldsets[$type]['description'] = $definition['description'];
             }
 
             if (is_array($fieldsets[$type]['tabs'] ?? null)) {

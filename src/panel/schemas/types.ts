@@ -1,10 +1,16 @@
-import type { KirbyAnyFieldProps } from 'kirby-types'
+import type { KirbyAnyFieldProps, KirbyFieldsetProps } from 'kirby-types'
 import type { z } from 'zod'
-import type { KirbyFieldset } from '../types'
+
+/** Fieldset of a blocks or layout field, with the `description` its blueprint gives the block type. */
+export type DescribedFieldset = KirbyFieldsetProps & { description?: string | null }
+
+export interface BlockSchemaOptions {
+  excludedBlocks?: string[]
+}
 
 export interface SchemaContext {
-  fieldsets?: KirbyFieldset[]
-  generateBlockSchema?: (fieldset: KirbyFieldset) => z.ZodType | undefined
+  /** Builds the schema of each block type of a blocks field nested in a block. */
+  generateBlockSchemas: (fieldsets: Record<string, DescribedFieldset>) => z.ZodType[]
 }
 
 export type SchemaBuilder = (field: KirbyAnyFieldProps, context?: SchemaContext) => z.ZodType

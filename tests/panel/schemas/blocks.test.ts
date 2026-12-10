@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { generateKirbyBlocksSchema } from '../../../src/panel/schemas/blocks'
-import { field, fieldset } from '../utils'
+import { field, fieldset, withFieldsets } from '../utils'
 
 describe('generateKirbyBlocksSchema', () => {
-  const basicBlocksConfig = [
+  const basicBlocksConfig = withFieldsets([
     fieldset({
       type: 'text',
       name: 'Text Block',
@@ -59,23 +59,26 @@ describe('generateKirbyBlocksSchema', () => {
         }),
       },
     }),
-  ]
+  ])
 
   describe('input validation', () => {
     it.each([
-      { label: 'empty array', input: [] },
-      { label: 'null', input: null as any },
-      { label: 'string', input: 'invalid' as any },
-    ])('throws for $label input', ({ input }) => {
-      expect(() => generateKirbyBlocksSchema(input)).toThrow('Invalid fieldsets configuration')
+      { label: 'no', fieldsets: {} },
+      { label: 'null', fieldsets: null as any },
+      { label: 'string', fieldsets: 'invalid' as any },
+    ])('throws for $label fieldsets', ({ fieldsets }) => {
+      expect(() => generateKirbyBlocksSchema({ fieldsets })).toThrow(
+        'Invalid fieldsets configuration',
+      )
     })
 
     it('rejects a block type without fields and an unknown block type', () => {
-      const configWithEmptyBlock = [
-        ...basicBlocksConfig,
+      const configWithEmptyBlock = withFieldsets([
+        ...Object.values(basicBlocksConfig.fieldsets),
         fieldset({ type: 'empty', name: 'Empty', fields: {} }),
-        fieldset({ type: 'no-fields', name: 'No Fields' }),
-      ]
+        // PHP encodes the fields of a tab without any as an empty list.
+        fieldset({ type: 'no-fields', name: 'No Fields', fields: [] as any }),
+      ])
 
       const schema = generateKirbyBlocksSchema(configWithEmptyBlock)
 
@@ -130,7 +133,7 @@ describe('generateKirbyBlocksSchema', () => {
   })
 
   describe('excluded field types', () => {
-    const excludedFieldsConfig = [
+    const excludedFieldsConfig = withFieldsets([
       fieldset({
         type: 'custom',
         name: 'Custom Block',
@@ -155,7 +158,7 @@ describe('generateKirbyBlocksSchema', () => {
           }),
         },
       }),
-    ]
+    ])
 
     it('omits line, info, gap, headline, and files fields from block content', () => {
       const schema = generateKirbyBlocksSchema(excludedFieldsConfig)
@@ -178,7 +181,7 @@ describe('generateKirbyBlocksSchema', () => {
 
   describe('unknown field types', () => {
     it('accepts the known fields and rejects a value for an unknown one', () => {
-      const config = [
+      const config = withFieldsets([
         fieldset({
           type: 'custom',
           name: 'Custom Block',
@@ -196,7 +199,7 @@ describe('generateKirbyBlocksSchema', () => {
             }),
           },
         }),
-      ]
+      ])
 
       const schema = generateKirbyBlocksSchema(config)
 
@@ -217,7 +220,7 @@ describe('generateKirbyBlocksSchema', () => {
     })
 
     it('rejects a block type whose fields are all unknown', () => {
-      const config = [
+      const config = withFieldsets([
         fieldset({
           type: 'text',
           name: 'Text Block',
@@ -240,7 +243,7 @@ describe('generateKirbyBlocksSchema', () => {
             }),
           },
         }),
-      ]
+      ])
 
       const schema = generateKirbyBlocksSchema(config)
 
@@ -262,7 +265,7 @@ describe('generateKirbyBlocksSchema', () => {
   })
 
   describe('complex fields', () => {
-    const complexBlocksConfig = [
+    const complexBlocksConfig = withFieldsets([
       fieldset({
         type: 'testimonials',
         name: 'Testimonials Block',
@@ -329,7 +332,7 @@ describe('generateKirbyBlocksSchema', () => {
           }),
         },
       }),
-    ]
+    ])
 
     it('accepts structure, object, and entries content', () => {
       const schema = generateKirbyBlocksSchema(complexBlocksConfig)
@@ -382,30 +385,30 @@ describe('generateKirbyBlocksSchema', () => {
   })
 
   describe('nested blocks field', () => {
-    const nestedBlocksConfig = [
-      fieldset({
-        type: 'text',
-        name: 'Text Block',
-        fields: {
-          content: field({
-            type: 'writer',
-            label: 'Content',
-            name: 'content',
-          }),
-        },
-      }),
-      fieldset({
-        type: 'heading',
-        name: 'Heading Block',
-        fields: {
-          text: field({
-            type: 'text',
-            label: 'Text',
-            name: 'text',
-            required: true,
-          }),
-        },
-      }),
+    const textBlock = fieldset({
+      type: 'text',
+      name: 'Text Block',
+      fields: {
+        content: field({
+          type: 'writer',
+          label: 'Content',
+          name: 'content',
+        }),
+      },
+    })
+    const headingBlock = fieldset({
+      type: 'heading',
+      name: 'Heading Block',
+      fields: {
+        text: field({
+          type: 'text',
+          label: 'Text',
+          name: 'text',
+          required: true,
+        }),
+      },
+    })
+    const richTextBlock = (nestedFieldsets = [textBlock, headingBlock]) =>
       fieldset({
         type: 'rich-text',
         name: 'Rich Text Section',
@@ -419,14 +422,11 @@ describe('generateKirbyBlocksSchema', () => {
             type: 'blocks',
             label: 'Content Blocks',
             name: 'content',
-            fieldsets: {
-              text: {},
-              heading: {},
-            },
+            ...withFieldsets(nestedFieldsets),
           }),
         },
-      }),
-    ]
+      })
+    const nestedBlocksConfig = withFieldsets([textBlock, headingBlock, richTextBlock()])
 
     it('accepts nested blocks from the declared fieldsets', () => {
       const schema = generateKirbyBlocksSchema(nestedBlocksConfig)
@@ -489,6 +489,87 @@ describe('generateKirbyBlocksSchema', () => {
           },
         }),
       ).toThrow()
+    })
+
+    it('accepts any block in a nested blocks field that carries no fieldsets', () => {
+      const schema = generateKirbyBlocksSchema(
+        withFieldsets([
+          fieldset({
+            type: 'section',
+            name: 'Section',
+            fields: { content: field({ type: 'blocks', label: 'Content', name: 'content' }) },
+          }),
+        ]),
+      )
+
+      expect(() =>
+        schema.parse({ type: 'section', content: { content: [{ type: 'anything' }] } }),
+      ).not.toThrow()
+    })
+
+    it('validates no block of a blocks field two levels deep', () => {
+      const schema = generateKirbyBlocksSchema(
+        withFieldsets([textBlock, richTextBlock([textBlock, richTextBlock()])]),
+      )
+      const section = (content: unknown[]) => ({
+        type: 'rich-text',
+        content: { heading: '', content },
+      })
+
+      expect(() => schema.parse(section([section([{ type: 'anything' }])]))).not.toThrow()
+    })
+  })
+
+  describe('fieldsets of the field', () => {
+    const noteBlock = fieldset({
+      type: 'note',
+      name: 'Note',
+      tabs: {
+        content: { fields: { text: field({ type: 'text', label: 'Text', name: 'text' }) } },
+        settings: {
+          fields: { tone: field({ type: 'text', label: 'Tone', name: 'tone', required: true }) },
+        },
+      },
+    })
+    const headingBlock = fieldset({
+      type: 'heading',
+      name: 'Heading',
+      fields: { text: field({ type: 'text', label: 'Text', name: 'text' }) },
+    })
+    const sectionBlock = fieldset({
+      type: 'section',
+      name: 'Section',
+      fields: {
+        content: field({
+          type: 'blocks',
+          label: 'Content',
+          name: 'content',
+          ...withFieldsets([noteBlock, headingBlock]),
+        }),
+      },
+    })
+
+    it('takes the fields of every tab of a block type', () => {
+      const schema = generateKirbyBlocksSchema(withFieldsets([noteBlock]))
+
+      expect(() =>
+        schema.parse({ type: 'note', content: { text: 'Hi', tone: 'calm' } }),
+      ).not.toThrow()
+      // Missing the required `tone` field of the `settings` tab.
+      expect(() => schema.parse({ type: 'note', content: { text: 'Hi' } })).toThrow()
+    })
+
+    it('leaves out an excluded block type, in a nested blocks field too', () => {
+      const schema = generateKirbyBlocksSchema(
+        withFieldsets([noteBlock, headingBlock, sectionBlock]),
+        { excludedBlocks: ['heading'] },
+      )
+      const note = { type: 'note', content: { text: 'Hi', tone: 'calm' } }
+      const heading = { type: 'heading', content: { text: 'Hi' } }
+
+      expect(() => schema.parse({ type: 'section', content: { content: [note] } })).not.toThrow()
+      expect(() => schema.parse(heading)).toThrow()
+      expect(() => schema.parse({ type: 'section', content: { content: [heading] } })).toThrow()
     })
   })
 })

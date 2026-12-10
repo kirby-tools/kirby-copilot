@@ -1,7 +1,6 @@
 export const PLUGIN_CONTEXT_API_ROUTE = '__copilot__/context'
 export const PLUGIN_BUTTON_OPTIONS_API_ROUTE = '__copilot__/button-options'
 export const PLUGIN_MODEL_FIELDS_API_ROUTE = '__copilot__/model-fields'
-export const PLUGIN_FIELDSETS_API_ROUTE = '__copilot__/fieldsets'
 export const PLUGIN_PROXY_API_ROUTE = '__copilot__/proxy'
 export const PLUGIN_AGENTS_CONSENT_API_ROUTE = '__copilot__/agents/consent'
 export const PLUGIN_AGENTS_LAST_WRITE_API_ROUTE = '__copilot__/agents/last-write'

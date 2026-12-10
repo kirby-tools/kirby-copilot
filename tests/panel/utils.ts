@@ -2,13 +2,12 @@ import type {
   KirbyAnyFieldProps,
   KirbyBlocksFieldProps,
   KirbyFieldProps,
-  KirbyFieldsetProps,
   KirbyLayoutFieldProps,
   KirbyObjectFieldProps,
   KirbyStructureFieldProps,
 } from 'kirby-types'
 import type { z } from 'zod'
-import type { KirbyFieldset } from '../../src/panel/types'
+import type { DescribedFieldset } from '../../src/panel/schemas/types'
 import { expect } from 'vitest'
 
 export function assertSchema(schema: z.ZodType | undefined): z.ZodType {
@@ -60,22 +59,10 @@ export function blocksField(
   name: string,
   blockTypes: Record<string, Record<string, KirbyFieldProps>>,
 ): KirbyBlocksFieldProps {
-  const fieldsets = {} as KirbyBlocksFieldProps['fieldsets']
-  for (const [blockType, fields] of Object.entries(blockTypes)) {
-    fieldsets[blockType] = {
-      tabs: {
-        content: {
-          name: 'content',
-          fields,
-        },
-      },
-    } as unknown as KirbyFieldsetProps
-  }
-
   return field({
     type: 'blocks',
     name,
-    fieldsets,
+    ...withBlockTypes(blockTypes),
   }) as unknown as KirbyBlocksFieldProps
 }
 
@@ -84,18 +71,6 @@ export function layoutField(
   blockTypes: Record<string, Record<string, KirbyFieldProps>>,
   settingsTabs?: Record<string, Record<string, KirbyFieldProps>>,
 ): KirbyLayoutFieldProps {
-  const fieldsets = {} as KirbyLayoutFieldProps['fieldsets']
-  for (const [blockType, fields] of Object.entries(blockTypes)) {
-    fieldsets[blockType] = {
-      tabs: {
-        content: {
-          name: 'content',
-          fields,
-        },
-      },
-    } as unknown as KirbyFieldsetProps
-  }
-
   const settings = settingsTabs
     ? {
         tabs: Object.fromEntries(
@@ -107,19 +82,32 @@ export function layoutField(
   return field({
     type: 'layout',
     name,
-    fieldsets,
+    ...withBlockTypes(blockTypes),
     settings,
   }) as unknown as KirbyLayoutFieldProps
 }
 
-/**
- * Creates a fieldset (block type) definition.
- */
-export function fieldset(
-  partial: Partial<KirbyFieldset> & Pick<KirbyFieldset, 'type' | 'name'>,
-): KirbyFieldset {
+export function fieldset({
+  fields = {},
+  ...partial
+}: Partial<DescribedFieldset> &
+  Pick<DescribedFieldset, 'type' | 'name'> & {
+    fields?: Record<string, KirbyFieldProps>
+  }): DescribedFieldset {
   return {
-    fields: {},
+    tabs: { content: { fields } },
     ...partial,
+  } as DescribedFieldset
+}
+
+export function withFieldsets(fieldsets: DescribedFieldset[]) {
+  return {
+    fieldsets: Object.fromEntries(fieldsets.map((fieldset) => [fieldset.type, fieldset])),
   }
+}
+
+function withBlockTypes(blockTypes: Record<string, Record<string, KirbyFieldProps>>) {
+  return withFieldsets(
+    Object.entries(blockTypes).map(([type, fields]) => fieldset({ type, name: type, fields })),
+  )
 }

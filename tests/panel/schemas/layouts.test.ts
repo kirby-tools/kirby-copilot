@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { generateKirbyLayoutsSchema } from '../../../src/panel/schemas/layouts'
-import { field, fieldset } from '../utils'
+import { field, fieldset, withFieldsets } from '../utils'
 
 const textBlock = fieldset({
   type: 'text',
@@ -17,11 +17,11 @@ const textBlock = fieldset({
 
 describe('generateKirbyLayoutsSchema', () => {
   it('throws when no fieldsets are supplied', () => {
-    expect(() => generateKirbyLayoutsSchema([])).toThrow('No fieldsets available')
+    expect(() => generateKirbyLayoutsSchema(withFieldsets([]))).toThrow('No fieldsets available')
   })
 
   it('parses a single-column full-width layout with a block', () => {
-    const schema = generateKirbyLayoutsSchema([textBlock])
+    const schema = generateKirbyLayoutsSchema(withFieldsets([textBlock]))
 
     expect(() =>
       schema.parse({
@@ -36,7 +36,8 @@ describe('generateKirbyLayoutsSchema', () => {
   })
 
   it('parses a multi-column layout declared in `layouts`', () => {
-    const schema = generateKirbyLayoutsSchema([textBlock], {
+    const schema = generateKirbyLayoutsSchema({
+      ...withFieldsets([textBlock]),
       layouts: [['1/1'], ['1/2', '1/2']],
     })
 
@@ -57,7 +58,8 @@ describe('generateKirbyLayoutsSchema', () => {
   })
 
   it('rejects columns whose `width` is not in the declared layouts', () => {
-    const schema = generateKirbyLayoutsSchema([textBlock], {
+    const schema = generateKirbyLayoutsSchema({
+      ...withFieldsets([textBlock]),
       layouts: [['1/2', '1/2']],
     })
 
@@ -69,7 +71,7 @@ describe('generateKirbyLayoutsSchema', () => {
   })
 
   it('rejects blocks whose `type` is not a known fieldset', () => {
-    const schema = generateKirbyLayoutsSchema([textBlock])
+    const schema = generateKirbyLayoutsSchema(withFieldsets([textBlock]))
 
     expect(() =>
       schema.parse({

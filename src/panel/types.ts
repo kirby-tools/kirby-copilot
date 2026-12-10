@@ -1,5 +1,5 @@
 import type { PluginContext } from '@kirby-tools/licensing'
-import type { KirbyFieldProps, KirbyModelImage } from 'kirby-types'
+import type { KirbyModelImage } from 'kirby-types'
 import type { LogLevel, ReasoningEffort } from './constants'
 
 export type OutputFormat = 'text' | 'markdown' | 'rich-text'
@@ -68,23 +68,6 @@ export interface ButtonOptionsResponse {
 
 export interface PluginContextResponse extends PluginContext {
   config: PluginConfig
-}
-
-/**
- * Block type as returned by the `__copilot__/fieldsets` API endpoint: a
- * simplified shape of the blueprint fieldset, not the full
- * `KirbyFieldsetProps`.
- *
- * @see https://getkirby.com/docs/reference/panel/fields/blocks
- */
-export interface KirbyFieldset {
-  /** Translated, human-readable block label, not an identifier. */
-  name: string
-  /** Block type identifier (e.g., `text`, `heading`, `image`). */
-  type: string
-  /** Description of the block's purpose, defined in the block blueprint. */
-  description?: string | null
-  fields?: Record<string, KirbyFieldProps>
 }
 
 export interface ConnectedAgent {

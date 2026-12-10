@@ -97,6 +97,15 @@ final class CopilotField extends DisplayField
         $props = $target->toArray();
         unset($props['value']);
 
+        // The Panel builds the response format of a blocks or layout field
+        // from its fieldsets.
+        if (is_array($props['fieldsets'] ?? null)) {
+            $name = $target->name();
+            $props['fieldsets'] = PanelFields::normalize(
+                CopilotOptions::merge([$name => $props], $this->model()->blueprint()->fields())
+            )[$name]['fieldsets'];
+        }
+
         return $props;
     }
 

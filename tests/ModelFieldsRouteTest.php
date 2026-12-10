@@ -77,6 +77,51 @@ final class ModelFieldsRouteTest extends ApiRouteTestCase
     }
 
     #[Test]
+    public function returns_the_description_of_a_block_type_with_its_fieldset(): void
+    {
+        $fields = $this->callModelFieldsRoute(['path' => 'site'], [
+            'blueprints' => [
+                'blocks/faq' => ['name' => 'FAQ', 'description' => 'Questions with their answers', 'fields' => ['question' => ['type' => 'text']]],
+                'site' => ['fields' => [
+                    'body' => ['type' => 'blocks', 'fieldsets' => [
+                        'faq',
+                        'note' => ['name' => 'Note', 'description' => 'An aside for the reader', 'fields' => ['text' => ['type' => 'writer']]]
+                    ]]
+                ]]
+            ]
+        ]);
+
+        $this->assertSame('Questions with their answers', $fields['body']['fieldsets']['faq']['description']);
+        $this->assertSame('An aside for the reader', $fields['body']['fieldsets']['note']['description']);
+    }
+
+    #[Test]
+    public function returns_the_description_of_a_block_type_in_a_fieldset_group_and_in_a_nested_blocks_field(): void
+    {
+        $fields = $this->callModelFieldsRoute(['path' => 'site'], [
+            'blueprints' => [
+                'blocks/faq' => ['name' => 'FAQ', 'description' => 'Questions with their answers', 'fields' => ['question' => ['type' => 'text']]],
+                'site' => ['fields' => [
+                    'body' => ['type' => 'blocks', 'fieldsets' => [
+                        'sections' => ['type' => 'group', 'fieldsets' => [
+                            'faq',
+                            'section' => ['name' => 'Section', 'fields' => ['content' => ['type' => 'blocks', 'fieldsets' => ['faq']]]]
+                        ]]
+                    ]]
+                ]]
+            ]
+        ]);
+
+        $fieldsets = $fields['body']['fieldsets'];
+
+        $this->assertSame('Questions with their answers', $fieldsets['faq']['description']);
+        $this->assertSame(
+            'Questions with their answers',
+            $fieldsets['section']['tabs']['content']['fields']['content']['fieldsets']['faq']['description']
+        );
+    }
+
+    #[Test]
     public function returns_the_copilot_options_of_a_layout_settings_field(): void
     {
         $fields = $this->callModelFieldsRoute(['path' => 'site'], [

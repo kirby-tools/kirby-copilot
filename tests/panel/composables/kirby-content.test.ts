@@ -1,6 +1,22 @@
 import type { KirbyLayout } from 'kirby-types'
-import { describe, expect, it } from 'vitest'
-import { createItemNormalizer } from '../../../src/panel/composables/kirby-content'
+import { describe, expect, it, vi } from 'vitest'
+import { createItemNormalizer, getItemSchema } from '../../../src/panel/composables/kirby-content'
+import { blocksField, field } from '../utils'
+
+vi.mock('../../../src/panel/composables/plugin', () => ({
+  usePluginContext: async () => ({ config: { excludedBlocks: ['heading'] } }),
+}))
+
+describe('getItemSchema', () => {
+  const text = field({ type: 'text', name: 'text', label: 'Text' })
+
+  it('leaves the block types the plugin config excludes out of the schema', async () => {
+    const schema = await getItemSchema(blocksField('body', { note: { text }, heading: { text } }))
+
+    expect(() => schema.parse({ type: 'heading', content: { text: 'Hi' } })).toThrow()
+    expect(() => schema.parse({ type: 'note', content: { text: 'Hi' } })).not.toThrow()
+  })
+})
 
 describe('createItemNormalizer', () => {
   it('gives the block at a position the same ID in every partial of a run', () => {

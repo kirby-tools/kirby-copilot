@@ -10,10 +10,9 @@ import { z } from 'zod'
 import {
   createItemNormalizer,
   ensurePlaygroundApiKey,
+  getItemSchema,
   openComposer,
   startSession,
-  useBlocks,
-  useLayouts,
   useModelFields,
 } from '../composables'
 import { PLUGIN_BUTTON_OPTIONS_API_ROUTE } from '../constants'
@@ -128,11 +127,9 @@ function createSessionOptions(
       if (!selectedFieldNames.value.includes(field.name) || field.name in baseContent) continue
 
       schemas[field.name] ??=
-        field.type === 'layout'
-          ? z.array(await useLayouts().getZodSchema(field as KirbyLayoutFieldProps))
-          : field.type === 'blocks'
-            ? z.array(await useBlocks().getZodSchema(field as KirbyBlocksFieldProps))
-            : fieldToZodSchema(field)
+        field.type === 'layout' || field.type === 'blocks'
+          ? z.array(await getItemSchema(field as KirbyBlocksFieldProps | KirbyLayoutFieldProps))
+          : fieldToZodSchema(field)
       if (!schemas[field.name]) continue
 
       const fieldContent = currentContent.value[field.name]

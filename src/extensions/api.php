@@ -11,13 +11,10 @@ use JohannSchopplich\Copilot\Licensing;
 use JohannSchopplich\Copilot\PanelContext;
 use JohannSchopplich\Copilot\PanelFields;
 use JohannSchopplich\Copilot\ViewButtonOptions;
-use Kirby\Blueprint\Blueprint;
 use Kirby\Cms\App;
 use Kirby\Cms\Find;
 use Kirby\Cms\Language;
 use Kirby\Exception\InvalidArgumentException;
-use Kirby\Toolkit\I18n;
-use Kirby\Toolkit\Str;
 use KirbyTools\Utils\FieldResolver;
 
 return [
@@ -70,112 +67,6 @@ return [
 
                 // Bypass Kirby's response pipeline.
                 exit;
-            }
-        ],
-        [
-            'pattern' => '__copilot__/fieldsets',
-            'method' => 'GET',
-            'action' => function () use ($kirby) {
-                // Use `Blueprint::extend()` + `Blueprint::fieldsProps()` instead of
-                // `Fieldsets::factory()`, which internally evaluates computed field
-                // properties (e.g. query-based options) and crashes without a model.
-
-                $blockBlueprints = [];
-
-                foreach ($kirby->extensions('blueprints') as $name => $blueprint) {
-                    if (str_starts_with($name, 'blocks/')) {
-                        $blockType = substr($name, 7);
-                        $blockBlueprints[$blockType] = $name;
-                    }
-                }
-
-                $blocksDir = $kirby->root('blueprints') . '/blocks';
-
-                if (is_dir($blocksDir)) {
-                    foreach (glob($blocksDir . '/*.yml') as $blockFile) {
-                        $blockType = basename($blockFile, '.yml');
-                        $blockBlueprints[$blockType] = 'blocks/' . $blockType;
-                    }
-                }
-
-                $result = [];
-
-                foreach ($blockBlueprints as $blockType => $blueprintName) {
-                    try {
-                        $props = Blueprint::extend($blueprintName);
-                        $props['type'] ??= $blockType;
-
-                        $fields = [];
-                        // A non-array `tabs` value counts as "no tabs" and is resolved
-                        // through `fields` instead of being iterated.
-                        $tabs = is_array($props['tabs'] ?? null) ? $props['tabs'] : [];
-
-                        if ($tabs === []) {
-                            $fields = Blueprint::fieldsProps($props['fields'] ?? []);
-                        } else {
-                            foreach ($tabs as $tab) {
-                                $tab = Blueprint::extend($tab);
-                                $tabFields = Blueprint::fieldsProps($tab['fields'] ?? []);
-                                $fields = array_merge($fields, $tabFields);
-                            }
-                        }
-
-                        $name = $props['name'] ?? $props['title'] ?? Str::label($blockType);
-                        $name = I18n::translate($name, $name);
-
-                        $normalizeFieldProps = static function (array $fields) use (&$normalizeFieldProps): array {
-                            foreach ($fields as &$field) {
-                                foreach (['label', 'help', 'placeholder'] as $prop) {
-                                    if (isset($field[$prop])) {
-                                        $field[$prop] = I18n::translate($field[$prop], $field[$prop]);
-                                    }
-                                }
-
-                                if (isset($field['options']) && is_array($field['options'])) {
-                                    $options = $field['options'];
-
-                                    if (isset($options[0]['value'])) {
-                                        // Already in resolved format, nothing to normalize.
-                                    } elseif (isset($options['type'])) {
-                                        // Query/API definitions can't be resolved without a model.
-                                        $field['options'] = [];
-                                    } else {
-                                        $normalizedData = [];
-                                        foreach ($options as $key => $option) {
-                                            if (is_array($option)) {
-                                                $normalizedData[] = $option;
-                                            } elseif (is_string($key)) {
-                                                $normalizedData[] = ['text' => (string)$option, 'value' => $key];
-                                            } else {
-                                                $normalizedData[] = ['text' => (string)$option, 'value' => $option];
-                                            }
-                                        }
-                                        $field['options'] = $normalizedData;
-                                    }
-                                }
-
-                                if (isset($field['fields']) && is_array($field['fields'])) {
-                                    $field['fields'] = $normalizeFieldProps($field['fields']);
-                                }
-                            }
-
-                            return $fields;
-                        };
-
-                        $result[] = [
-                            'name' => $name,
-                            'type' => $blockType,
-                            'description' => $props['description'] ?? null,
-                            'fields' => PanelFields::normalize($normalizeFieldProps($fields)),
-                        ];
-                    } catch (\Throwable) {
-                        // Skip blocks with invalid blueprints so one bad
-                        // block doesn't break the entire endpoint.
-                        continue;
-                    }
-                }
-
-                return $result;
             }
         ],
         [

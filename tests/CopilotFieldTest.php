@@ -53,6 +53,28 @@ final class CopilotFieldTest extends ApiRouteTestCase
     }
 
     #[Test]
+    public function field_resolves_the_fieldsets_of_a_blocks_target_as_the_model_fields_route_does(): void
+    {
+        $app = self::bootApp([
+            'blueprints' => [
+                'blocks/faq' => ['name' => 'FAQ', 'description' => 'Questions with their answers', 'fields' => [
+                    'question' => ['type' => 'text', 'help' => 'Ends with a **question mark**']
+                ]],
+                'pages/default' => ['fields' => [
+                    'body' => ['type' => 'blocks', 'fieldsets' => ['faq']],
+                    'copilot' => ['type' => 'copilot', 'field' => 'body']
+                ]]
+            ],
+            'site' => ['children' => [['slug' => 'test']]]
+        ]);
+
+        $fieldset = $this->formField($app)->field()['fieldsets']['faq'];
+
+        $this->assertSame('Questions with their answers', $fieldset['description']);
+        $this->assertSame('Ends with a question mark', $fieldset['tabs']['content']['fields']['question']['help']);
+    }
+
+    #[Test]
     public function field_keeps_the_name_of_a_target_the_model_lacks(): void
     {
         $this->assertSame('missing', $this->formField($this->appWithField(['field' => 'missing']))->field());

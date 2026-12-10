@@ -1,35 +1,47 @@
 import type { KirbyLayoutFieldProps } from 'kirby-types'
-import type { KirbyFieldset } from '../types'
-import type { SchemaContext } from './types'
+import type { BlockSchemaOptions, DescribedFieldset } from './types'
 import { z } from 'zod'
 import fieldHints from '../../field-hints.json'
-import { generateBlockSchema } from './blocks'
+import { generateBlockSchemas } from './blocks'
 
 export function generateKirbyLayoutsSchema(
-  fieldsets: KirbyFieldset[],
-  fieldConfig: Partial<KirbyLayoutFieldProps> = {},
+  field: Pick<KirbyLayoutFieldProps, 'fieldsets'> & Partial<Pick<KirbyLayoutFieldProps, 'layouts'>>,
+  options?: BlockSchemaOptions,
 ) {
-  if (!fieldsets || fieldsets.length === 0) {
+  const fieldsets: Record<string, DescribedFieldset> | undefined = field.fieldsets
+
+  if (!fieldsets || Object.keys(fieldsets).length === 0) {
     throw new Error('No fieldsets available for layout schema generation')
   }
 
-  const layouts = fieldConfig.layouts ?? [['1/1']]
-  const layoutWidths = extractLayoutWidths(layouts)
+  const blockSchemas = generateBlockSchemas(fieldsets, options)
 
-  const context: SchemaContext = {
-    fieldsets,
-    // Context is omitted to prevent infinite recursion (self-referential blocks)
-    // and to keep the generated JSON schema small for AI structured output.
-    generateBlockSchema: (fieldset) => generateBlockSchema(fieldset),
+  if (blockSchemas.length === 0) {
+    throw new Error('No valid block schemas could be generated from the provided fieldsets')
   }
 
-  const layoutSchema = generateLayoutSchema(fieldsets, layoutWidths, context)
+  const layouts = field.layouts ?? [['1/1']]
+  const blockUnion = blockSchemas.length > 1 ? z.union(blockSchemas) : blockSchemas[0]!
+
+  const columnSchema = z
+    .object({
+      width: z
+        .enum(extractLayoutWidths(layouts))
+        .describe(`Column width fraction to use, e.g. "1/2"`),
+      blocks: z.array(blockUnion).describe('Array of blocks contained in this column'),
+    })
+    .strict()
 
   const layoutCombinations = layouts.map((layout) => `"${layout}"`).join(', ')
 
-  return layoutSchema.describe(
-    `${fieldHints.layout}. Available layout combinations: ${layoutCombinations}. Use these exact column width combinations when creating layouts.`,
-  )
+  return z
+    .object({
+      columns: z.array(columnSchema).min(1).describe('Array of columns in this layout'),
+    })
+    .strict()
+    .describe(
+      `${fieldHints.layout}. Available layout combinations: ${layoutCombinations}. Use these exact column width combinations when creating layouts.`,
+    )
 }
 
 function extractLayoutWidths(layouts: KirbyLayoutFieldProps['layouts']) {
@@ -44,37 +56,4 @@ function extractLayoutWidths(layouts: KirbyLayoutFieldProps['layouts']) {
   }
 
   return [...widths]
-}
-
-function generateLayoutSchema(
-  fieldsets: KirbyFieldset[],
-  layoutWidths: string[],
-  context: SchemaContext,
-) {
-  const columnSchema = generateLayoutColumnSchema(fieldsets, layoutWidths, context)
-
-  return z
-    .object({
-      columns: z.array(columnSchema).min(1).describe('Array of columns in this layout'),
-    })
-    .strict()
-}
-
-function generateLayoutColumnSchema(
-  fieldsets: KirbyFieldset[],
-  layoutWidths: string[],
-  context: SchemaContext,
-) {
-  const blockSchemas = fieldsets
-    .map((fieldset) => generateBlockSchema(fieldset, context))
-    .filter((schema) => schema != null)
-
-  const blockUnion = blockSchemas.length > 1 ? z.union(blockSchemas) : blockSchemas[0]!
-
-  return z
-    .object({
-      width: z.enum(layoutWidths).describe(`Column width fraction to use, e.g. "1/2"`),
-      blocks: z.array(blockUnion).describe('Array of blocks contained in this column'),
-    })
-    .strict()
 }

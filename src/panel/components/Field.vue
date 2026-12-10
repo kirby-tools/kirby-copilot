@@ -20,11 +20,10 @@ import {
   createItemNormalizer,
   endActiveSession,
   ensurePlaygroundApiKey,
+  getItemSchema,
   openComposer,
   startSession,
-  useBlocks,
   useFilePreviews,
-  useLayouts,
   usePluginContext,
 } from '../composables'
 import { SUPPORTED_FILE_MIME_TYPES, SUPPORTED_IMAGE_MIME_TYPES } from '../constants'
@@ -213,10 +212,9 @@ function createSessionOptions(field: KirbyFieldProps): SessionOptions {
     },
     prepareRun: isStructured
       ? async () => {
-          const schema =
-            fieldType === 'layout'
-              ? await useLayouts().getZodSchema(field as KirbyLayoutFieldProps)
-              : await useBlocks().getZodSchema(field as KirbyBlocksFieldProps)
+          const schema = await getItemSchema(
+            field as KirbyBlocksFieldProps | KirbyLayoutFieldProps,
+          )
           const { Output } = await loadAISDK()
 
           return { output: Output.array({ element: schema as z.ZodObject }) }

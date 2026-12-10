@@ -4,77 +4,18 @@ import type {
   KirbyLayout,
   KirbyLayoutFieldProps,
 } from 'kirby-types'
-import type { KirbyFieldset } from '../types'
-import { createSharedRequest, usePanel } from 'kirbyuse'
-import { PLUGIN_FIELDSETS_API_ROUTE } from '../constants'
 import { generateKirbyBlocksSchema } from '../schemas/blocks'
 import { generateKirbyLayoutsSchema } from '../schemas/layouts'
 import { usePluginContext } from './plugin'
 
-const fieldsets = createSharedRequest(() =>
-  usePanel().api.get<KirbyFieldset[]>(PLUGIN_FIELDSETS_API_ROUTE, undefined, {
-    silent: true,
-  }),
-)
+export async function getItemSchema(field: KirbyBlocksFieldProps | KirbyLayoutFieldProps) {
+  const { excludedBlocks } = (await usePluginContext()).config
+  // The option reaches the Panel as the site config holds it.
+  const options = { excludedBlocks: Array.isArray(excludedBlocks) ? excludedBlocks : [] }
 
-export function useBlocks() {
-  async function getZodSchema(fieldConfig: KirbyBlocksFieldProps) {
-    let currentFieldsets = await fieldsets.get()
-    const { config } = await usePluginContext()
-
-    const { excludedBlocks } = config
-    if (Array.isArray(excludedBlocks)) {
-      currentFieldsets = currentFieldsets.filter(
-        (fieldset) => !excludedBlocks.includes(fieldset.type),
-      )
-    }
-
-    if (fieldConfig.fieldsets) {
-      const fieldsetTypes = Array.isArray(fieldConfig.fieldsets)
-        ? fieldConfig.fieldsets
-        : Object.keys(fieldConfig.fieldsets)
-
-      currentFieldsets = currentFieldsets.filter((fieldset) =>
-        fieldsetTypes.includes(fieldset.type),
-      )
-    }
-
-    return generateKirbyBlocksSchema(currentFieldsets)
-  }
-
-  return {
-    getZodSchema,
-  }
-}
-
-export function useLayouts() {
-  async function getZodSchema(fieldConfig: KirbyLayoutFieldProps) {
-    let currentFieldsets = await fieldsets.get()
-    const { config } = await usePluginContext()
-
-    const { excludedBlocks } = config
-    if (Array.isArray(excludedBlocks)) {
-      currentFieldsets = currentFieldsets.filter(
-        (fieldset) => !excludedBlocks.includes(fieldset.type),
-      )
-    }
-
-    if (fieldConfig.fieldsets) {
-      const fieldsetTypes = Array.isArray(fieldConfig.fieldsets)
-        ? fieldConfig.fieldsets
-        : Object.keys(fieldConfig.fieldsets)
-
-      currentFieldsets = currentFieldsets.filter((fieldset) =>
-        fieldsetTypes.includes(fieldset.type),
-      )
-    }
-
-    return generateKirbyLayoutsSchema(currentFieldsets, fieldConfig)
-  }
-
-  return {
-    getZodSchema,
-  }
+  return field.type === 'layout'
+    ? generateKirbyLayoutsSchema(field, options)
+    : generateKirbyBlocksSchema(field, options)
 }
 
 /**
