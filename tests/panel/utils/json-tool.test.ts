@@ -12,11 +12,16 @@ describe('jsonToolMiddleware', () => {
     const { model, result } = run([finish('stop')])
     await result.consumeStream()
 
-    const { responseFormat, toolChoice, tools } = model.doStreamCalls[0]!
+    const { prompt, responseFormat, toolChoice, tools } = model.doStreamCalls[0]!
 
     expect(responseFormat).toBeUndefined()
     expect(toolChoice).toEqual({ type: 'auto' })
     expect(tools).toMatchObject([{ name: 'json', inputSchema: { required: ['title'] } }])
+    expect(prompt).toMatchObject([
+      { role: 'system', content: 'Write briefly.' },
+      { role: 'system', content: 'Respond by calling the `json` tool.' },
+      { role: 'user' },
+    ])
   })
 
   it('reads the output from the input of the json tool, without the text before it', async () => {
@@ -56,7 +61,7 @@ describe('jsonToolMiddleware', () => {
     expect(await result.output).toEqual({ title: 'Quiet garden' })
   })
 
-  it('leaves a request without a schema as it is', async () => {
+  it('adds no json tool to a request without an output schema', async () => {
     const { model, result } = run([finish('stop')], null)
     await result.consumeStream()
 
@@ -76,6 +81,7 @@ function run(parts: LanguageModelV4StreamPart[], runOutput: typeof output | null
   const result = streamText({
     model: wrapLanguageModel({ model, middleware: jsonToolMiddleware }),
     output: runOutput ?? undefined,
+    instructions: 'Write briefly.',
     prompt: 'Name a garden.',
   })
 

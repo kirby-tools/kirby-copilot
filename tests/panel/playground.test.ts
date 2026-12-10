@@ -31,7 +31,7 @@ describe('persistPlaygroundSettings', () => {
     })
   })
 
-  it('brings the pick of the browser session back once it is installed', () => {
+  it('brings the pick of the browser session back into the first view', () => {
     sessionStorage.setItem(
       'kirby$copilot$playgroundSettings',
       JSON.stringify({ modelprovider: 'anthropic' }),
