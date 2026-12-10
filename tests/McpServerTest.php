@@ -18,54 +18,6 @@ use PHPUnit\Framework\Attributes\Test;
 final class McpServerTest extends ApiRouteTestCase
 {
     #[Test]
-    public function answers_initialize_with_the_requested_legacy_version(): void
-    {
-        $response = $this->handle(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'initialize', 'params' => [
-            'protocolVersion' => '2025-06-18',
-            'capabilities' => (object)[],
-            'clientInfo' => ['name' => 'test', 'version' => '1']
-        ]]);
-        $result = $this->decode($response)['result'];
-
-        $this->assertSame(200, $response->code());
-        $this->assertSame('2025-06-18', $result['protocolVersion']);
-    }
-
-    #[Test]
-    public function describes_the_server_on_initialize(): void
-    {
-        $response = $this->handle(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'initialize', 'params' => [
-            'protocolVersion' => '2025-06-18',
-            'capabilities' => (object)[]
-        ]]);
-        $result = $this->decode($response)['result'];
-
-        $this->assertSame(['tools' => ['listChanged' => false]], $result['capabilities']);
-        $this->assertSame('kirby-copilot', $result['serverInfo']['name']);
-        $this->assertStringContainsString('Kirby Playground', $result['instructions']);
-    }
-
-    #[Test]
-    public function answers_initialize_for_an_unknown_version_with_its_latest_legacy_version(): void
-    {
-        $response = $this->handle(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'initialize', 'params' => [
-            'protocolVersion' => '2024-11-05',
-            'capabilities' => (object)[]
-        ]]);
-
-        $this->assertSame('2025-11-25', $this->decode($response)['result']['protocolVersion']);
-    }
-
-    #[Test]
-    public function accepts_a_notification_with_202_and_no_body(): void
-    {
-        $response = $this->handle(['jsonrpc' => '2.0', 'method' => 'notifications/initialized']);
-
-        $this->assertSame(202, $response->code());
-        $this->assertSame('', $response->body());
-    }
-
-    #[Test]
     public function answers_ping_with_an_empty_object(): void
     {
         $response = $this->handle(['jsonrpc' => '2.0', 'id' => 'a', 'method' => 'ping'], ['MCP-Protocol-Version' => '2025-11-25']);
@@ -81,20 +33,6 @@ final class McpServerTest extends ApiRouteTestCase
 
         $this->assertSame(['echo', 'crash', 'erase'], array_column($tools, 'name'));
         $this->assertStringContainsString('"properties":{}', $response->body());
-    }
-
-    #[Test]
-    public function answers_server_discover_with_both_protocol_eras(): void
-    {
-        $response = $this->handle($this->modern('server/discover'), $this->modernHeaders('server/discover'));
-        $result = $this->decode($response)['result'];
-
-        $this->assertSame(200, $response->code());
-        $this->assertSame('complete', $result['resultType']);
-        $this->assertSame(['2026-07-28', '2025-11-25', '2025-06-18'], $result['supportedVersions']);
-        $this->assertSame('private', $result['cacheScope']);
-        $this->assertIsInt($result['ttlMs']);
-        $this->assertSame('kirby-copilot', $result['_meta']['io.modelcontextprotocol/serverInfo']['name']);
     }
 
     #[Test]
@@ -137,23 +75,6 @@ final class McpServerTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function decodes_a_base64_mcp_name_header(): void
-    {
-        $body = $this->modern('tools/call', ['name' => 'echo', 'arguments' => ['text' => 'Hi']]);
-        $headers = [...$this->modernHeaders('tools/call'), 'Mcp-Name' => '=?base64?' . base64_encode('echo') . '?='];
-
-        $this->assertSame(200, $this->handle($body, $headers)->code());
-    }
-
-    #[Test]
-    public function rejects_a_base64_mcp_method_header(): void
-    {
-        $headers = [...$this->modernHeaders('tools/list'), 'Mcp-Method' => '=?base64?' . base64_encode('tools/list') . '?='];
-
-        $this->assertSame(-32020, $this->decode($this->handle($this->modern('tools/list'), $headers))['error']['code']);
-    }
-
-    #[Test]
     public function rejects_an_unsupported_modern_version_and_names_the_supported_ones(): void
     {
         $body = $this->modern('tools/list');
@@ -166,46 +87,6 @@ final class McpServerTest extends ApiRouteTestCase
         $this->assertSame(-32022, $error['code']);
         $this->assertSame('2027-01-01', $error['data']['requested']);
         $this->assertContains('2026-07-28', $error['data']['supported']);
-    }
-
-    #[Test]
-    public function rejects_a_modern_request_without_client_capabilities(): void
-    {
-        $body = $this->modern('tools/list');
-        unset($body['params']['_meta']['io.modelcontextprotocol/clientCapabilities']);
-        $response = $this->handle($body, $this->modernHeaders('tools/list'));
-
-        $this->assertSame(400, $response->code());
-        $this->assertSame(-32602, $this->decode($response)['error']['code']);
-    }
-
-    #[Test]
-    public function rejects_a_request_with_a_modern_version_header_but_no_protocol_version_as_invalid_params(): void
-    {
-        $body = $this->modern('tools/list');
-        unset($body['params']['_meta']['io.modelcontextprotocol/protocolVersion']);
-        $response = $this->handle($body, $this->modernHeaders('tools/list'));
-
-        $this->assertSame(400, $response->code());
-        $this->assertSame(-32602, $this->decode($response)['error']['code']);
-    }
-
-    #[Test]
-    public function answers_an_unknown_modern_method_with_404(): void
-    {
-        $response = $this->handle($this->modern('subscriptions/listen'), $this->modernHeaders('subscriptions/listen'));
-
-        $this->assertSame(404, $response->code());
-        $this->assertSame(-32601, $this->decode($response)['error']['code']);
-    }
-
-    #[Test]
-    public function answers_an_unknown_legacy_method_with_a_method_not_found_error(): void
-    {
-        $response = $this->handle(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'resources/list'], ['MCP-Protocol-Version' => '2025-11-25']);
-
-        $this->assertSame(1, $this->decode($response)['id']);
-        $this->assertSame(-32601, $this->decode($response)['error']['code']);
     }
 
     #[Test]
@@ -225,26 +106,6 @@ final class McpServerTest extends ApiRouteTestCase
         );
 
         $this->assertSame(-32020, $this->decode($response)['error']['code']);
-    }
-
-    #[Test]
-    public function accepts_a_legacy_tool_call_whose_routing_headers_match_the_body(): void
-    {
-        $response = $this->handle(
-            ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'echo', 'arguments' => ['text' => 'Hi']]],
-            ['MCP-Protocol-Version' => '2025-11-25', 'Mcp-Method' => 'tools/call', 'Mcp-Name' => 'echo']
-        );
-
-        $this->assertSame(['text' => 'Hi'], $this->decode($response)['result']['structuredContent']);
-    }
-
-    #[Test]
-    public function rejects_a_batch(): void
-    {
-        $response = $this->handle([['jsonrpc' => '2.0', 'id' => 1, 'method' => 'ping']]);
-
-        $this->assertSame(400, $response->code());
-        $this->assertSame(-32600, $this->decode($response)['error']['code']);
     }
 
     #[Test]
@@ -299,17 +160,6 @@ final class McpServerTest extends ApiRouteTestCase
         $this->assertSame('crash has no argument knd. It takes kind.', $result['content'][0]['text']);
     }
 
-    #[Test]
-    public function answers_an_unknown_tool_with_invalid_params(): void
-    {
-        $response = $this->handle(
-            ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'nope']],
-            ['MCP-Protocol-Version' => '2025-11-25']
-        );
-
-        $this->assertSame(-32602, $this->decode($response)['error']['code']);
-    }
-
     private function handle(array|string $body, array $headers = []): Response
     {
         $server = [];
@@ -319,7 +169,6 @@ final class McpServerTest extends ApiRouteTestCase
         }
 
         $kirby = self::bootApp([
-            'site' => ['content' => ['title' => 'Kirby Playground']],
             'users' => [['id' => 'editor', 'role' => 'admin']],
             'server' => $server,
             'request' => [

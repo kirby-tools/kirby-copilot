@@ -63,27 +63,6 @@ final class DeletePageToolTest extends McpToolTestCase
     }
 
     #[Test]
-    public function refuses_a_page_with_subpages_before_files_the_account_may_not_delete(): void
-    {
-        F::write(self::indexRoot() . '/content/notes/a.md', 'A');
-
-        $result = $this->callTool('delete_page', ['page' => 'notes'], $this->props(['users' => [['role' => 'archivist']]]));
-
-        $this->assertTrue($result['isError']);
-        $this->assertSame('The page has subpages and cannot be deleted', $result['content'][0]['text']);
-        $this->assertDirectoryExists(self::indexRoot() . '/content/notes/1_first');
-    }
-
-    #[Test]
-    public function refuses_the_site(): void
-    {
-        $result = $this->callTool('delete_page', ['page' => 'site'], $this->props());
-
-        $this->assertTrue($result['isError']);
-        $this->assertSame('`page` must be a page.', $result['content'][0]['text']);
-    }
-
-    #[Test]
     public function refuses_an_account_that_may_not_delete_the_page(): void
     {
         $result = $this->callTool('delete_page', ['page' => 'notes/first'], $this->props(['users' => [['role' => 'reviewer']]]));

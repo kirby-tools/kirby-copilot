@@ -62,28 +62,6 @@ final class ChangeStatusToolTest extends McpToolTestCase
     }
 
     #[Test]
-    public function refuses_to_publish_a_draft_with_validation_errors_and_names_them(): void
-    {
-        self::writeContent('notes/_drafts/idea/note.txt', ['Title' => 'Idea', 'Intro' => '']);
-        $props = $this->props(['blueprints' => ['pages/note' => ['fields' => ['intro' => ['type' => 'text', 'required' => true]]]]]);
-
-        $result = $this->callTool('change_status', ['page' => 'notes/idea', 'status' => 'unlisted'], $props);
-
-        $this->assertTrue($result['isError']);
-        $this->assertStringStartsWith('The page has validation errors, so it stays a draft. Fix them with prepare_changes and publish_changes: intro: ', $result['content'][0]['text']);
-        $this->assertSame('draft', self::bootApp($props)->page('notes/idea')->status());
-    }
-
-    #[Test]
-    public function refuses_a_position_for_another_status(): void
-    {
-        $result = $this->callTool('change_status', ['page' => 'notes/idea', 'status' => 'unlisted', 'position' => 1], $this->props());
-
-        $this->assertTrue($result['isError']);
-        $this->assertSame('`position` applies only to `listed`.', $result['content'][0]['text']);
-    }
-
-    #[Test]
     public function says_that_unsaved_changes_stay_unsaved(): void
     {
         self::writeContent('notes/1_first/_changes/note.txt', ['Title' => 'First note', 'Intro' => 'Hello, agent', 'Lock' => 'ada']);

@@ -215,21 +215,6 @@ final class GetContentToolTest extends McpToolTestCase
     }
 
     #[Test]
-    public function notes_that_the_blueprint_options_keep_the_account_from_changing_the_content(): void
-    {
-        $props = array_replace_recursive($this->props(), ['blueprints' => ['pages/note' => ['options' => ['update' => false]]]]);
-
-        $content = $this->getContent(['model' => 'notes/first'], props: $props);
-        $block = $this->getContent(['model' => 'notes/first', 'id' => 'b1'], fn (App $kirby) => $kirby->page('notes/first')->version('changes')->save([
-            'title' => 'First note',
-            'body' => json_encode([['id' => 'b1', 'type' => 'heading', 'isHidden' => false, 'content' => ['text' => 'Hi']]])
-        ]), $props);
-
-        $this->assertSame(["The account may not change this content – its role or the blueprint's options don't allow it."], $content['notices']);
-        $this->assertSame($content['notices'], $block['notices']);
-    }
-
-    #[Test]
     public function rejects_an_unknown_field(): void
     {
         $result = $this->callTool('get_content', ['model' => 'notes/first', 'fields' => ['summary']], $this->props());

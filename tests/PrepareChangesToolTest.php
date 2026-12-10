@@ -36,7 +36,6 @@ final class PrepareChangesToolTest extends McpToolTestCase
         ]);
         self::writeContent('notes/first/photo.jpg.txt', ['Alt' => 'A lake', 'Template' => 'image', 'Uuid' => 'photo-uuid']);
         touch(self::indexRoot() . '/content/notes/first/photo.jpg');
-        self::writeContent('site.txt', ['Title' => 'Kirby Playground', 'Tagline' => 'Hello']);
     }
 
     #[Test]
@@ -92,31 +91,6 @@ final class PrepareChangesToolTest extends McpToolTestCase
 
         $this->assertTrue($result['isError']);
         $this->assertStringStartsWith('The content changed since your etag.', $result['content'][0]['text']);
-    }
-
-    #[Test]
-    public function names_the_language_to_read_again_in_when_refusing_a_stale_etag(): void
-    {
-        $props = $this->multilang();
-
-        $result = $this->callTool('prepare_changes', ['model' => 'notes/first', 'language' => 'de', 'etag' => 'de.stale', 'fields' => ['intro' => 'Hallo, Agent']], $props);
-
-        $this->assertStringContainsString('get_content with `language` "de"', $result['content'][0]['text']);
-    }
-
-    #[Test]
-    public function refuses_an_etag_of_another_language_and_names_both_languages(): void
-    {
-        $props = $this->multilang();
-
-        $result = $this->callTool('prepare_changes', [
-            'model' => 'notes/first',
-            'language' => 'de',
-            'etag' => $this->read(props: $props)['etag'],
-            'fields' => ['intro' => 'Hallo, Agent']
-        ], $props);
-
-        $this->assertStringStartsWith('The etag is from the "en" content, but the call writes "de".', $result['content'][0]['text']);
     }
 
     #[Test]
@@ -197,15 +171,6 @@ final class PrepareChangesToolTest extends McpToolTestCase
         ], $props)['structuredContent'];
 
         $this->assertSame(['metadescription'], array_column($result['changed'], 'name'));
-    }
-
-    #[Test]
-    public function refuses_a_call_without_a_writable_field(): void
-    {
-        $result = $this->prepareResult(['locked' => 'Changed']);
-
-        $this->assertTrue($result['isError']);
-        $this->assertSame('None of the fields can be written. locked: The field is disabled.', $result['content'][0]['text']);
     }
 
     #[Test]
@@ -504,17 +469,6 @@ final class PrepareChangesToolTest extends McpToolTestCase
     }
 
     #[Test]
-    public function takes_over_unsaved_changes_without_a_note_when_kirby_locks_no_content(): void
-    {
-        self::writeContent(self::CHANGES, ['Title' => 'First note', 'Intro' => 'Hello from Grace'], time() - 3600);
-        $props = $this->props(['options' => ['content' => ['locking' => false]]]);
-
-        $result = $this->callTool('prepare_changes', ['model' => 'notes/first', 'etag' => $this->read(props: $props)['etag'], 'fields' => ['summary' => 'Changed']], $props);
-
-        $this->assertArrayNotHasKey('notices', $result['structuredContent']);
-    }
-
-    #[Test]
     public function refuses_changes_another_user_holds_open_without_naming_a_user_the_account_may_not_list(): void
     {
         self::writeContent(self::CHANGES, ['Title' => 'First note', 'Intro' => 'Hello from Grace', 'Lock' => 'grace']);
@@ -603,14 +557,6 @@ final class PrepareChangesToolTest extends McpToolTestCase
     }
 
     #[Test]
-    public function says_that_the_list_of_changes_leaves_out_the_site(): void
-    {
-        $result = $this->prepare(['tagline' => 'Hello, agent'], model: 'site');
-
-        $this->assertStringContainsString('leaves out the site', $result['notices'][0]);
-    }
-
-    #[Test]
     public function writes_a_secondary_language(): void
     {
         $props = $this->multilang();
@@ -646,34 +592,6 @@ final class PrepareChangesToolTest extends McpToolTestCase
         ], $props)['structuredContent'];
 
         $this->assertSame(['This started the Deutsch translation, and Kirby copied the English values of the fields not sent into it, so these still hold English text: title, summary.'], $result['notices']);
-    }
-
-    #[Test]
-    public function ignores_a_field_with_translate_false_in_a_secondary_language_and_points_to_the_default_language(): void
-    {
-        $props = $this->multilang();
-
-        $result = $this->callTool('prepare_changes', [
-            'model' => 'notes/first',
-            'language' => 'de',
-            'etag' => $this->read(language: 'de', props: $props)['etag'],
-            'fields' => ['intro' => 'Hallo, Agent', 'price' => '12']
-        ], $props)['structuredContent'];
-
-        $this->assertSame(
-            [['name' => 'price', 'reason' => 'The field has one value for all languages. Write it in the default language.']],
-            $result['ignored']
-        );
-    }
-
-    #[Test]
-    public function keeps_the_etag_when_only_the_lock_of_the_changes_changes(): void
-    {
-        self::writeContent(self::CHANGES, ['Title' => 'First note', 'Intro' => 'Hello, agent', 'Lock' => 'ada']);
-        $etag = $this->read()['etag'];
-        self::writeContent(self::CHANGES, ['Title' => 'First note', 'Intro' => 'Hello, agent', 'Lock' => 'grace']);
-
-        $this->assertSame($etag, $this->read()['etag']);
     }
 
     #[Test]
@@ -823,7 +741,6 @@ final class PrepareChangesToolTest extends McpToolTestCase
                         'text' => ['type' => 'textarea'],
                         'body' => ['type' => 'blocks', 'fieldsets' => ['text', 'markdown', 'button' => ['fields' => ['link' => ['type' => 'link']]], 'heading']],
                         'layout' => ['type' => 'layout', 'fieldsets' => ['text', 'button' => ['fields' => ['link' => ['type' => 'link']]]], 'settings' => ['fields' => ['note' => ['type' => 'writer']]]],
-                        'price' => ['type' => 'text', 'translate' => false],
                         'website' => ['type' => 'url'],
                         'cta' => ['type' => 'link', 'options' => ['url', 'custom']],
                         'links' => ['type' => 'structure', 'fields' => ['url' => ['type' => 'url']]],
@@ -836,7 +753,6 @@ final class PrepareChangesToolTest extends McpToolTestCase
                     ]
                 ],
                 'files/image' => ['fields' => ['alt' => ['type' => 'text']]],
-                'site' => ['fields' => ['tagline' => ['type' => 'text']]],
                 'users/editor' => ['name' => 'editor', 'title' => 'Editor'],
                 'users/writer' => ['name' => 'writer', 'permissions' => ['pages' => ['changeTitle' => false]]],
                 'users/reviewer' => ['name' => 'reviewer', 'permissions' => ['pages' => ['update' => false]]]

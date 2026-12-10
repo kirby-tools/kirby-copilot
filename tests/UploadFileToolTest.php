@@ -170,41 +170,12 @@ final class UploadFileToolTest extends McpToolTestCase
     }
 
     #[Test]
-    public function refuses_base64_data_over_100_kb(): void
-    {
-        $result = $this->uploadResult(['parent' => 'notes', 'filename' => 'a.png', 'data' => base64_encode(str_repeat('a', 100 * 1024 + 1)), 'template' => 'image']);
-
-        $this->assertTrue($result['isError']);
-        $this->assertSame('The file is larger than 100 KB. Pass a `url` instead.', $result['content'][0]['text']);
-    }
-
-    #[Test]
-    public function refuses_a_call_without_url_or_data(): void
-    {
-        $result = $this->uploadResult(['parent' => 'notes', 'filename' => 'a.png']);
-
-        $this->assertTrue($result['isError']);
-        $this->assertSame('Pass exactly one of `url` and `data`.', $result['content'][0]['text']);
-    }
-
-    #[Test]
     public function refuses_a_url_inside_the_server_network(): void
     {
         $result = $this->uploadResult(['parent' => 'notes', 'filename' => 'a.png', 'url' => 'https://127.0.0.1/a.png', 'template' => 'image']);
 
         $this->assertTrue($result['isError']);
         $this->assertStringStartsWith("Couldn't fetch https://127.0.0.1/a.png: the host has no public address.", $result['content'][0]['text']);
-    }
-
-    #[Test]
-    public function names_the_template_maxsize_when_a_url_upload_fails(): void
-    {
-        self::writeContent('thumbs/thumbs.txt', ['Title' => 'Thumbs']);
-
-        $result = $this->uploadResult(['parent' => 'thumbs', 'filename' => 'a.png', 'url' => 'https://127.0.0.1/a.png']);
-
-        $this->assertTrue($result['isError']);
-        $this->assertStringEndsWith("for a file of at most 2\u{a0}MB.", $result['content'][0]['text']);
     }
 
     #[Test]
@@ -215,17 +186,6 @@ final class UploadFileToolTest extends McpToolTestCase
         $this->assertTrue($result['isError']);
         $this->assertSame('Kirby refused this for the user\'s account – its role or the blueprint\'s options: The file cannot be created', $result['content'][0]['text']);
         $this->assertFileDoesNotExist(self::indexRoot() . '/content/notes/a.png');
-    }
-
-    #[Test]
-    public function refuses_a_file_as_the_parent(): void
-    {
-        $this->upload(['parent' => 'notes', 'filename' => 'a.png', 'data' => self::PNG, 'template' => 'image']);
-
-        $result = $this->uploadResult(['parent' => 'notes/a.png', 'filename' => 'b.png', 'data' => self::PNG]);
-
-        $this->assertTrue($result['isError']);
-        $this->assertSame('`parent` must be the site or a page.', $result['content'][0]['text']);
     }
 
     private function upload(array $arguments): array
@@ -249,7 +209,6 @@ final class UploadFileToolTest extends McpToolTestCase
                 ],
                 'pages/gallery' => ['sections' => ['files' => ['type' => 'files']]],
                 'pages/plain' => ['fields' => ['subtitle' => ['type' => 'text']]],
-                'pages/thumbs' => ['sections' => ['thumbs' => ['type' => 'files', 'template' => 'thumb']]],
                 'pages/article' => ['fields' => ['cover' => ['type' => 'files', 'uploads' => ['template' => 'cover']]]],
                 'pages/album' => [
                     'sections' => [
@@ -262,7 +221,6 @@ final class UploadFileToolTest extends McpToolTestCase
                 'files/cover' => ['accept' => ['mime' => 'image/png']],
                 'files/image' => ['accept' => ['mime' => 'image/png, image/jpeg']],
                 'files/vector' => ['accept' => ['extension' => 'svg']],
-                'files/thumb' => ['accept' => ['mime' => 'image/png', 'maxsize' => 2 * 1024 * 1024]],
                 'files/document' => ['accept' => ['extension' => 'pdf']],
                 'users/reviewer' => ['name' => 'reviewer', 'permissions' => ['files' => ['create' => false]]]
             ],

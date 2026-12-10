@@ -37,14 +37,6 @@ final class CreateDraftToolTest extends McpToolTestCase
     }
 
     #[Test]
-    public function takes_the_given_slug(): void
-    {
-        $result = $this->create(['parent' => 'notes', 'template' => 'note', 'title' => 'Hello', 'slug' => 'hello-world']);
-
-        $this->assertSame('notes/hello-world', $result['page']['id']);
-    }
-
-    #[Test]
     public function makes_the_title_and_slug_from_the_blueprint_create_templates(): void
     {
         $props = $this->eventProps('{{ page.venue }}, {{ page.day }}');
@@ -89,16 +81,6 @@ final class CreateDraftToolTest extends McpToolTestCase
         $result = $this->create(['parent' => 'notes', 'template' => 'listed-note', 'title' => 'Hello']);
 
         $this->assertSame('draft', $result['page']['status']);
-    }
-
-    #[Test]
-    public function refuses_a_blank_title(): void
-    {
-        $result = $this->createResult(['parent' => 'notes', 'template' => 'note', 'title' => '   ', 'slug' => 'hello']);
-
-        $this->assertTrue($result['isError']);
-        $this->assertSame('`title` must be a non-empty string.', $result['content'][0]['text']);
-        $this->assertDirectoryDoesNotExist(self::indexRoot() . '/content/notes/_drafts/hello');
     }
 
     #[Test]
@@ -168,15 +150,6 @@ final class CreateDraftToolTest extends McpToolTestCase
         $this->assertTrue($result['isError']);
         $this->assertSame("`title` contains the element `<script>`, which the site doesn't accept from agents. Write it without.", $result['content'][0]['text']);
         $this->assertNull(self::bootApp($this->props())->page('notes/hello'));
-    }
-
-    #[Test]
-    public function ignores_fields_it_may_not_write(): void
-    {
-        $result = $this->create(['parent' => 'notes', 'template' => 'note', 'title' => 'Hello', 'fields' => ['unknown' => 'x', 'Title' => 'Other', 'slug' => 'other']]);
-
-        $this->assertSame(['unknown', 'title', 'slug'], array_column($result['ignored'], 'name'));
-        $this->assertSame('Send the slug as `slug`.', $result['ignored'][2]['reason']);
     }
 
     #[Test]

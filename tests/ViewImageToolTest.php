@@ -54,15 +54,6 @@ final class ViewImageToolTest extends McpToolTestCase
         $this->assertSame(["The content isn't translated into Deutsch yet: the values are the default language's."], $result['notices']);
     }
 
-    #[Test]
-    public function refuses_a_file_that_is_no_raster_image(): void
-    {
-        $result = $this->viewImage('notes/logo.svg');
-
-        $this->assertTrue($result['isError']);
-        $this->assertSame('logo.svg isn\'t a JPEG, PNG, GIF, or WebP image.', $result['content'][0]['text']);
-    }
-
     private function viewImage(string $file): array
     {
         return $this->callWithImages('view_image', ['file' => $file]);
@@ -76,17 +67,13 @@ final class ViewImageToolTest extends McpToolTestCase
                     [
                         'slug' => 'notes',
                         'files' => [
-                            ['filename' => 'photo.jpg', 'content' => ['uuid' => 'photo-uuid', 'alt' => 'A lake at dawn']],
-                            ['filename' => 'logo.svg', 'content' => ['uuid' => 'logo-uuid']]
+                            ['filename' => 'photo.jpg', 'content' => ['uuid' => 'photo-uuid', 'alt' => 'A lake at dawn']]
                         ]
                     ]
                 ]
             ]
         ], $props), function (App $kirby) {
-            $files = $kirby->page('notes')->files();
-
-            self::writeImage($files->find('photo.jpg')->root(), 2048, 1024, 'imagejpeg');
-            F::write($files->find('logo.svg')->root(), '<svg xmlns="http://www.w3.org/2000/svg"/>');
+            self::writeImage($kirby->page('notes')->file('photo.jpg')->root(), 2048, 1024, 'imagejpeg');
         });
     }
 

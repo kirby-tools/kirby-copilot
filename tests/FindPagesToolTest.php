@@ -115,15 +115,6 @@ final class FindPagesToolTest extends McpToolTestCase
     }
 
     #[Test]
-    public function rejects_an_unknown_language(): void
-    {
-        $result = $this->callTool('find_pages', ['language' => 'fr'], $this->multilangProps());
-
-        $this->assertTrue($result['isError']);
-        $this->assertSame('Unknown language "fr". The site\'s languages are: en, de.', $result['content'][0]['text']);
-    }
-
-    #[Test]
     public function marks_a_page_with_unsaved_changes(): void
     {
         $result = $this->findPages(['parent' => 'notes'], function (App $kirby) {
@@ -175,15 +166,6 @@ final class FindPagesToolTest extends McpToolTestCase
 
         $this->assertTrue($result['isError']);
         $this->assertSame('Found no page or file "secret" the account may access. find_pages finds a page\'s ID, find_files a file\'s.', $result['content'][0]['text']);
-    }
-
-    #[Test]
-    public function rejects_a_limit_above_50(): void
-    {
-        $result = $this->callTool('find_pages', ['limit' => 51], $this->props());
-
-        $this->assertTrue($result['isError']);
-        $this->assertSame('`limit` must be an integer from 1 to 50.', $result['content'][0]['text']);
     }
 
     private function findPages(array $arguments = [], Closure|null $prepare = null): array

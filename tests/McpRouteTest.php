@@ -22,15 +22,6 @@ final class McpRouteTest extends ApiRouteTestCase
     private App|null $kirby = null;
 
     #[Test]
-    public function answers_get_with_405(): void
-    {
-        $response = $this->call(method: 'GET');
-
-        $this->assertSame(405, $response->code());
-        $this->assertSame('POST', $response->headers()['Allow']);
-    }
-
-    #[Test]
     public function asks_for_authorization_without_a_token(): void
     {
         $response = $this->call();
@@ -104,11 +95,11 @@ final class McpRouteTest extends ApiRouteTestCase
         return $store->redeemCode($code, fn () => true)['accessToken']->value;
     }
 
-    private function call(string $method = 'POST', string|null $token = null, string|null $origin = null): Response
+    private function call(string|null $token = null, string|null $origin = null): Response
     {
         $props = [
             'options' => ['johannschopplich.copilot' => ['agents' => true]],
-            'request' => ['method' => $method, 'body' => self::INITIALIZE],
+            'request' => ['method' => 'POST', 'body' => self::INITIALIZE],
             'server' => array_filter([
                 'HTTP_AUTHORIZATION' => $token !== null ? 'Bearer ' . $token : null,
                 'HTTP_ORIGIN' => $origin

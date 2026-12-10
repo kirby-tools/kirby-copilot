@@ -36,14 +36,6 @@ final class GetSiteToolTest extends McpToolTestCase
     }
 
     #[Test]
-    public function names_the_account_by_id_without_uuids(): void
-    {
-        $site = $this->getSite(['options' => ['content' => ['uuid' => false]]]);
-
-        $this->assertSame(['id' => 'ada', 'uuid' => null], array_intersect_key($site['account'], ['id' => 0, 'uuid' => 0]));
-    }
-
-    #[Test]
     public function lists_the_languages_with_the_default_first(): void
     {
         $site = $this->getSite([

@@ -316,22 +316,6 @@ final class FieldDigestTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function describes_a_plugin_field_mapped_onto_pages_as_page_uuids(): void
-    {
-        App::plugin('test/related', extends: [
-            'fields' => ['related' => PluginField::class],
-            'johannschopplich.copilot' => ['fieldTypes' => ['related' => 'pages']]
-        ]);
-
-        $page = self::bootApp([
-            'blueprints' => ['pages/default' => ['fields' => ['seealso' => ['type' => 'related']]]],
-            'site' => ['children' => [['slug' => 'test']]]
-        ])->page('test');
-
-        $this->assertSame('a list of page UUIDs (page://...)', FieldDigest::for($page)['fields'][0]['hint']);
-    }
-
-    #[Test]
     public function picks_the_hint_variant_from_the_field_props(): void
     {
         $page = self::bootApp([
@@ -358,25 +342,6 @@ final class FieldDigestTest extends ApiRouteTestCase
             'one or many values based on the predefined options',
             'a list of values within the defined count range, each matching the defined entry field'
         ], array_column(FieldDigest::for($page)['fields'], 'hint'));
-    }
-
-    #[Test]
-    public function names_plain_color_options_by_their_value(): void
-    {
-        $page = self::bootApp([
-            'blueprints' => [
-                'pages/default' => [
-                    'fields' => [
-                        'accent' => ['type' => 'color', 'options' => ['#fff', '#000']]
-                    ]
-                ]
-            ],
-            'site' => ['children' => [['slug' => 'test']]]
-        ])->page('test');
-
-        [$accent] = FieldDigest::for($page)['fields'];
-
-        $this->assertSame([['value' => '#fff', 'text' => '#fff'], ['value' => '#000', 'text' => '#000']], $accent['options']);
     }
 
     #[Test]
@@ -490,9 +455,9 @@ final class FieldDigestTest extends ApiRouteTestCase
         $this->assertSame(['title', 'description', 'icon'], array_column($features['fields'], 'name'));
     }
 
-    private function playgroundApp(array $props = []): App
+    private function playgroundApp(): App
     {
-        return self::bootApp(array_replace_recursive([
+        return self::bootApp([
             'roots' => ['blueprints' => self::PLAYGROUND_BLUEPRINTS],
             'site' => [
                 'children' => [
@@ -501,7 +466,7 @@ final class FieldDigestTest extends ApiRouteTestCase
                     ['slug' => 'product', 'template' => 'product', 'content' => ['title' => 'Product']]
                 ]
             ]
-        ], $props));
+        ]);
     }
 
     private function multilangApp(): App

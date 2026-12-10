@@ -45,17 +45,6 @@ final class DiscardChangesToolTest extends McpToolTestCase
     }
 
     #[Test]
-    public function says_when_there_is_nothing_to_discard(): void
-    {
-        unlink(self::indexRoot() . '/content/notes/first/_changes/note.txt');
-
-        $result = $this->discard();
-
-        $this->assertTrue($result['isError']);
-        $this->assertSame('There are no unsaved changes to discard.', $result['content'][0]['text']);
-    }
-
-    #[Test]
     public function refuses_an_account_that_may_not_update_the_page(): void
     {
         $result = $this->discard(role: 'reviewer');

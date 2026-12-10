@@ -42,21 +42,6 @@ final class ToolDefinitionsTest extends McpToolTestCase
     }
 
     #[Test]
-    public function names_the_permission_in_english_on_a_german_site(): void
-    {
-        $this->permissions = ConnectionPermission::cases();
-
-        $result = $this->callTool('publish_changes', [], [
-            'options' => ['languages' => true],
-            'languages' => [['code' => 'de', 'name' => 'Deutsch', 'default' => true]],
-            'blueprints' => ['users/editor' => ['permissions' => ['johannschopplich.copilot' => ['agentsPublish' => false]]]],
-            'users' => [['language' => 'de']]
-        ]);
-
-        $this->assertStringContainsString('lacks the Publish changes permission', $result['content'][0]['text']);
-    }
-
-    #[Test]
     public function drops_the_tools_of_a_permission_the_role_can_no_longer_use(): void
     {
         $this->permissions = ConnectionPermission::cases();

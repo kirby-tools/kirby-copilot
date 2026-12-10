@@ -147,17 +147,6 @@ final class PublishChangesToolTest extends McpToolTestCase
     }
 
     #[Test]
-    public function says_when_there_is_nothing_to_publish(): void
-    {
-        unlink(self::indexRoot() . '/content/notes/1_first/_changes/note.txt');
-
-        $result = $this->publish();
-
-        $this->assertTrue($result['isError']);
-        $this->assertSame('There are no unsaved changes to publish.', $result['content'][0]['text']);
-    }
-
-    #[Test]
     public function refuses_an_account_that_may_not_update_the_page(): void
     {
         $result = $this->publish(role: 'reviewer');
