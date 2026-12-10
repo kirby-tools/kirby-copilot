@@ -64,6 +64,28 @@ final class FindFilesToolTest extends McpToolTestCase
     }
 
     #[Test]
+    public function finds_the_files_missing_alt_in_the_requested_language(): void
+    {
+        $props = [
+            'options' => ['languages' => true],
+            'languages' => [
+                ['code' => 'en', 'name' => 'English', 'default' => true],
+                ['code' => 'de', 'name' => 'Deutsch']
+            ],
+            'blueprints' => ['files/image' => ['fields' => ['alt' => ['type' => 'text']]]],
+            'site' => [
+                'files' => [
+                    ['filename' => 'logo.png', 'template' => 'image', 'translations' => [['code' => 'en', 'content' => ['alt' => 'Logo']], ['code' => 'de', 'content' => ['alt' => '']]]]
+                ]
+            ]
+        ];
+
+        $files = $this->callTool('find_files', ['language' => 'de', 'missing' => 'alt'], $props)['structuredContent']['files'];
+
+        $this->assertSame(['logo.png'], array_column($files, 'id'));
+    }
+
+    #[Test]
     public function refuses_a_missing_field_no_file_has(): void
     {
         $result = $this->callTool('find_files', ['parent' => 'notes/first', 'missing' => 'description'], $this->props());
