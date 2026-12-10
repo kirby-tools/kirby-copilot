@@ -10,15 +10,15 @@ Apikey:
 
 ----
 
-Openaimodel: gpt-5.6-terra
+Openaimodel: gpt-6.2-sol
 
 ----
 
-Googlemodel: gemini-3.8-flash
+Googlemodel: gemini-4-hydrogen
 
 ----
 
-Anthropicmodel: claude-sonnet-5
+Anthropicmodel: claude-sonnet-5-5
 
 ----
 
