@@ -1,6 +1,6 @@
 import type { OpenAIProvider } from '@ai-sdk/openai'
 import type { LanguageModelV4, SharedV4ProviderOptions } from '@ai-sdk/provider'
-import type { FlexibleSchema, Output as OutputNamespace } from 'ai'
+import type { FilePart, FlexibleSchema, Output as OutputNamespace, UserModelMessage } from 'ai'
 import type { LogLevel } from 'kirbyuse'
 import type { ModelProvider, ProviderDefinition, ReasoningEffort } from '../constants'
 import type { OutputFormat, PluginConfig, ProviderConfig } from '../types'
@@ -326,34 +326,34 @@ export async function resolveEditorPrompt({
   }
 }
 
-async function toFileParts(files: File[] = []) {
+async function toFileParts(files: File[] = []): Promise<FilePart[]> {
   return Promise.all(
     files
       .filter((file) => file.type.startsWith('image/') || file.type === 'application/pdf')
       .map(async (file) => {
         if (file.type === 'application/pdf') {
           return {
-            type: 'file' as const,
-            mediaType: 'application/pdf' as const,
+            type: 'file',
+            mediaType: 'application/pdf',
             data: new Uint8Array(await file.arrayBuffer()),
           }
         }
 
         const reducedBlob = await toReducedBlob(file, { maxDimension: 2048 })
         return {
-          type: 'file' as const,
+          type: 'file',
           // Subtype is auto-detected from the binary data.
-          mediaType: 'image' as const,
+          mediaType: 'image',
           data: new Uint8Array(await reducedBlob.arrayBuffer()),
         }
       }),
   )
 }
 
-function toUserMessage(text: string, fileParts: Awaited<ReturnType<typeof toFileParts>>) {
+function toUserMessage(text: string, fileParts: FilePart[]): UserModelMessage {
   return {
-    role: 'user' as const,
-    content: [{ type: 'text' as const, text }, ...fileParts],
+    role: 'user',
+    content: [{ type: 'text', text }, ...fileParts],
   }
 }
 
