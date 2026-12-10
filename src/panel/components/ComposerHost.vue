@@ -99,6 +99,12 @@ function findSinkElements(request: ComposerRequest) {
   animation: var(--copilot-sink-animation, none);
 }
 
+/* The rows of a layout field are square where they start; only their toolbar is rounded. */
+.k-layout-field[data-copilot-sink] > k-validator > :first-child:has(.k-layout) {
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}
+
 /* Above the blocks next to it and without its dashed line, like the block Kirby selects. */
 .k-block-container[data-copilot-sink] {
   z-index: 2;
