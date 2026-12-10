@@ -72,7 +72,7 @@ const position = computed(() =>
           size="xs"
           variant="filled"
           :text="position"
-          class="kai-[--button-padding:var(--spacing-3)] kai-pointer-events-none kai-text-[length:var(--text-xs)]"
+          class="kai-[--button-padding:var(--spacing-3)] kai-text-[length:var(--text-xs)]"
         />
         <k-button
           icon="angle-right"
