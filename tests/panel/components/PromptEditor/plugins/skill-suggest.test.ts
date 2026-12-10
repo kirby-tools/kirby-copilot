@@ -1,7 +1,7 @@
 import type { Transaction } from 'prosemirror-state'
 import type { EditorView } from 'prosemirror-view'
 import { EditorState } from 'prosemirror-state'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
   createDocFromText,
   getPlainText,
@@ -11,14 +11,14 @@ import {
   createSkillSuggestPlugin,
 } from '../../../../../src/panel/components/PromptEditor/plugins/skill-suggest'
 
-function createHeadlessEditor() {
+function createHeadlessEditor({ optionCount = 1 } = {}) {
   let state = EditorState.create({
     doc: createDocFromText(''),
     plugins: [
       createSkillSuggestPlugin({
         onStateChange: () => {},
         onCommit: () => {},
-        getOptionCount: () => 1,
+        getOptionCount: () => optionCount,
       }),
     ],
   })
@@ -39,6 +39,12 @@ function createHeadlessEditor() {
     type(text: string) {
       view.dispatch(view.state.tr.insertText(text))
     },
+    escapeReachesHolder() {
+      const event = { key: 'Escape', stopPropagation: vi.fn() }
+      const plugin = view.state.plugins[0]!
+      plugin.props.handleKeyDown!.call(plugin, view, event as unknown as KeyboardEvent)
+      return event.stopPropagation.mock.calls.length === 0
+    },
   }
 }
 
@@ -50,5 +56,22 @@ describe('commitSkillSuggestion', () => {
     commitSkillSuggestion(editor.view, 'brand-voice')
 
     expect(editor.getText()).toBe('Write a headline @skill://brand-voice ')
+  })
+})
+
+describe('escape', () => {
+  it('closes the suggestions and nothing that holds the editor', () => {
+    const editor = createHeadlessEditor()
+    editor.type('Write a headline @skill://br')
+
+    expect(editor.escapeReachesHolder()).toBe(false)
+    expect(editor.escapeReachesHolder()).toBe(true)
+  })
+
+  it('reaches what holds the editor when no skill matches', () => {
+    const editor = createHeadlessEditor({ optionCount: 0 })
+    editor.type('Write a headline @skill://zzz')
+
+    expect(editor.escapeReachesHolder()).toBe(true)
   })
 })

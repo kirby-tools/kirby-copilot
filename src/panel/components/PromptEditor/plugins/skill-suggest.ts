@@ -166,6 +166,8 @@ export function createSkillSuggestPlugin(options: SkillSuggestHandlers) {
         if (!state?.isOpen) return false
 
         if (event.key === 'Escape') {
+          // Whatever holds the editor would take Escape as its own close request.
+          if (options.getOptionCount(state.query) > 0) event.stopPropagation()
           dismissSkillSuggestion(view)
           return true
         }
