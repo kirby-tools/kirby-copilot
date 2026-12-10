@@ -8,6 +8,7 @@ import {
   useStreamText,
 } from '../../../src/panel/composables/ai'
 import { CopilotError } from '../../../src/panel/utils/error'
+import { jsonToolMiddleware } from '../../../src/panel/utils/json-tool'
 
 const mockPagesGet = vi.fn()
 const defaultContent = { title: 'Test Page', body: 'Content' }
@@ -78,6 +79,10 @@ vi.mock('../../../src/panel/utils/ai', () => ({
       createAnthropic: mockCreateAnthropic,
       createGoogle: mockCreateGoogle,
       createMistral: mockCreateMistral,
+      wrapLanguageModel: ({ model, middleware }: { model: object; middleware: unknown }) => ({
+        ...model,
+        middleware,
+      }),
     }),
 }))
 
@@ -366,11 +371,11 @@ describe('resolveLanguageModel', () => {
     it('returns the configured reasoningEffort as reasoning without providerOptions', async () => {
       mockUsePluginContext.mockReturnValue(
         createPluginConfig({
-          provider: 'google',
+          provider: 'anthropic',
           reasoningEffort: 'high',
           providers: {
-            google: {
-              model: 'gemini-3.5-flash-lite',
+            anthropic: {
+              model: 'claude-sonnet-5',
               hasApiKey: true,
             },
           },
@@ -411,33 +416,27 @@ describe('resolveLanguageModel', () => {
       expect(providerOptions?.openai).toEqual({ parallelToolCalls: false })
     })
 
-    it('returns structuredOutputMode jsonTool for Anthropic, which providers.anthropic.options overrides', async () => {
+    it('wraps the anthropic model in jsonToolMiddleware unless providers.anthropic.options sets structuredOutputMode', async () => {
       const anthropic = { model: 'claude-sonnet-5', hasApiKey: true }
       mockUsePluginContext.mockReturnValue(
         createPluginConfig({ provider: 'anthropic', providers: { anthropic } }),
       )
 
-      const { providerOptions } = await resolveLanguageModel()
+      const { model } = await resolveLanguageModel()
 
       mockUsePluginContext.mockReturnValue(
         createPluginConfig({
           provider: 'anthropic',
           providers: {
-            anthropic: {
-              ...anthropic,
-              options: { structuredOutputMode: 'outputFormat', sendReasoning: false },
-            },
+            anthropic: { ...anthropic, options: { structuredOutputMode: 'outputFormat' } },
           },
         }),
       )
 
-      const { providerOptions: configuredProviderOptions } = await resolveLanguageModel()
+      const { model: configuredModel } = await resolveLanguageModel()
 
-      expect(providerOptions?.anthropic).toEqual({ structuredOutputMode: 'jsonTool' })
-      expect(configuredProviderOptions?.anthropic).toEqual({
-        structuredOutputMode: 'outputFormat',
-        sendReasoning: false,
-      })
+      expect(model).toMatchObject({ middleware: jsonToolMiddleware })
+      expect(configuredModel).not.toHaveProperty('middleware')
     })
   })
 })

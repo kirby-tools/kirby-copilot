@@ -27,8 +27,6 @@ export interface ProviderDefinition {
    * Providers without one are deliberately not exposed in the playground.
    */
   playgroundModelField?: string
-  /** Options the Panel sends to the AI SDK unless `providers.<provider>.options` sets them. */
-  defaultOptions?: Record<string, string | number | boolean>
 }
 
 export const PROVIDER_REGISTRY = {
@@ -36,9 +34,6 @@ export const PROVIDER_REGISTRY = {
     factory: 'createAnthropic',
     defaultCompletionModel: 'claude-sonnet-5',
     playgroundModelField: 'anthropicmodel',
-    // As an output format, Anthropic refuses the schema of a blocks field with
-    // some ten block types: "The compiled grammar is too large".
-    defaultOptions: { structuredOutputMode: 'jsonTool' },
   },
   google: {
     factory: 'createGoogle',

@@ -20,6 +20,7 @@ import { loadAISDK } from '../utils/ai'
 import { createContentContext, createReferencePageContent } from '../utils/content'
 import { CopilotError } from '../utils/error'
 import { createHtmlChunking } from '../utils/html-chunking'
+import { jsonToolMiddleware } from '../utils/json-tool'
 import { parseGatewayPrefix } from '../utils/models'
 import { watchForProxyError } from '../utils/proxy'
 import { resolvePlaceholders } from '../utils/template'
@@ -201,19 +202,22 @@ export async function resolveLanguageModel({
 
   // Support for OpenAI-compatible gateways that don't support `/v1/responses`,
   // e.g. Cloudflare AI Gateway.
-  const model =
+  const providerModel =
     provider === 'openai' && providerConfig.api === 'chat'
       ? (api as OpenAIProvider).chat(modelId)
       : api.languageModel(modelId)
   const reasoning: ReasoningEffort = isInlineSuggestion
     ? 'none'
     : (reasoningEffortOverride ?? config.reasoningEffort ?? DEFAULT_REASONING_EFFORT)
-  const providerDefinition: ProviderDefinition = PROVIDER_REGISTRY[provider]
-  const options = {
-    ...providerDefinition.defaultOptions,
-    ...(isObject(providerConfig.options) && providerConfig.options),
-  }
-  const providerOptions = Object.keys(options).length > 0 ? { [provider]: options } : undefined
+  const providerOptions = isObject(providerConfig.options)
+    ? { [provider]: providerConfig.options }
+    : undefined
+  const { wrapLanguageModel } = await loadAISDK()
+  // Config that sets `structuredOutputMode` keeps the AI SDK's structured output.
+  const model =
+    provider === 'anthropic' && !providerOptions?.anthropic?.structuredOutputMode
+      ? wrapLanguageModel({ model: providerModel, middleware: jsonToolMiddleware })
+      : providerModel
 
   return {
     model,
