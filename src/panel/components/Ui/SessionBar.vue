@@ -69,7 +69,6 @@ const position = computed(() =>
         <k-button
           element="span"
           size="xs"
-          variant="dimmed"
           :text="position"
           class="kai-[--button-padding:0] kai-text-[length:var(--text-xs)]"
         />
