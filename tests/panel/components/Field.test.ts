@@ -10,6 +10,7 @@ import { createAnswerModel } from '../helpers/mock-model'
 import { field } from '../utils'
 
 const content = ref<Record<string, unknown>>({})
+const saves: Record<string, unknown>[] = []
 const model = vi.hoisted(() => ({ current: undefined as unknown }))
 const openComposer = vi.hoisted(() => vi.fn())
 
@@ -31,8 +32,9 @@ vi.mock('kirbyuse', async (importOriginal) => {
       currentContent: content,
       isEditable: ref(true),
       modelPath: ref('site'),
-      update: async (values: Record<string, unknown>) => {
+      update: async (values: Record<string, unknown>, shouldSave: boolean) => {
         content.value = { ...content.value, ...values }
+        if (shouldSave) saves.push(values)
       },
     }),
     usePanel: () => panel,
@@ -89,6 +91,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   activeSession.value?.end()
   content.value = { text: 'Hello. ' }
+  saves.length = 0
 })
 
 afterEach(() => {
@@ -137,6 +140,15 @@ it('starts over from what the field held when the editor generates again', async
 
   await generate(wrapper, 'Hello. Welcome.')
   await generate(wrapper, 'Hello. Good morning.')
+})
+
+it('saves only the final result of a run', async () => {
+  model.current = createAnswerModel('Welcome.')
+  const wrapper = mountField()
+
+  await generate(wrapper, 'Hello. Welcome.')
+
+  expect(saves).toEqual([{ text: 'Hello. Welcome.' }])
 })
 
 it('restores what the field held before the session on undo', async () => {
