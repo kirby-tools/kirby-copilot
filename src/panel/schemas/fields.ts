@@ -259,10 +259,7 @@ function createNumericSchema(field: KirbyNumberFieldProps | KirbyRangeFieldProps
   )
 }
 
-/**
- * The option values as the text Kirby stores them as. An unquoted number in
- * the blueprint reaches the Panel as a number.
- */
+/** Collects the option values as the text Kirby stores. */
 function resolveOptionValues(field: KirbyOptionsFieldProps): string[] {
   return (field.options ?? [])
     .map((option) => (option.value == null ? '' : String(option.value)))
