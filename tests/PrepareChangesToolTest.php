@@ -407,6 +407,7 @@ final class PrepareChangesToolTest extends McpToolTestCase
     #[TestWith([[['operation' => 'replace', 'field' => 'body', 'old' => 'b1', 'new' => 'x']], 'edit 1: `old` doesn\'t occur in body. get_content returns its current value.'])]
     #[TestWith([[['operation' => 'remove', 'field' => 'body', 'id' => 'b9']], 'edit 1: body has no block, layout row, or layout column with the id b9. get_content returns the ids.'])]
     #[TestWith([[['operation' => 'insert', 'field' => 'body', 'type' => 'gallery']], 'edit 1: body takes no block of the type gallery. Its types: text, markdown, button, heading.'])]
+    #[TestWith([[['operation' => 'insert', 'field' => 'body', 'type' => 'heading', 'content' => ['title' => 'Intro']]], 'edit 1: The block type heading has no field title. Its fields: level, text.'])]
     #[TestWith([[['operation' => 'set', 'field' => 'body', 'id' => 'b1', 'name' => 'color', 'value' => 'red']], 'edit 1: The block b1 has no field color. Its fields: text.'])]
     #[TestWith([[['operation' => 'replace', 'field' => 'category', 'old' => 'news', 'new' => 'essay']], 'edit 1: category holds no text to edit. Send it whole in `fields`.'])]
     #[TestWith([[['operation' => 'replace', 'field' => 'sizes', 'old' => 'small', 'new' => 'large']], 'edit 1: sizes holds no text to edit. Send it whole in `fields`.'])]
