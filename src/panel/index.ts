@@ -10,6 +10,7 @@ import { icons } from './config/icons'
 import { copilot as copilotButton } from './extensions/textarea-buttons/copilot'
 import { copilot as copilotMark } from './extensions/writer-marks/copilot'
 import { copilotSuggestions as copilotSuggestionsMark } from './extensions/writer-marks/copilot-suggestions'
+import { keepPlaygroundSettings } from './playground'
 import { copilotThirdPartyApi } from './third-party'
 import 'virtual:uno.css'
 import './styles/copilot-suggestions.css'
@@ -43,5 +44,6 @@ window.panel.plugin('johannschopplich/copilot', {
   use: {
     guardAgentWrites,
     mountComposerHost,
+    ...(__PLAYGROUND__ && { keepPlaygroundSettings }),
   },
 })
