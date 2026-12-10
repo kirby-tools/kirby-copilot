@@ -345,6 +345,17 @@ final class FieldDigestTest extends ApiRouteTestCase
     }
 
     #[Test]
+    public function hints_a_select_field_with_numeric_option_values_at_its_predefined_options(): void
+    {
+        $page = self::bootApp([
+            'blueprints' => ['pages/default' => ['fields' => ['columns' => ['type' => 'select', 'options' => [1, 2, 3]]]]],
+            'site' => ['children' => [['slug' => 'test']]]
+        ])->page('test');
+
+        $this->assertSame('single selection value based on the predefined options', FieldDigest::for($page)['fields'][0]['hint']);
+    }
+
+    #[Test]
     public function keeps_the_condition_and_input_guidance_of_a_field(): void
     {
         $page = self::bootApp([

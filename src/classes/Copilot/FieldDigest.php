@@ -377,7 +377,10 @@ final class FieldDigest
     private static function hasPredefinedOptions(array $props): bool
     {
         foreach ($props['options'] ?? [] as $option) {
-            if (is_string($option['value'] ?? null) && $option['value'] !== '') {
+            $value = $option['value'] ?? null;
+
+            // An unquoted number in the blueprint stays a number.
+            if ($value !== null && (string)$value !== '') {
                 return true;
             }
         }
