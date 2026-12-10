@@ -11,9 +11,11 @@ export function useModelFields() {
 
   async function getModelFields() {
     const path = modelPath.value!
+    // Kirby disables a field that is not translatable in the content language.
+    const cacheKey = `${path}:${panel.language.code}`
 
-    if (modelFieldsCache.has(path)) {
-      return modelFieldsCache.get(path)!
+    if (modelFieldsCache.has(cacheKey)) {
+      return modelFieldsCache.get(cacheKey)!
     }
 
     const fields = await panel.api.get<Record<string, KirbyFieldProps>>(
@@ -30,7 +32,7 @@ export function useModelFields() {
         !field.hidden,
     )
 
-    modelFieldsCache.set(path, filteredFields)
+    modelFieldsCache.set(cacheKey, filteredFields)
     return filteredFields
   }
 

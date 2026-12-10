@@ -1,15 +1,20 @@
-import { expect, it, vi } from 'vitest'
+import { beforeEach, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 import { useModelFields } from '../../../src/panel/composables/model-fields'
 import { PLUGIN_MODEL_FIELDS_API_ROUTE } from '../../../src/panel/constants'
 import { field } from '../utils'
 
-const api = { get: vi.fn() }
+const panel = { api: { get: vi.fn() }, language: { code: 'en' } }
+const { api } = panel
 
 vi.mock('kirbyuse', () => ({
   useContent: () => ({ modelPath: ref('pages/about') }),
-  usePanel: () => ({ api }),
+  usePanel: () => panel,
 }))
+
+beforeEach(() => {
+  panel.language.code = 'en'
+})
 
 it('drops the fields that save no value', async () => {
   api.get.mockResolvedValue({
@@ -26,4 +31,15 @@ it('drops the fields that save no value', async () => {
     { silent: true },
   )
   expect(fields.map((field) => field.name)).toEqual(['text'])
+})
+
+it('getModelFields reads the fields again in another content language', async () => {
+  panel.language.code = 'de'
+  api.get.mockResolvedValue({ text: field({ type: 'textarea', name: 'text' }) })
+  await useModelFields().getModelFields()
+
+  panel.language.code = 'fr'
+  api.get.mockResolvedValue({ text: field({ type: 'textarea', name: 'text', disabled: true }) })
+
+  expect(await useModelFields().getModelFields()).toEqual([])
 })
