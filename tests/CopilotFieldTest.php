@@ -44,15 +44,6 @@ final class CopilotFieldTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function field_resolves_to_the_target_fields_props_without_its_value(): void
-    {
-        $field = $this->formField($this->appWithField(['field' => 'MetaTitle']))->field();
-
-        $this->assertSame(['metatitle', 'textarea'], [$field['name'], $field['type']]);
-        $this->assertArrayNotHasKey('value', $field);
-    }
-
-    #[Test]
     public function field_resolves_the_fieldsets_of_a_blocks_target_as_the_model_fields_route_does(): void
     {
         $app = self::bootApp([

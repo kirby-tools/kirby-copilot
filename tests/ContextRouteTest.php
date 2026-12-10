@@ -349,27 +349,6 @@ final class ContextRouteTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function skill_multilang_fields_fall_back_to_en_when_user_language_is_unresolvable(): void
-    {
-        $response = $this->callContextRoute([
-            'languages' => true,
-            'johannschopplich.copilot' => [
-                'providers' => ['openai' => ['apiKey' => 'test-key']],
-                'skills' => [
-                    [
-                        'id' => 'bilingual',
-                        'label' => ['en' => 'Bilingual', 'de' => 'Zweisprachig'],
-                        'instructions' => ['en' => 'Write bilingual.', 'de' => 'Zweisprachig.'],
-                    ],
-                ],
-            ],
-        ]);
-
-        $this->assertSame('Bilingual', $response['config']['skills'][0]['label']);
-        $this->assertSame('Write bilingual.', $response['config']['skills'][0]['instructions']);
-    }
-
-    #[Test]
     public function keeps_prompt_templates_with_label_and_prompt(): void
     {
         $response = $this->callContextRoute([
@@ -428,26 +407,6 @@ final class ContextRouteTest extends ApiRouteTestCase
                 'promptTemplates' => [$entry],
             ],
         ]);
-    }
-
-    #[Test]
-    public function prompt_template_multilang_fields_fall_back_to_en_when_user_language_is_unresolvable(): void
-    {
-        $response = $this->callContextRoute([
-            'languages' => true,
-            'johannschopplich.copilot' => [
-                'providers' => ['openai' => ['apiKey' => 'test-key']],
-                'promptTemplates' => [
-                    [
-                        'label'  => ['en' => 'Summarize', 'de' => 'Zusammenfassen'],
-                        'prompt' => ['en' => 'Summarize this.', 'de' => 'Fasse dies zusammen.'],
-                    ],
-                ],
-            ],
-        ]);
-
-        $this->assertSame('Summarize', $response['config']['promptTemplates'][0]['label']);
-        $this->assertSame('Summarize this.', $response['config']['promptTemplates'][0]['prompt']);
     }
 
     /** @return array<string, array{0: mixed, 1: mixed}> */

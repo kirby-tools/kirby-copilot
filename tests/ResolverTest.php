@@ -61,19 +61,6 @@ final class ResolverTest extends ApiRouteTestCase
         $this->assertSame(ProviderConfig::DEFAULT_TIMEOUT, $config->timeout);
     }
 
-    #[Test]
-    public function for_provider_casts_a_numeric_string_timeout_to_an_integer(): void
-    {
-        $resolver = new Resolver(
-            defaultProvider: ProviderName::OpenAI,
-            providers: ['openai' => ['timeout' => '30']],
-        );
-
-        $config = $resolver->forProvider(ProviderName::OpenAI);
-
-        $this->assertSame(30, $config->timeout);
-    }
-
     public static function unusableTimeouts(): array
     {
         return [

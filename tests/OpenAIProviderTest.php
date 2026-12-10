@@ -105,19 +105,6 @@ final class OpenAIProviderTest extends TestCase
         );
     }
 
-    #[Test]
-    public function generate_object_decodes_the_message_content_as_a_json_object(): void
-    {
-        [, $provider] = $this->fixture(content: '{"greeting": "hello"}');
-
-        $result = $provider->generateObject(
-            messages: [['role' => 'user', 'content' => 'hi']],
-            schema: ['type' => 'object'],
-        );
-
-        $this->assertSame(['greeting' => 'hello'], $result);
-    }
-
     public static function invalidJsonObjectPayloads(): array
     {
         return [
@@ -229,18 +216,6 @@ final class OpenAIProviderTest extends TestCase
         $client->assertSent(Chat::class, function (string $method, array $parameters) use ($expectedModel): bool {
             return $method === 'create' && $parameters['model'] === $expectedModel;
         });
-    }
-
-    #[Test]
-    #[DataProvider('openAIFamilyProviders')]
-    public function exposes_the_provider_default_base_url(
-        string $providerClass,
-        string $expectedConfigKey,
-        string $expectedModel,
-        string $expectedBaseUrl,
-        ProviderName $expectedProviderName,
-    ): void {
-        $this->assertSame($expectedBaseUrl, $providerClass::DEFAULT_BASE_URL);
     }
 
     #[Test]

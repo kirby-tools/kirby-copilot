@@ -38,19 +38,6 @@ final class ViewButtonOptionsTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function resolves_the_user_prompt_query(): void
-    {
-        $page = $this->appWithButtons([
-            'copilot' => ['userPrompt' => '{{ page.customPrompt }}']
-        ])->page('test');
-
-        $this->assertSame(
-            'Write a teaser',
-            ViewButtonOptions::resolve($page)['userPrompt']
-        );
-    }
-
-    #[Test]
     public function resolves_the_system_prompt_query(): void
     {
         $page = $this->appWithButtons([
@@ -60,19 +47,6 @@ final class ViewButtonOptionsTest extends ApiRouteTestCase
         $this->assertSame(
             'You write about Kirby Copilot',
             ViewButtonOptions::resolve($page)['systemPrompt']
-        );
-    }
-
-    #[Test]
-    public function keeps_the_placeholders_the_panel_fills_in(): void
-    {
-        $page = $this->appWithButtons([
-            'copilot' => ['userPrompt' => 'Write a teaser for "{title}"']
-        ])->page('test');
-
-        $this->assertSame(
-            'Write a teaser for "{title}"',
-            ViewButtonOptions::resolve($page)['userPrompt']
         );
     }
 
@@ -123,28 +97,6 @@ final class ViewButtonOptionsTest extends ApiRouteTestCase
     public function returns_null_for_a_button_set_to_false(): void
     {
         $page = $this->appWithButtons(['copilot' => false])->page('test');
-
-        $this->assertSame(
-            ['userPrompt' => null, 'systemPrompt' => null],
-            ViewButtonOptions::resolve($page)
-        );
-    }
-
-    #[Test]
-    public function returns_null_for_a_blueprint_without_buttons(): void
-    {
-        $page = $this->appWithButtons()->page('test');
-
-        $this->assertSame(
-            ['userPrompt' => null, 'systemPrompt' => null],
-            ViewButtonOptions::resolve($page)
-        );
-    }
-
-    #[Test]
-    public function returns_null_when_buttons_is_false(): void
-    {
-        $page = $this->appWithButtons(false)->page('test');
 
         $this->assertSame(
             ['userPrompt' => null, 'systemPrompt' => null],

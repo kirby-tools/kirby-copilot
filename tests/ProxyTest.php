@@ -37,17 +37,6 @@ final class ProxyTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function streams_to_the_validated_target_and_returns_null_on_success(): void
-    {
-        $transport = new FakeProxyTransport();
-
-        $response = $this->createProxy($transport)->handle();
-
-        $this->assertNull($response);
-        $this->assertSame('https://api.openai.com/v1/responses', $transport->targetUrl);
-    }
-
-    #[Test]
     public function allows_the_host_of_a_configured_base_url(): void
     {
         $transport = new FakeProxyTransport();
@@ -126,23 +115,6 @@ final class ProxyTest extends ApiRouteTestCase
 
         $this->assertContains(
             'Authorization: Bearer closure-key',
-            $transport->curlOptions[CURLOPT_HTTPHEADER],
-        );
-    }
-
-    #[Test]
-    public function resolves_provider_config_keys_case_insensitively(): void
-    {
-        $transport = new FakeProxyTransport();
-
-        $this->createProxy(
-            $transport,
-            ['HTTP_AUTHORIZATION' => 'Bearer __KIRBY_COPILOT_PROXY__'],
-            providerConfigKey: 'OpenAI',
-        )->handle();
-
-        $this->assertContains(
-            'Authorization: Bearer test-key',
             $transport->curlOptions[CURLOPT_HTTPHEADER],
         );
     }

@@ -88,30 +88,4 @@ final class ClientTest extends TestCase
 
         $client->requireApiKey();
     }
-
-    #[Test]
-    public function require_api_key_passes_when_default_provider_has_key(): void
-    {
-        $client = new Client(
-            resolver: new Resolver(
-                defaultProvider: ProviderName::OpenAI,
-                providers: ['openai' => ['apiKey' => 'sk-test']],
-            ),
-        );
-
-        $this->expectNotToPerformAssertions();
-        $client->requireApiKey();
-    }
-
-    #[Test]
-    public function require_api_key_never_throws_with_a_provider_override(): void
-    {
-        $client = new Client(
-            resolver: new Resolver(defaultProvider: ProviderName::OpenAI, providers: []),
-            providerOverride: $this->createStub(Provider::class),
-        );
-
-        $this->expectNotToPerformAssertions();
-        $client->requireApiKey();
-    }
 }

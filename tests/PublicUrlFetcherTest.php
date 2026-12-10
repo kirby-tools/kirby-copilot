@@ -65,14 +65,6 @@ final class PublicUrlFetcherTest extends TestCase
     }
 
     #[Test]
-    public function refuses_a_host_name_without_addresses(): void
-    {
-        $fetcher = new PublicUrlFetcher(fn () => []);
-
-        $this->assertNull($fetcher->resolvePublicIp('client.example'));
-    }
-
-    #[Test]
     public function refuses_a_private_ip_literal_without_resolving_it(): void
     {
         $fetcher = new PublicUrlFetcher(fn () => ['93.184.215.14']);

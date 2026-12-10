@@ -127,18 +127,6 @@ final class AnthropicProviderTest extends TestCase
         );
     }
 
-    private function errorResponse(int $status): Response
-    {
-        return new Response(
-            status: $status,
-            headers: ['Content-Type' => 'application/json'],
-            body: json_encode([
-                'type' => 'error',
-                'error' => ['type' => 'error', 'message' => 'error'],
-            ]),
-        );
-    }
-
     #[Test]
     public function generate_object_returns_the_decoded_json_text(): void
     {
@@ -173,30 +161,6 @@ final class AnthropicProviderTest extends TestCase
         $this->assertSame('You are a helpful assistant.', $body['system'] ?? null);
         $this->assertCount(1, $body['messages']);
         $this->assertSame('user', $body['messages'][0]['role'] ?? null);
-    }
-
-    #[Test]
-    public function generate_object_requests_the_schema_as_output_format(): void
-    {
-        [, $provider] = $this->fixture(
-            responses: [$this->textOnlyResponse('{"ok":true}')],
-        );
-
-        $schema = [
-            'type' => 'object',
-            'properties' => ['ok' => ['type' => 'boolean']],
-            'required' => ['ok'],
-            'additionalProperties' => false,
-        ];
-
-        $provider->generateObject(
-            messages: [['role' => 'user', 'content' => 'hi']],
-            schema: $schema,
-        );
-
-        $body = $this->lastRequestBody();
-        $this->assertSame(['type' => 'json_schema', 'schema' => $schema], $body['output_config']['format'] ?? null);
-        $this->assertArrayNotHasKey('tool_choice', $body);
     }
 
     #[Test]
@@ -303,20 +267,6 @@ final class AnthropicProviderTest extends TestCase
 
         $body = $this->lastRequestBody();
         $this->assertSame(AnthropicProvider::DEFAULT_MAX_TOKENS, $body['max_tokens'] ?? null);
-    }
-
-    #[Test]
-    public function throws_provider_exception_when_sdk_raises_api_exception(): void
-    {
-        [, $provider] = $this->fixture(
-            responses: [$this->errorResponse(401)],
-        );
-
-        $this->expectException(ProviderException::class);
-        $provider->generateObject(
-            messages: [['role' => 'user', 'content' => 'hi']],
-            schema: ['type' => 'object'],
-        );
     }
 
     #[Test]

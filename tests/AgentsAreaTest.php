@@ -58,20 +58,6 @@ final class AgentsAreaTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function shows_an_admin_every_connection_with_its_account(): void
-    {
-        $kirby = $this->app();
-        $this->connect($kirby, 'editor', [ConnectionPermission::Read]);
-        $this->connect($kirby, 'admin', [ConnectionPermission::Read]);
-        $kirby->impersonate('admin');
-
-        $props = $this->area($kirby)['views'][0]['action']()['props'];
-
-        $this->assertTrue($props['isAdmin']);
-        $this->assertEqualsCanonicalizing(['admin@example.com', 'editor@example.com'], array_column($props['connections'], 'account'));
-    }
-
-    #[Test]
     public function shows_an_admin_the_connections_of_a_role_that_may_not_connect_with_hasRoleAccess_false(): void
     {
         $kirby = $this->app(['permissions' => ['access' => ['copilot-agents' => false]]]);

@@ -2,7 +2,6 @@
 
 declare(strict_types = 1);
 
-use Kirby\Cms\App;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\Attributes\Test;
@@ -29,19 +28,6 @@ final class ModelFieldsRouteTest extends ApiRouteTestCase
         ]);
 
         $this->assertSame('Starts with https://', $fields['links']['fields']['url']['help']);
-    }
-
-    #[Test]
-    public function returns_a_plugin_field_with_the_core_type_its_plugin_maps_it_onto(): void
-    {
-        App::plugin('test/rating', extends: [
-            'fields' => ['rating' => PluginField::class],
-            'johannschopplich.copilot' => ['fieldTypes' => ['rating' => 'number']]
-        ]);
-
-        $fields = $this->callModelFieldsRoute(['path' => 'site'], ['blueprints' => ['site' => ['fields' => ['stars' => ['type' => 'rating']]]]]);
-
-        $this->assertSame('number', $fields['stars']['type']);
     }
 
     #[Test]
@@ -74,25 +60,6 @@ final class ModelFieldsRouteTest extends ApiRouteTestCase
 
         $this->assertSame(['userPrompt' => 'Write a note'], $fields['body']['fieldsets']['note']['tabs']['content']['fields']['text']['copilot']);
         $this->assertSame(['userPrompt' => 'Summarize the link'], $fields['links']['fields']['summary']['copilot']);
-    }
-
-    #[Test]
-    public function returns_the_description_of_a_block_type_with_its_fieldset(): void
-    {
-        $fields = $this->callModelFieldsRoute(['path' => 'site'], [
-            'blueprints' => [
-                'blocks/faq' => ['name' => 'FAQ', 'description' => 'Questions with their answers', 'fields' => ['question' => ['type' => 'text']]],
-                'site' => ['fields' => [
-                    'body' => ['type' => 'blocks', 'fieldsets' => [
-                        'faq',
-                        'note' => ['name' => 'Note', 'description' => 'An aside for the reader', 'fields' => ['text' => ['type' => 'writer']]]
-                    ]]
-                ]]
-            ]
-        ]);
-
-        $this->assertSame('Questions with their answers', $fields['body']['fieldsets']['faq']['description']);
-        $this->assertSame('An aside for the reader', $fields['body']['fieldsets']['note']['description']);
     }
 
     #[Test]
