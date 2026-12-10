@@ -410,13 +410,6 @@ function getFieldPreview(fieldName: string) {
   );
 }
 
-/* The colors Kirby gives a themed button that is not filled. */
-.k-copilot-composer-licensing-buttons .k-button {
-  --button-color-back: transparent;
-  --button-color-icon: var(--theme-color-icon);
-  --button-color-text: var(--theme-color-text);
-}
-
 /* The tab clips what a focus ring draws below a button. */
 .k-copilot-composer-licensing-buttons .k-button:focus-visible {
   outline-offset: -2px;

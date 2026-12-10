@@ -302,6 +302,7 @@ async function pickFiles() {
         :dialog="licenseDialog"
         :license-status="licenseStatus"
         pricing-url="https://kirby.tools/copilot/buy"
+        variant="filled"
       />
     </template>
   </FieldBody>
