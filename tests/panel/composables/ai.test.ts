@@ -315,7 +315,7 @@ describe('resolveLanguageModel', () => {
       {
         name: 'prefixes the defaultCompletionModel with the AI gateway prefix of model',
         openai: { model: 'openai/gpt-5.4', hasApiKey: true },
-        expected: 'openai/gpt-5.6-luna',
+        expected: 'openai/gpt-6-luna',
       },
       {
         name: 'prefers completionModel over the AI gateway prefix of model',
