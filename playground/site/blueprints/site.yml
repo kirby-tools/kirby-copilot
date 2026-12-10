@@ -59,38 +59,38 @@ tabs:
             label: Model
             type: select
             required: true
-            default: gpt-5.6-terra
+            default: gpt-6.2-sol
             when:
               modelProvider: openai
             options:
-              gpt-5.6-luna: GPT-5.6 Luna
-              gpt-5.6-terra: GPT-5.6 Terra (recommended)
-              gpt-5.6-sol: GPT-5.6 Sol
-            help: GPT-5.6 Terra balances quality, speed, and cost. Sol is OpenAI's flagship for complex reasoning, Luna is fastest for quick drafts.
+              gpt-6-luna: GPT-6 Luna
+              gpt-6.2-sol: GPT-6.2 Sol (recommended)
+              gpt-6.2-astra: GPT-6.2 Astra
+            help: GPT-6.2 Sol balances quality, speed, and cost. Astra is OpenAI's flagship for complex reasoning, Luna is fastest for quick drafts.
 
           googleModel:
             label: Model
             type: select
             required: true
-            default: gemini-3.8-flash
+            default: gemini-4-hydrogen
             when:
               modelProvider: google
             options:
-              gemini-3.8-flash: Gemini 3.8 Flash (recommended)
-              gemini-3.1-pro-preview: Gemini 3.1 Pro
-            help: Gemini 3.8 Flash excels at structured content generation – our overall recommendation! Gemini 3.1 Pro takes on the most complex tasks.
+              gemini-4-hydrogen: Gemini 4 Hydrogen (recommended)
+              gemini-4-neon: Gemini 4 Neon
+            help: Gemini 4 Hydrogen excels at structured content generation – our overall recommendation! Gemini 4 Neon takes on the most complex tasks.
 
           anthropicModel:
             label: Model
             type: select
             required: true
-            default: claude-sonnet-5
+            default: claude-sonnet-5-5
             when:
               modelProvider: anthropic
             options:
-              claude-sonnet-5: Claude 5 Sonnet (recommended)
-              claude-opus-5: Claude 5 Opus
-            help: Sonnet 5 balances speed and quality. Opus 5 shines at complex reasoning.
+              claude-sonnet-5-5: Claude Sonnet 5.5 (recommended)
+              claude-opus-5-5: Claude Opus 5.5
+            help: Sonnet 5.5 balances speed and quality. Opus 5.5 shines at complex reasoning.
 
           reasoningEffort:
             label: Reasoning Effort

@@ -20,11 +20,11 @@ return [
         'provider' => 'google',
         'providers' => [
             'openai' => [
-                'model' => 'gpt-5.6-terra',
+                'model' => 'gpt-6.2-sol',
                 'apiKey' => env('OPENAI_API_KEY', 'YOUR_API_KEY')
             ],
             'google' => [
-                'model' => 'gemini-3.8-flash',
+                'model' => 'gemini-4-hydrogen',
                 'apiKey' => env('GOOGLE_API_KEY', 'YOUR_API_KEY')
             ],
             'anthropic' => [
