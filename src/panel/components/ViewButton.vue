@@ -30,7 +30,7 @@ const {
   modelPath,
   update: updateContent,
 } = useContent()
-const { getModelFields } = useModelFields()
+const { getWritableFields } = useModelFields()
 
 const session = shallowRef<Session>()
 const isGenerating = computed(() => session.value?.isRunning.value ?? false)
@@ -46,7 +46,7 @@ async function openFieldsComposer() {
 
   const viewPath = panel.view.path
   const languageCode = panel.language.code
-  const fields = await getModelFields()
+  const fields = await getWritableFields()
 
   if (fields.length === 0) {
     panel.notification.info(panel.t('johannschopplich.copilot.fields.empty'))

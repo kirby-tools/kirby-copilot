@@ -58,7 +58,7 @@ vi.mock('../../../src/panel/composables', async (importOriginal) => ({
   ensurePlaygroundApiKey: () => true,
   openComposer,
   useModelFields: () => ({
-    getModelFields: async () => [
+    getWritableFields: async () => [
       field({ name: 'title', type: 'text', label: 'Title' }),
       field({ name: 'text', type: 'textarea', label: 'Text' }),
     ],

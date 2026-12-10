@@ -25,18 +25,19 @@ export function useModelFields() {
     )
 
     const filteredFields = Object.values(fields).filter(
-      (field) =>
-        field.saveable !== false &&
-        !EXCLUDED_FIELD_TYPES.has(field.type) &&
-        !field.disabled &&
-        !field.hidden,
+      (field) => field.saveable !== false && !EXCLUDED_FIELD_TYPES.has(field.type) && !field.hidden,
     )
 
     modelFieldsCache.set(cacheKey, filteredFields)
     return filteredFields
   }
 
+  async function getWritableFields() {
+    return (await getModelFields()).filter((field) => !field.disabled)
+  }
+
   return {
     getModelFields,
+    getWritableFields,
   }
 }

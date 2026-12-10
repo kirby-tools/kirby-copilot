@@ -62,7 +62,7 @@ const { licenseStatus, licenseDialog } = useLicenseStatus({
   resolveContext: usePluginContext,
 })
 
-const modelFields = ref<KirbyFieldProps[]>(props.request.fieldSelection?.fields ?? [])
+const modelFields = ref<KirbyFieldProps[]>([])
 const placeholderSearch = ref('')
 
 const labels = createComposerLabels(panel.t)
@@ -100,9 +100,7 @@ const placeholderFields = computed<PlaceholderField[]>(() =>
   setConfigTemplates(context.config.promptTemplates ?? [])
   setConfigSkills(context.config.skills ?? [])
 
-  if (!props.request.fieldSelection) {
-    modelFields.value = await getModelFields()
-  }
+  modelFields.value = await getModelFields()
 })()
 
 watch(session, releasePage)
