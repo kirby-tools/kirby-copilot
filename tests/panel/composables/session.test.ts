@@ -404,6 +404,25 @@ describe('end', () => {
 
     expect(shown).toEqual([{ result: 'Silent\n', isFinal: false }])
   })
+
+  it('starts no run once the session ends while prepareRun is pending', async () => {
+    const { sink, shown } = createSink()
+    const model = createAnswerModel('Silent pond')
+    let finishPreparing!: () => void
+    const session = startSession({
+      sink,
+      streamOptions: { model },
+      prepareRun: () => new Promise((resolve) => (finishPreparing = () => resolve({}))),
+    })
+
+    const pendingRun = session.run('Write a haiku')
+    panel.events.emit('content.discard')
+    finishPreparing()
+
+    expect(await pendingRun).toBe(false)
+    expect(model.doStreamCalls).toHaveLength(0)
+    expect(shown).toEqual([])
+  })
 })
 
 describe('endActiveSession', () => {
