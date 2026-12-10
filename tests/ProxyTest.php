@@ -6,6 +6,7 @@ use JohannSchopplich\Copilot\AI\Proxy;
 use JohannSchopplich\Copilot\AI\ProxyTransport;
 use JohannSchopplich\Copilot\AI\ProxyTransportResult;
 use Kirby\Cms\Response;
+use Kirby\Exception\InvalidArgumentException;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\Attributes\Test;
@@ -49,6 +50,29 @@ final class ProxyTest extends ApiRouteTestCase
 
         $this->assertNull($response);
         $this->assertSame('https://gateway.example.com/v1/responses', $transport->targetUrl);
+    }
+
+    #[Test]
+    public function refuses_the_base_url_host_of_another_provider(): void
+    {
+        $transport = new FakeProxyTransport();
+        $proxy = new Proxy(self::bootApp([
+            'options' => ['johannschopplich.copilot' => ['providers' => [
+                'openai' => ['apiKey' => 'openai-key', 'baseUrl' => 'https://gateway.example.com/v1'],
+                'anthropic' => ['apiKey' => 'anthropic-key']
+            ]]],
+            'request' => ['query' => ['provider' => 'anthropic']],
+            'server' => ['HTTP_X_PROXY_TARGET' => 'https://gateway.example.com/v1/messages']
+        ]), $transport);
+
+        try {
+            $proxy->handle();
+            $this->fail('The Anthropic key went to the OpenAI gateway.');
+        } catch (InvalidArgumentException $exception) {
+            $this->assertSame('Proxy target host not allowed: gateway.example.com', $exception->getMessage());
+        }
+
+        $this->assertNull($transport->targetUrl);
     }
 
     #[Test]
