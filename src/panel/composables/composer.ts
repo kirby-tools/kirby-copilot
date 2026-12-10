@@ -40,17 +40,28 @@ export function openComposer(request: ComposerRequest) {
   if (activeSession.value !== request.session && !endActiveSession()) return
 
   const { prompt, files } = composerDraft
+  const { userPrompt = '' } = request
 
   // A predefined prompt the editor left as it was is no draft.
   if (prompt.value === predefinedPrompt) prompt.value = ''
-  predefinedPrompt = ''
 
-  // A caller's own prompt outranks the draft, which otherwise survives a
-  // dismissal so that a stray click outside the composer costs nothing.
-  if (request.session || request.userPrompt) {
-    predefinedPrompt = request.userPrompt ?? ''
-    prompt.value = predefinedPrompt
+  // The draft survives a dismissal so that a stray click outside the composer
+  // costs nothing. A caller's own prompt replaces any draft but the one that
+  // began as this very prompt.
+  const isDraftOfUserPrompt =
+    userPrompt !== '' &&
+    userPrompt === predefinedPrompt &&
+    (prompt.value !== '' || files.value.length > 0)
+
+  if ((request.session || userPrompt) && !isDraftOfUserPrompt) {
+    prompt.value = ''
     files.value = []
+  }
+
+  if (!prompt.value) {
+    // Attached files alone keep the draft with the prompt it began as.
+    if (userPrompt || files.value.length === 0) predefinedPrompt = userPrompt
+    prompt.value = userPrompt
   }
 
   composerSession.value = request.session

@@ -37,6 +37,7 @@ afterEach(() => {
   vi.clearAllMocks()
   closeComposer()
   composerDraft.prompt.value = ''
+  composerDraft.files.value = []
 })
 
 it('closeComposer ends the session of the composer', () => {
@@ -73,6 +74,53 @@ it('openComposer keeps a userPrompt the editor changed as the draft', () => {
   openComposer({})
 
   expect(prompt.value).toBe('Summarize the page in two sentences')
+})
+
+it('openComposer keeps an edit of the userPrompt its request brings again', () => {
+  const { prompt } = composerDraft
+
+  openComposer({ userPrompt: 'Summarize the page' })
+  prompt.value = 'Summarize the page in two sentences'
+  closeComposer()
+  openComposer({ userPrompt: 'Summarize the page' })
+
+  expect(prompt.value).toBe('Summarize the page in two sentences')
+})
+
+it('openComposer keeps an edit of the userPrompt across a request without one', () => {
+  const { prompt } = composerDraft
+
+  openComposer({ userPrompt: 'Summarize the page' })
+  prompt.value = 'Summarize the page in two sentences'
+  openComposer({})
+  openComposer({ userPrompt: 'Summarize the page' })
+
+  expect(prompt.value).toBe('Summarize the page in two sentences')
+})
+
+it('openComposer keeps the files of the userPrompt its request brings again', () => {
+  const { prompt, files } = composerDraft
+  const file = new File(['Silent pond'], 'haiku.txt')
+
+  openComposer({ userPrompt: 'Summarize the page' })
+  files.value = [file]
+  closeComposer()
+  openComposer({ userPrompt: 'Summarize the page' })
+
+  expect(prompt.value).toBe('Summarize the page')
+  expect(files.value).toEqual([file])
+})
+
+it('openComposer keeps the files of a userPrompt across a request without one', () => {
+  const { files } = composerDraft
+  const file = new File(['Silent pond'], 'haiku.txt')
+
+  openComposer({ userPrompt: 'Summarize the page' })
+  files.value = [file]
+  openComposer({})
+  openComposer({ userPrompt: 'Summarize the page' })
+
+  expect(files.value).toEqual([file])
 })
 
 it('submitComposer restores the prompt of a run that left no result', async () => {
