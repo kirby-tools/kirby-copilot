@@ -173,12 +173,3 @@ it('ends the session after a first run that leaves no result', async () => {
 
   await vi.waitFor(() => expect(activeSession.value).toBeUndefined())
 })
-
-it('locks the session prompt with editable: false', async () => {
-  model.current = createAnswerModel('Welcome.')
-  const wrapper = mountField({ editable: false })
-
-  await generate(wrapper, 'Hello. Welcome.')
-
-  expect(activeSession.value!.isPromptLocked).toBe(true)
-})

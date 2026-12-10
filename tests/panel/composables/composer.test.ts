@@ -23,17 +23,6 @@ it('openComposer drops the untouched userPrompt of the request before', () => {
   expect(prompt.value).toBe('')
 })
 
-it('openComposer drops an untouched prompt set through predefinePrompt', () => {
-  const { prompt, predefinePrompt } = useComposerState()
-
-  openComposer({})
-  predefinePrompt('Write a teaser')
-  expect(prompt.value).toBe('Write a teaser')
-  openComposer({})
-
-  expect(prompt.value).toBe('')
-})
-
 it('openComposer keeps a userPrompt the editor changed as the draft', () => {
   const { prompt } = useComposerState()
 

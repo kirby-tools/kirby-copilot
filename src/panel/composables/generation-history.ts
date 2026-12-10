@@ -56,21 +56,6 @@ export function useGenerationHistory() {
     }
   }
 
-  function deleteEntry(prompt: string) {
-    const index = history.value.indexOf(prompt)
-    if (index === -1) return false
-
-    history.value.splice(index, 1)
-    saveHistory()
-    return true
-  }
-
-  function clearHistory() {
-    history.value = []
-    saveHistory()
-    currentIndex.value = -1
-  }
-
   function getRecentEntries(limit = 10) {
     return history.value.slice(0, limit)
   }
@@ -81,8 +66,6 @@ export function useGenerationHistory() {
     currentIndex,
     addToHistory,
     navigateHistory,
-    deleteEntry,
-    clearHistory,
     getRecentEntries,
   }
 }

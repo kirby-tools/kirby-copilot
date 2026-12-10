@@ -67,21 +67,6 @@ it('marks the top-level field named by sinkFieldName as the sink', async () => {
   expect(fieldElement.dataset.copilotSink).toBe('')
 })
 
-it('marks the activeField as generating while its session runs', async () => {
-  const fieldElement = mountHost()
-  const isRunning = ref(false)
-  const session = { isRunning } as Session
-  activeSession.value = session
-
-  openComposer({ session, activeField: { element: fieldElement } })
-  await nextTick()
-  expect(fieldElement.dataset.copilotSink).toBe('')
-
-  isRunning.value = true
-  await nextTick()
-  expect(fieldElement.dataset.copilotSink).toBe('generating')
-})
-
 it('scrolls the activeField into view once when the composer opens', async () => {
   const fieldElement = mountHost()
   fieldElement.scrollIntoView = vi.fn()

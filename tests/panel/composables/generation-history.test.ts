@@ -130,35 +130,6 @@ describe('useGenerationHistory', () => {
     })
   })
 
-  describe('deleteEntry', () => {
-    it('removes an entry by value', async () => {
-      await seedStorage(['a', 'b', 'c'])
-      const { deleteEntry, history } = await loadComposable()
-
-      expect(deleteEntry('b')).toBe(true)
-      expect(history.value).toEqual(['a', 'c'])
-    })
-
-    it('returns false for unknown entries', async () => {
-      await seedStorage(['a'])
-      const { deleteEntry } = await loadComposable()
-      expect(deleteEntry('missing')).toBe(false)
-    })
-  })
-
-  describe('clearHistory', () => {
-    it('empties history and resets currentIndex to -1', async () => {
-      await seedStorage(['a', 'b'])
-      const { clearHistory, history, currentIndex, navigateHistory } = await loadComposable()
-      navigateHistory('up')
-      expect(currentIndex.value).toBe(0)
-
-      clearHistory()
-      expect(history.value).toEqual([])
-      expect(currentIndex.value).toBe(-1)
-    })
-  })
-
   describe('getRecentEntries', () => {
     it('returns up to `limit` most-recent entries', async () => {
       await seedStorage(['e', 'd', 'c', 'b', 'a'])
