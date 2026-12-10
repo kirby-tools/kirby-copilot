@@ -147,7 +147,7 @@ function loadPrompt(prompt: string) {
       class="kai-group kai-mx-[var(--spacing-2)] kai-mb-[var(--spacing-2)] kai-rounded-[var(--rounded)] kai-bg-[var(--panel-color-back)]"
     >
       <summary
-        class="kai-flex kai-cursor-pointer kai-list-none kai-items-center kai-gap-0.5 kai-rounded-[var(--rounded)] kai-p-1.5 [&::-webkit-details-marker]:kai-hidden focus:kai-outline-[2px] focus:kai-outline-[var(--color-focus)] focus:kai-outline"
+        class="kai-flex kai-cursor-pointer kai-list-none kai-items-center kai-gap-0.5 kai-rounded-[var(--rounded)] kai-p-1.5 [&::-webkit-details-marker]:kai-hidden"
       >
         <k-icon
           type="angle-dropdown"
