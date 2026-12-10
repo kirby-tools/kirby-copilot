@@ -35,6 +35,11 @@ export const jsonToolMiddleware: LanguageModelV4Middleware = {
         },
       ],
       toolChoice: { type: 'auto' },
+      // Two calls of the tool would read as two JSON objects in one text.
+      providerOptions: {
+        ...params.providerOptions,
+        anthropic: { ...params.providerOptions?.anthropic, disableParallelToolUse: true },
+      },
       prompt: [
         ...params.prompt.slice(0, systemMessageCount),
         { role: 'system', content: `Respond by calling the \`${JSON_TOOL_NAME}\` tool.` },
