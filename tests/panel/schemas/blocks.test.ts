@@ -559,6 +559,17 @@ describe('generateKirbyBlocksSchema', () => {
       expect(() => schema.parse({ type: 'note', content: { text: 'Hi' } })).toThrow()
     })
 
+    it('leaves out a block type Kirby disables', () => {
+      const schema = generateKirbyBlocksSchema(
+        withFieldsets([noteBlock, { ...headingBlock, disabled: true }]),
+      )
+
+      expect(() =>
+        schema.parse({ type: 'note', content: { text: 'Hi', tone: 'calm' } }),
+      ).not.toThrow()
+      expect(() => schema.parse({ type: 'heading', content: { text: 'Hi' } })).toThrow()
+    })
+
     it('leaves out an excluded block type, in a nested blocks field too', () => {
       const schema = generateKirbyBlocksSchema(
         withFieldsets([noteBlock, headingBlock, sectionBlock]),

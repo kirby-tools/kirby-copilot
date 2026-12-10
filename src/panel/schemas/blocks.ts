@@ -14,7 +14,8 @@ export function generateBlockSchemas(
   ) =>
     // A custom field type mapped to `blocks` carries no fieldsets.
     Object.values(blockFieldsets ?? {})
-      .filter((fieldset) => !excludedBlocks.includes(fieldset.type))
+      // Kirby disables a block type that is not translatable in the content language.
+      .filter((fieldset) => !fieldset.disabled && !excludedBlocks.includes(fieldset.type))
       .map((fieldset) => generateBlockSchema(fieldset, context))
       .filter((schema) => schema != null)
 
