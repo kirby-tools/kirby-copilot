@@ -5,7 +5,9 @@ declare(strict_types = 1);
 namespace JohannSchopplich\Copilot;
 
 use Kirby\Cms\File;
+use Kirby\Cms\Language;
 use Kirby\Exception\InvalidArgumentException;
+use Kirby\Form\Field;
 use Kirby\Form\Field\DisplayField;
 use Kirby\Reflection\Attributes\Prop;
 use Kirby\Toolkit\Str;
@@ -83,15 +85,10 @@ final class CopilotField extends DisplayField
 
     public function field(): array|string|null
     {
-        if ($this->field === null || $this->field === '') {
-            return null;
-        }
+        $target = $this->target();
 
-        $target = $this->siblings()->findByKey($this->field);
-
-        // A Copilot field targeting itself or another one would export them in turn without end.
-        if ($target === null || !$target->hasValue()) {
-            return $this->field;
+        if ($target === null) {
+            return $this->field === '' ? null : $this->field;
         }
 
         $name = $target->name();
@@ -101,6 +98,15 @@ final class CopilotField extends DisplayField
         return PanelFields::normalize(
             CopilotOptions::merge([$name => $props], $this->model()->blueprint()->fields())
         )[$name];
+    }
+
+    /**
+     * Counts as not translatable where its target is not, so that Kirby
+     * disables both in that content language.
+     */
+    public function isTranslatable(Language $language): bool
+    {
+        return parent::isTranslatable($language) && $this->target()?->isTranslatable($language) !== false;
     }
 
     public function userPrompt(): string|null
@@ -165,5 +171,13 @@ final class CopilotField extends DisplayField
     public function licenseDialog(): string
     {
         return Licensing::dialog();
+    }
+
+    private function target(): Field|null
+    {
+        $target = $this->siblings()->findByKey($this->field ?? '');
+
+        // A Copilot field targeting itself or another one would resolve them in turn without end.
+        return $target?->hasValue() === true ? $target : null;
     }
 }

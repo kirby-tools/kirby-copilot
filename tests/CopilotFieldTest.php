@@ -99,9 +99,31 @@ final class CopilotFieldTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function field_keeps_the_name_of_a_target_without_a_value(): void
+    public function toProps_exports_a_field_that_targets_itself(): void
     {
-        $this->assertSame('copilot', $this->formField($this->appWithField(['field' => 'copilot']))->field());
+        $props = Form::for($this->appWithField(['field' => 'copilot'])->page('test'))->fields()->toProps();
+
+        $this->assertSame('copilot', $props['copilot']['field']);
+    }
+
+    #[Test]
+    public function a_target_that_is_not_translatable_disables_the_field_in_a_secondary_language(): void
+    {
+        $app = self::bootApp([
+            'options' => ['languages' => true],
+            'languages' => [
+                ['code' => 'en', 'name' => 'English', 'default' => true],
+                ['code' => 'de', 'name' => 'Deutsch']
+            ],
+            'blueprints' => ['pages/default' => ['fields' => [
+                'price' => ['type' => 'text', 'translate' => false],
+                'copilot' => ['type' => 'copilot', 'field' => 'price']
+            ]]],
+            'site' => ['children' => [['slug' => 'test']]]
+        ]);
+        $disabledIn = fn (string $language) => Form::for($app->page('test'), $language)->fields()->toProps()['copilot']['disabled'] ?? false;
+
+        $this->assertSame([false, true], [$disabledIn('en'), $disabledIn('de')]);
     }
 
     #[Test]
