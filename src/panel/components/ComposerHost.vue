@@ -2,11 +2,10 @@
 import type { ComposerRequest } from '../composables'
 import { usePanel } from 'kirbyuse'
 import { nextTick, ref, shallowRef, watch } from 'vue'
-import { activeSession, closeComposer, composerRequest, useComposerState } from '../composables'
+import { closeComposer, composerRequest, composerSession } from '../composables'
 import Composer from './Composer.vue'
 
 const panel = usePanel()
-const { selectedFieldNames } = useComposerState()
 
 const hostElement = shallowRef<HTMLElement>(document.body)
 const requestKey = ref(0)
@@ -27,23 +26,27 @@ watch(
   { flush: 'sync' },
 )
 
-watch([() => panel.view.path, () => panel.language.code], () => close())
+watch([() => panel.view.path, () => panel.language.code], () => closeComposer())
 watch([() => panel.drawer.isOpen, () => panel.drawer.id], async () => {
   await nextTick()
   // Kirby closes the drawer's `<dialog>` and keeps it in the document.
-  if (hostElement.value !== document.body && !hostElement.value.matches('[open]')) close()
+  if (hostElement.value !== document.body && !hostElement.value.matches('[open]')) closeComposer()
 })
 
 watch(
-  [composerRequest, selectedFieldNames, () => activeSession.value?.isRunning.value],
-  ([request, fieldNames, isRunning], [previousRequest]) => {
+  [
+    composerRequest,
+    () => composerRequest.value?.fieldSelection?.names.value,
+    () => composerSession.value?.isRunning.value,
+  ],
+  ([request, , isRunning], [previousRequest]) => {
     for (const element of document.querySelectorAll<HTMLElement>('[data-copilot-sink]')) {
       delete element.dataset.copilotSink
     }
 
     if (!request) return
 
-    const sinkElements = findSinkElements(request, fieldNames)
+    const sinkElements = findSinkElements(request)
     for (const element of sinkElements) {
       element.dataset.copilotSink = isRunning ? 'generating' : ''
     }
@@ -54,14 +57,11 @@ watch(
   { deep: true, flush: 'post' },
 )
 
-function findSinkElements(request: ComposerRequest, fieldNames: string[]) {
+function findSinkElements(request: ComposerRequest) {
   if (request.activeField) return [request.activeField.element]
 
-  const sinkFieldNames = request.fields
-    ? fieldNames
-    : request.sinkFieldName
-      ? [request.sinkFieldName]
-      : []
+  const sinkFieldNames =
+    request.fieldSelection?.names.value ?? (request.sinkFieldName ? [request.sinkFieldName] : [])
 
   return sinkFieldNames.flatMap((name) => {
     const elements = document.querySelectorAll<HTMLElement>(
@@ -70,13 +70,6 @@ function findSinkElements(request: ComposerRequest, fieldNames: string[]) {
     // A field inside another field, like one of a block, can share the name.
     return [...elements].find((element) => !element.parentElement?.closest('.k-field')) ?? []
   })
-}
-
-function close() {
-  if (!composerRequest.value) return
-
-  activeSession.value?.end()
-  closeComposer()
 }
 </script>
 

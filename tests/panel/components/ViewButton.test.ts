@@ -6,7 +6,7 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
 import ViewButtonBody from '../../../src/panel/components/Ui/ViewButtonBody.vue'
 import ViewButton from '../../../src/panel/components/ViewButton.vue'
-import { activeSession, useComposerState } from '../../../src/panel/composables'
+import { activeSession } from '../../../src/panel/composables'
 import { PLUGIN_BUTTON_OPTIONS_API_ROUTE } from '../../../src/panel/constants'
 import { createAnswerModel } from '../helpers/mock-model'
 import { field } from '../utils'
@@ -82,7 +82,6 @@ beforeEach(() => {
   vi.clearAllMocks()
   activeSession.value?.end()
   content.value = { title: 'About', text: '' }
-  useComposerState().reset()
 })
 
 async function clickButton(props: Record<string, unknown> = {}) {
@@ -93,14 +92,15 @@ async function clickButton(props: Record<string, unknown> = {}) {
 }
 
 /** Starts the session the way the composer does with the first prompt. */
-async function startSessionFor(selectedFieldNames: string[], ...answers: object[]) {
+async function startSessionFor(fieldNames: string[], ...answers: object[]) {
   const fieldModel = createAnswerModel(...answers.map((answer) => JSON.stringify(answer)))
   model.current = fieldModel
   const request = await clickButton()
-  useComposerState().selectedFieldNames.value = selectedFieldNames
-  const session = (await request.onFirstPrompt!({ prompt: '', files: [] }))!
+  const selectedFieldNames = request.fieldSelection!.names
+  selectedFieldNames.value = fieldNames
+  const session = request.onFirstPrompt!({ insertMode: 'replace' })
 
-  return { session, fieldModel }
+  return { session, fieldModel, selectedFieldNames }
 }
 
 function outputSchemaFields(fieldModel: MockLanguageModelV4, runIndex: number) {
@@ -140,14 +140,14 @@ it('skips the button-options route without a prompt', async () => {
 })
 
 it("builds a run's output schema from the selected fields only", async () => {
-  const { session, fieldModel } = await startSessionFor(
+  const { session, fieldModel, selectedFieldNames } = await startSessionFor(
     ['text'],
     { text: 'About us' },
     { title: 'Us' },
   )
 
   await session.run('Write the text')
-  useComposerState().selectedFieldNames.value = ['title']
+  selectedFieldNames.value = ['title']
   await session.run('Now the title')
 
   expect(outputSchemaFields(fieldModel, 0)).toEqual(['text'])
@@ -156,10 +156,14 @@ it("builds a run's output schema from the selected fields only", async () => {
 })
 
 it('steps a field that joined for a follow-up back to what it held then', async () => {
-  const { session } = await startSessionFor(['text'], { text: 'About us' }, { title: 'Us' })
+  const { session, selectedFieldNames } = await startSessionFor(
+    ['text'],
+    { text: 'About us' },
+    { title: 'Us' },
+  )
   await session.run('Write the text')
   content.value = { ...content.value, title: 'Our story' }
-  useComposerState().selectedFieldNames.value = ['title']
+  selectedFieldNames.value = ['title']
   await session.run('Now the title')
 
   await session.step(-1)
@@ -168,25 +172,28 @@ it('steps a field that joined for a follow-up back to what it held then', async 
 })
 
 it('takes a field changed by hand out of the session', async () => {
-  const { session } = await startSessionFor(['title', 'text'], { title: 'Us', text: 'About us' })
+  const { session, selectedFieldNames } = await startSessionFor(['title', 'text'], {
+    title: 'Us',
+    text: 'About us',
+  })
   await session.run('Write both')
 
   content.value = { ...content.value, title: 'Mine' }
   await session.step(-1)
 
-  expect(useComposerState().selectedFieldNames.value).toEqual(['text'])
+  expect(selectedFieldNames.value).toEqual(['text'])
   expect(content.value).toEqual({ title: 'Mine', text: '' })
 })
 
 it('keeps an earlier result off a field that joins again after a change by hand', async () => {
-  const { session } = await startSessionFor(
+  const { session, selectedFieldNames } = await startSessionFor(
     ['title', 'text'],
     { title: 'Us', text: 'About us' },
     { title: 'We', text: '' },
   )
   await session.run('Write both')
   content.value = { ...content.value, title: 'Mine' }
-  useComposerState().selectedFieldNames.value = ['title', 'text']
+  selectedFieldNames.value = ['title', 'text']
   await session.run('A shorter title')
   expect(content.value).toEqual({ title: 'We', text: 'About us' })
 
@@ -205,9 +212,13 @@ it('ends the session once a change by hand took its last field', async () => {
 })
 
 it('keeps the session open for a field selected for the next run', async () => {
-  const { session } = await startSessionFor(['title'], { title: 'Us' }, { text: 'About us' })
+  const { session, selectedFieldNames } = await startSessionFor(
+    ['title'],
+    { title: 'Us' },
+    { text: 'About us' },
+  )
   await session.run('Write the title')
-  useComposerState().selectedFieldNames.value = ['title', 'text']
+  selectedFieldNames.value = ['title', 'text']
 
   content.value = { ...content.value, title: 'Mine' }
   await session.run('Now the text')

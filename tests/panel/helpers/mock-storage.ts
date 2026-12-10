@@ -19,6 +19,7 @@ export function installStorageMocks(hostname = 'test-host') {
   vi.stubGlobal('window', {
     location: { hostname },
     navigator: { userAgent: '' },
+    addEventListener: () => {},
   })
 
   return {

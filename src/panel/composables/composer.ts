@@ -1,86 +1,94 @@
 import type { KirbyFieldProps } from 'kirby-types'
-import type { ActiveField, InsertMode, PromptContext } from '../types'
+import type { Ref } from 'vue'
+import type { ActiveField, InsertMode } from '../types'
 import type { Session } from './session'
-import { createGlobalState } from 'kirbyuse'
-import { ref, shallowRef } from 'vue'
+import { usePanel } from 'kirbyuse'
+import { ref, shallowRef, watch } from 'vue'
+import { useGenerationHistory } from './generation-history'
 import { activeSession, endActiveSession } from './session'
 
 export interface ComposerRequest {
-  fields?: KirbyFieldProps[]
+  /** Fields on offer, with the names of the field selection among them. */
+  fieldSelection?: { fields: KirbyFieldProps[]; names: Ref<string[]> }
   selection?: string
   userPrompt?: string
   activeField?: ActiveField
   /** Field a Copilot field writes into. */
   sinkFieldName?: string
-  /**
-   * Starts the session of the first prompt. Without a session in return, the
-   * composer keeps the prompt for another try.
-   */
-  onFirstPrompt?: (
-    promptContext: PromptContext,
-  ) => Session | undefined | Promise<Session | undefined>
+  onFirstPrompt?: (options: { insertMode: InsertMode }) => Session
   /** Session of a run that started elsewhere, for which the composer takes the follow-ups. */
   session?: Session
 }
 
-export const useComposerState = createGlobalState(() => {
-  const prompt = ref('')
-  // A predefined prompt is no draft of the editor.
-  let predefinedPrompt = ''
-  const files = ref<File[]>([])
-  const selectedFieldNames = ref<string[]>([])
-  const insertOption = ref<InsertMode>('replace')
-
-  function reset(initialPrompt = '') {
-    predefinePrompt(initialPrompt)
-    files.value = []
-    resetSelection()
-  }
-
-  function predefinePrompt(text: string) {
-    predefinedPrompt = text
-    prompt.value = text
-  }
-
-  function dropUntouchedPredefinedPrompt() {
-    if (prompt.value === predefinedPrompt) prompt.value = ''
-    predefinedPrompt = ''
-  }
-
-  function resetSelection() {
-    selectedFieldNames.value = []
-    insertOption.value = 'replace'
-  }
-
-  return {
-    prompt,
-    files,
-    selectedFieldNames,
-    insertOption,
-    reset,
-    resetSelection,
-    predefinePrompt,
-    dropUntouchedPredefinedPrompt,
-  }
-})
+export const composerDraft = { prompt: ref(''), files: ref<File[]>([]) }
 
 export const composerRequest = shallowRef<ComposerRequest>()
+export const composerSession = shallowRef<Session>()
+
+let predefinedPrompt = ''
+
+// A session that ends takes its composer along.
+watch(
+  activeSession,
+  (session) => {
+    if (composerSession.value && session !== composerSession.value) closeComposer()
+  },
+  { flush: 'sync' },
+)
 
 export function openComposer(request: ComposerRequest) {
   if (activeSession.value !== request.session && !endActiveSession()) return
 
-  const { reset, resetSelection, dropUntouchedPredefinedPrompt } = useComposerState()
+  const { prompt, files } = composerDraft
 
-  dropUntouchedPredefinedPrompt()
+  // A predefined prompt the editor left as it was is no draft.
+  if (prompt.value === predefinedPrompt) prompt.value = ''
+  predefinedPrompt = ''
 
   // A caller's own prompt outranks the draft, which otherwise survives a
   // dismissal so that a stray click outside the composer costs nothing.
-  if (request.session || request.userPrompt) reset(request.userPrompt)
-  else resetSelection()
+  if (request.session || request.userPrompt) {
+    predefinedPrompt = request.userPrompt ?? ''
+    prompt.value = predefinedPrompt
+    files.value = []
+  }
 
+  composerSession.value = request.session
   composerRequest.value = request
 }
 
+export async function submitComposer({ insertMode = 'replace' }: { insertMode?: InsertMode } = {}) {
+  const request = composerRequest.value
+  const { prompt, files } = composerDraft
+
+  if (!request || !prompt.value.trim() || composerSession.value?.isRunning.value) return
+
+  if (request.fieldSelection?.names.value.length === 0) {
+    const panel = usePanel()
+    panel.notification.info(panel.t('johannschopplich.copilot.selectFields'))
+    return
+  }
+
+  composerSession.value ??= request.onFirstPrompt?.({ insertMode })
+  const session = composerSession.value
+  if (!session) return
+
+  const submittedPrompt = prompt.value
+  const submittedFiles = [...files.value]
+
+  useGenerationHistory().addToHistory(submittedPrompt)
+  prompt.value = ''
+  files.value = []
+
+  const hasResult = await session.run(submittedPrompt, { files: submittedFiles })
+
+  if (!hasResult && !prompt.value) prompt.value = submittedPrompt
+}
+
 export function closeComposer() {
+  const session = composerSession.value
+
+  composerSession.value = undefined
   composerRequest.value = undefined
+  session?.end()
 }

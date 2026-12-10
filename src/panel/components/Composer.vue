@@ -1,18 +1,18 @@
 <script setup lang="ts">
 import type { KirbyFieldProps } from 'kirby-types'
 import type { PropType } from 'vue'
-import type { ComposerRequest, Session } from '../composables'
-import type { PlaceholderField } from '../types'
+import type { ComposerRequest } from '../composables'
+import type { InsertMode, PlaceholderField } from '../types'
 import { useLicenseStatus } from '@kirby-tools/licensing'
 import { LicensingButtonGroup } from '@kirby-tools/licensing/components'
 import { usePanel } from 'kirbyuse'
 import { TEMPLATE_PLACEHOLDER_RE } from 'utilful'
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
-  activeSession,
   closeComposer,
-  composerRequest,
-  useComposerState,
+  composerDraft,
+  composerSession as session,
+  submitComposer,
   useFilePreviews,
   useGenerationHistory,
   useModelFields,
@@ -22,12 +22,7 @@ import {
   useTemplateDialogs,
 } from '../composables'
 import { SUPPORTED_FILE_MIME_TYPES } from '../constants'
-import {
-  createContentContext,
-  findFieldDefinition,
-  openFilePicker,
-  resolvePlaceholders,
-} from '../utils'
+import { createContentContext, openFilePicker, resolvePlaceholders } from '../utils'
 import { createComposerLabels, createInsertOptions, createSessionBarLabels } from '../utils/labels'
 import { insertRefToken } from '../utils/reference-tokens'
 import PromptEditor from './PromptEditor/PromptEditor.vue'
@@ -42,39 +37,38 @@ const props = defineProps({
 })
 
 const panel = usePanel()
-const { lastPrompt, currentIndex, addToHistory, navigateHistory, getRecentEntries } =
-  useGenerationHistory()
+const { lastPrompt, currentIndex, navigateHistory, getRecentEntries } = useGenerationHistory()
 const { allTemplates, templates, setConfigTemplates } = usePromptTemplates()
 const { setConfigSkills } = useSkills()
 const { openSaveTemplateDialog, openEditTemplatesDialog } = useTemplateDialogs()
 const { getModelFields } = useModelFields()
 const contentContext = createContentContext()
 
-const { prompt, files, selectedFieldNames, insertOption, predefinePrompt } = useComposerState()
+const { prompt, files } = composerDraft
+const selectedFieldNames = props.request.fieldSelection?.names ?? ref<string[]>([])
+const insertOption = ref<InsertMode>('replace')
 const filePreviews = useFilePreviews(files)
 
 const dialogElement = ref<HTMLDialogElement>()
 const openerElement = document.activeElement
 const editorComponent = ref<InstanceType<typeof PromptEditor>>()
 // The first prompt is written over a dimmed page; its run hands the page back.
-const isModal = ref(!props.request.session)
-const session = shallowRef<Session | undefined>(props.request.session)
+const isModal = ref(!session.value)
+// A new composer starts at the draft, not within the history.
+currentIndex.value = -1
 const hasLicenseButtons = !__PLAYGROUND__
 const { licenseStatus, licenseDialog } = useLicenseStatus({
   pluginId: 'copilot',
   resolveContext: usePluginContext,
 })
 
-const modelFields = ref<KirbyFieldProps[]>([...(props.request.fields ?? [])])
+const modelFields = ref<KirbyFieldProps[]>(props.request.fieldSelection?.fields ?? [])
 const placeholderSearch = ref('')
 
 const labels = createComposerLabels(panel.t)
 const sessionBarLabels = createSessionBarLabels(panel.t)
 
 const selectionInsertOptions = createInsertOptions(panel.t)
-const isFieldGenerationMode = computed(
-  () => props.request.fields !== undefined && props.request.fields.length > 0,
-)
 const hasResults = computed(() => (session.value?.results.value.length ?? 0) > 0)
 const isRunning = computed(() => session.value?.isRunning.value ?? false)
 // With the original on screen, a prompt starts over as a first prompt; one
@@ -106,29 +100,12 @@ const placeholderFields = computed<PlaceholderField[]>(() =>
   setConfigTemplates(context.config.promptTemplates ?? [])
   setConfigSkills(context.config.skills ?? [])
 
-  if (!props.request.fields) {
+  if (!props.request.fieldSelection) {
     modelFields.value = await getModelFields()
-  }
-
-  // The composer can be gone before its fields have loaded.
-  if (composerRequest.value !== props.request) return
-
-  if (props.request.activeField?.path) {
-    const fieldDefinition = findFieldDefinition(
-      modelFields.value,
-      props.request.activeField.path,
-    ) as (KirbyFieldProps & { copilot?: { userPrompt?: string } }) | undefined
-
-    if (typeof fieldDefinition?.copilot?.userPrompt === 'string') {
-      predefinePrompt(fieldDefinition.copilot.userPrompt)
-    }
   }
 })()
 
-// A session that ends takes the composer along.
-watch(activeSession, (openSession) => {
-  if (session.value && openSession !== session.value) closeComposer()
-})
+watch(session, releasePage)
 
 onMounted(async () => {
   if (isModal.value) dialogElement.value!.showModal()
@@ -154,11 +131,6 @@ onBeforeUnmount(() => {
   }
 })
 
-function handleEditorSubmit() {
-  if (!prompt.value.trim()) return
-  submit()
-}
-
 function handleEditorKeydown(event: KeyboardEvent) {
   if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
     event.preventDefault()
@@ -177,38 +149,6 @@ function handleEditorKeydown(event: KeyboardEvent) {
   }
 }
 
-async function submit() {
-  if (isRunning.value) return
-
-  if (isFieldGenerationMode.value && selectedFieldNames.value.length === 0) {
-    panel.notification.info(panel.t('johannschopplich.copilot.selectFields'))
-    return
-  }
-
-  const submittedPrompt = prompt.value
-  const submittedFiles = [...files.value]
-
-  if (!session.value) {
-    session.value = await props.request.onFirstPrompt?.({
-      prompt: submittedPrompt,
-      files: submittedFiles,
-      selectedFieldNames: [...selectedFieldNames.value],
-      insertMode: insertOption.value,
-    })
-    if (!session.value) return
-  }
-
-  addToHistory(submittedPrompt)
-  prompt.value = ''
-  files.value = []
-  currentIndex.value = -1
-  releasePage()
-
-  const hasResult = await session.value.run(submittedPrompt, { files: submittedFiles })
-
-  if (!hasResult && !prompt.value) prompt.value = submittedPrompt
-}
-
 /** Hands the page back: the same dialog in the same place, no longer modal. */
 function releasePage() {
   if (!isModal.value) return
@@ -219,11 +159,6 @@ function releasePage() {
   editorComponent.value?.focus()
 }
 
-function close() {
-  session.value?.end()
-  closeComposer()
-}
-
 function onEscape(event: KeyboardEvent) {
   // A dropdown of the composer closes itself, and a run takes Escape as its abort.
   if ((event.target as HTMLElement).closest('.k-dropdown-content') || isRunning.value) return
@@ -231,11 +166,11 @@ function onEscape(event: KeyboardEvent) {
   // A drawer would take Escape as its own close request.
   event.preventDefault()
   event.stopPropagation()
-  close()
+  closeComposer()
 }
 
 function onBackdropClick(event: MouseEvent) {
-  if (isModal.value && event.target === dialogElement.value) close()
+  if (isModal.value && event.target === dialogElement.value) closeComposer()
 }
 
 /** Lifts the composer above the on-screen keyboard, which covers what is fixed to the bottom. */
@@ -318,7 +253,7 @@ function getFieldPreview(fieldName: string) {
     :data-modal="isModal"
     :data-revising="isRevising"
     @keydown.escape="onEscape"
-    @cancel.prevent="close()"
+    @cancel.prevent="closeComposer()"
     @click="onBackdropClick"
   >
     <SessionBar
@@ -331,7 +266,7 @@ function getFieldPreview(fieldName: string) {
       @step="session.step(session.index.value + $event)"
       @retry="session.retry()"
       @stop="session.abort()"
-      @done="close()"
+      @done="closeComposer()"
     />
     <k-button
       v-else
@@ -339,7 +274,7 @@ function getFieldPreview(fieldName: string) {
       icon="cancel-small"
       size="xs"
       :title="panel.t('close')"
-      @click="close()"
+      @click="closeComposer()"
     />
 
     <ComposerBody
@@ -351,7 +286,7 @@ function getFieldPreview(fieldName: string) {
       :prompt="prompt"
       :preview="hasPlaceholders ? resolvedPrompt : undefined"
       :file-previews="filePreviews"
-      :fields="isFieldGenerationMode ? modelFields : undefined"
+      :fields="request.fieldSelection?.fields"
       :selection="session ? undefined : request.selection"
       :insert-options="selectionInsertOptions"
       :placeholder-fields="placeholderFields"
@@ -366,7 +301,7 @@ function getFieldPreview(fieldName: string) {
       @edit-templates="openEditTemplatesDialog()"
       @load-template="loadPrompt($event.prompt)"
       @load-prompt="loadPrompt($event)"
-      @submit="submit()"
+      @submit="submitComposer({ insertMode: insertOption })"
     >
       <PromptEditor
         ref="editorComponent"
@@ -381,7 +316,7 @@ function getFieldPreview(fieldName: string) {
                 : '')
         "
         @input="prompt = $event"
-        @submit="handleEditorSubmit"
+        @submit="submitComposer({ insertMode: insertOption })"
         @keydown="handleEditorKeydown"
       />
     </ComposerBody>

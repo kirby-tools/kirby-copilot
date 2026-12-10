@@ -12,13 +12,6 @@ export interface ActiveField {
   path?: string
 }
 
-export interface PromptContext {
-  prompt: string
-  files: File[]
-  selectedFieldNames?: string[]
-  insertMode?: InsertMode
-}
-
 export type InsertMode = 'append' | 'replace'
 
 export interface ProviderConfig {

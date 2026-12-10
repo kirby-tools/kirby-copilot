@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import type { KirbyBlocksFieldProps, KirbyFieldProps, KirbyLayoutFieldProps } from 'kirby-types'
-import type { PropType } from 'vue'
+import type { PropType, Ref } from 'vue'
 import type { Session, SessionOptions } from '../composables'
 import type { LogLevel } from '../constants'
 import type { ButtonOptionsResponse } from '../types'
 import { useContent, usePanel } from 'kirbyuse'
-import { computed, shallowReactive, shallowRef, watch } from 'vue'
+import { computed, ref, shallowReactive, shallowRef, watch } from 'vue'
 import { z } from 'zod'
 import {
   createItemNormalizer,
@@ -13,7 +13,6 @@ import {
   openComposer,
   startSession,
   useBlocks,
-  useComposerState,
   useLayouts,
   useModelFields,
 } from '../composables'
@@ -45,7 +44,6 @@ const {
   update: updateContent,
 } = useContent()
 const { getModelFields } = useModelFields()
-const { selectedFieldNames } = useComposerState()
 
 const session = shallowRef<Session>()
 const isGenerating = computed(() => session.value?.isRunning.value ?? false)
@@ -81,12 +79,20 @@ async function openFieldsComposer() {
   const userPrompt = queriedProps.userPrompt ?? props.userPrompt
   const systemPrompt = queriedProps.systemPrompt ?? props.systemPrompt
 
+  const selectedFieldNames = ref<string[]>([])
+
   openComposer({
-    fields,
+    fieldSelection: { fields, names: selectedFieldNames },
     userPrompt,
-    onFirstPrompt: () => {
-      session.value = startSession(createSessionOptions(fields, systemPrompt ?? undefined))
-      return session.value
+    onFirstPrompt() {
+      const startedSession = startSession(
+        createSessionOptions(fields, {
+          selectedFieldNames,
+          systemPrompt: systemPrompt ?? undefined,
+        }),
+      )
+      session.value = startedSession
+      return startedSession
     },
   })
 }
@@ -95,7 +101,13 @@ async function openFieldsComposer() {
  * Builds the session over the view's fields. A field joins with the first run
  * it is selected for and leaves once the editor changes it by hand.
  */
-function createSessionOptions(fields: KirbyFieldProps[], systemPrompt?: string): SessionOptions {
+function createSessionOptions(
+  fields: KirbyFieldProps[],
+  {
+    selectedFieldNames,
+    systemPrompt,
+  }: { selectedFieldNames: Ref<string[]>; systemPrompt?: string },
+): SessionOptions {
   const normalizeItems = createItemNormalizer()
   const schemas: Record<string, z.ZodType | undefined> = {}
   /** Per field of the session: what it held when it joined. */

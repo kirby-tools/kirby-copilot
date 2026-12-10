@@ -67,11 +67,24 @@ it('marks the top-level field named by sinkFieldName as the sink', async () => {
   expect(fieldElement.dataset.copilotSink).toBe('')
 })
 
+it('marks the fields named by fieldSelection.names as sinks, following its changes', async () => {
+  const fieldElement = mountHost()
+  const names = ref(['text'])
+
+  openComposer({ fieldSelection: { fields: [], names } })
+  await nextTick()
+  expect(fieldElement.dataset.copilotSink).toBe('')
+
+  names.value = []
+  await nextTick()
+  expect(fieldElement.dataset.copilotSink).toBeUndefined()
+})
+
 it('scrolls the activeField into view once when the composer opens', async () => {
   const fieldElement = mountHost()
   fieldElement.scrollIntoView = vi.fn()
   const isRunning = ref(false)
-  const session = { isRunning } as Session
+  const session = { isRunning, end: () => {} } as Session
   activeSession.value = session
 
   openComposer({ session, activeField: { element: fieldElement } })

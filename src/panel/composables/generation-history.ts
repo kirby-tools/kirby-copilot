@@ -1,13 +1,23 @@
+import { createGlobalState } from 'kirbyuse'
 import { ref } from 'vue'
 import { getHashedStorageKey } from '../utils/shared'
 
 const MAX_HISTORY = 50
 
-export function useGenerationHistory() {
+export const useGenerationHistory = createGlobalState(() => {
   const storageKey = getHashedStorageKey('history', window.location.hostname)
   const history = ref<string[]>(JSON.parse(localStorage.getItem(storageKey) || '[]'))
   const lastPrompt = ref('')
   const currentIndex = ref(-1)
+
+  window.addEventListener('storage', (event) => {
+    if (event.key !== storageKey) return
+
+    const shownPrompt = history.value[currentIndex.value]
+    history.value = JSON.parse(event.newValue || '[]')
+    // An entry from another tab shifts the position of the one on screen.
+    currentIndex.value = shownPrompt === undefined ? -1 : history.value.indexOf(shownPrompt)
+  })
 
   function saveHistory() {
     localStorage.setItem(storageKey, JSON.stringify(history.value))
@@ -68,4 +78,4 @@ export function useGenerationHistory() {
     navigateHistory,
     getRecentEntries,
   }
-}
+})
