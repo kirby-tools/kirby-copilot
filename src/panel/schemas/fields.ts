@@ -259,10 +259,18 @@ function createNumericSchema(field: KirbyNumberFieldProps | KirbyRangeFieldProps
   )
 }
 
+/**
+ * The option values as the text Kirby stores them as. An unquoted number in
+ * the blueprint reaches the Panel as a number.
+ */
+function resolveOptionValues(field: KirbyOptionsFieldProps): string[] {
+  return (field.options ?? [])
+    .map((option) => (option.value == null ? '' : String(option.value)))
+    .filter(Boolean)
+}
+
 function createSingleSelectionSchema(field: KirbyOptionsFieldProps) {
-  const values = (field.options ?? [])
-    .map((option) => option.value)
-    .filter((value): value is string => typeof value === 'string' && Boolean(value))
+  const values = resolveOptionValues(field)
 
   if (values.length > 0) {
     return z.enum(values).describe(`"${field.label}", ${fieldHints.predefinedSingleSelection}`)
@@ -272,9 +280,7 @@ function createSingleSelectionSchema(field: KirbyOptionsFieldProps) {
 }
 
 function createMultipleSelectionSchema(field: KirbyOptionsFieldProps) {
-  const values = (field.options ?? [])
-    .map((option) => option.value)
-    .filter((value): value is string => typeof value === 'string' && Boolean(value))
+  const values = resolveOptionValues(field)
 
   if (values.length > 0) {
     return z

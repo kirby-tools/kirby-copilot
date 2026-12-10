@@ -172,6 +172,28 @@ describe('fieldToZodSchema', () => {
       expect(() => schema.parse(['invalid'])).toThrow()
       expect(() => schema.parse([])).not.toThrow()
     })
+
+    it('accepts only declared options for a select field whose option values are numbers', () => {
+      const schema = assertSchema(
+        fieldToZodSchema(
+          field({
+            type: 'select',
+            label: 'Columns',
+            name: 'columns',
+            options: [1, 2, 3].map((value) => ({
+              value,
+              text: String(value),
+              disabled: false,
+              icon: null,
+              info: null,
+            })),
+          }),
+        ),
+      )
+
+      expect(() => schema.parse('2')).not.toThrow()
+      expect(() => schema.parse('4')).toThrow()
+    })
   })
 
   describe('date/time fields', () => {
