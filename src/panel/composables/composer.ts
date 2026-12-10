@@ -86,14 +86,20 @@ export async function submitComposer({ insertMode = 'replace' }: { insertMode?: 
 
   const submittedPrompt = prompt.value
   const submittedFiles = [...files.value]
+  const submittedPredefinedPrompt = predefinedPrompt
 
   useGenerationHistory().addToHistory(submittedPrompt)
   prompt.value = ''
   files.value = []
+  // A follow-up the editor writes from here on is no edit of the predefined prompt.
+  predefinedPrompt = ''
 
   const hasResult = await session.run(submittedPrompt, { files: submittedFiles })
 
-  if (!hasResult && !prompt.value) prompt.value = submittedPrompt
+  if (!hasResult && !prompt.value) {
+    prompt.value = submittedPrompt
+    predefinedPrompt = submittedPredefinedPrompt
+  }
 }
 
 export function closeComposer() {

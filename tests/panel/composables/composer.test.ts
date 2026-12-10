@@ -123,6 +123,38 @@ it('openComposer keeps the files of a userPrompt across a request without one', 
   expect(files.value).toEqual([file])
 })
 
+it('openComposer replaces an unsent follow-up with the userPrompt of its first prompt', async () => {
+  const { prompt } = composerDraft
+  const request = {
+    userPrompt: 'Summarize the page',
+    onFirstPrompt: () => ({ ...startSession({ sink }), run: async () => true }),
+  }
+
+  openComposer(request)
+  await submitComposer()
+  prompt.value = 'Shorter'
+  closeComposer()
+  openComposer(request)
+
+  expect(prompt.value).toBe('Summarize the page')
+})
+
+it('openComposer keeps an edit of the userPrompt whose run left no result', async () => {
+  const { prompt } = composerDraft
+  const request = {
+    userPrompt: 'Summarize the page',
+    onFirstPrompt: () => startSession({ sink, prepareRun: () => false }),
+  }
+
+  openComposer(request)
+  prompt.value = 'Summarize the page in two sentences'
+  await submitComposer()
+  closeComposer()
+  openComposer(request)
+
+  expect(prompt.value).toBe('Summarize the page in two sentences')
+})
+
 it('submitComposer restores the prompt of a run that left no result', async () => {
   const { prompt } = composerDraft
   let promptDuringRun: string | undefined
