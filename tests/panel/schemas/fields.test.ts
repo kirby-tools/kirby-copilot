@@ -305,6 +305,24 @@ describe('fieldToZodSchema', () => {
       expect(() => withoutFields.parse({ custom: 'value' })).not.toThrow()
     })
 
+    it('omits a disabled sub-field from structure rows', () => {
+      const schema = assertSchema(
+        fieldToZodSchema(
+          field({
+            type: 'structure',
+            label: 'Items',
+            name: 'items',
+            fields: {
+              title: field({ type: 'text', label: 'Title', name: 'title' }),
+              id: field({ type: 'text', label: 'ID', name: 'id', disabled: true }),
+            },
+          }),
+        ),
+      )
+
+      expect(() => schema.parse([{ title: 'Item', id: 'item-1' }])).toThrow()
+    })
+
     it('enforces min and max on an entries field', () => {
       const schema = assertSchema(
         fieldToZodSchema(
