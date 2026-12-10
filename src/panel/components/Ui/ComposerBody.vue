@@ -148,7 +148,7 @@ function loadPrompt(prompt: string) {
         class="kai-group kai-mx-[var(--spacing-2)] kai-mb-[var(--spacing-2)] kai-rounded-[var(--rounded)] kai-bg-[var(--panel-color-back)]"
       >
         <summary
-          class="kai-flex kai-cursor-pointer kai-list-none kai-items-center kai-gap-0.5 kai-rounded-[var(--rounded)] kai-p-1.5 [&::-webkit-details-marker]:kai-hidden"
+          class="kai-flex kai-cursor-pointer kai-list-none kai-items-center kai-gap-[var(--spacing-1)] kai-rounded-[var(--rounded)] kai-p-[var(--spacing-2)] [&::-webkit-details-marker]:kai-hidden"
         >
           <k-icon
             type="angle-dropdown"
@@ -156,7 +156,7 @@ function loadPrompt(prompt: string) {
           />
           <span>{{ labels.preview }}</span>
         </summary>
-        <div class="kai-px-1.5 kai-py-[var(--spacing-2)]">
+        <div class="kai-p-[var(--spacing-2)]">
           <p class="kai-whitespace-pre-wrap kai-leading-[1.375]" v-text="preview" />
         </div>
       </details>
