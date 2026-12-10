@@ -314,7 +314,7 @@ final class PrepareChangesToolTest extends McpToolTestCase
         ]);
 
         $blocks = $this->storedBlocks();
-        $this->assertSame('h3', $blocks->first()->level()->value());
+        $this->assertSame(['h3', 'Intro'], [$blocks->first()->level()->value(), $blocks->first()->text()->value()]);
         $this->assertTrue($blocks->last()->isHidden());
     }
 
