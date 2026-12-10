@@ -158,6 +158,19 @@ describe('runTextGeneration', () => {
     expect(useLogger().info).toHaveBeenCalledWith('System prompt:', 'Be brief.')
   })
 
+  it('prefers the systemPrompt of the run over the global one', async () => {
+    pluginContext.config = { systemPrompt: 'Be brief.' }
+    const model = createTextModel(['Done'])
+
+    const run = runTextGeneration({
+      streamOptions: { userPrompt: 'Write', systemPrompt: 'Write in German.', model },
+      sink: { write: () => {} },
+    })
+    await run!.done
+
+    expect(model.doStreamCalls[0]!.prompt[0]!.content).toBe('Write in German.')
+  })
+
   it('resolves done with the resolved editor prompt, its files, and the answer as conversation messages', async () => {
     const files = [new File(['%PDF'], 'brief.pdf', { type: 'application/pdf' })]
     const run = runTextGeneration({
