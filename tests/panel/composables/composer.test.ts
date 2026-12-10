@@ -132,3 +132,15 @@ it('openComposer keeps an edit of the userPrompt whose run left no result', asyn
 
   expect(prompt.value).toBe('Summarize the page in two sentences')
 })
+
+it('submitComposer sends the attached files with the prompt', async () => {
+  const run = vi.fn(async () => true)
+  const file = new File(['%PDF'], 'brief.pdf', { type: 'application/pdf' })
+  openComposer({ onFirstPrompt: () => ({ ...startSession({ sink }), run }) })
+  composerDraft.prompt.value = 'Summarize the brief'
+  composerDraft.files.value = [file]
+
+  await submitComposer()
+
+  expect(run).toHaveBeenCalledWith('Summarize the brief', { files: [file] })
+})
