@@ -29,7 +29,7 @@ const panel = {
   isLoading: false,
   api: { get: vi.fn() },
   t: (key: string) => key,
-  view: { title: 'About', path: 'pages/about' },
+  view: { title: 'About', path: 'pages/about/preview/changes' },
   language: { code: null, name: null },
   notification: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
   events: { on: vi.fn(), off: vi.fn() },

@@ -16,7 +16,7 @@ const openComposer = vi.hoisted(() => vi.fn())
 const panel = {
   isLoading: false,
   t: (key: string) => key,
-  view: { title: 'Site', path: 'site' },
+  view: { title: 'Site', path: 'site/preview/changes' },
   language: { code: null, name: null },
   notification: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
   events: { on: vi.fn(), off: vi.fn() },
