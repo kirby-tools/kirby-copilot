@@ -109,9 +109,9 @@ final class ContextRouteTest extends ApiRouteTestCase
         // No `completionModel`: the Panel's `PROVIDER_REGISTRY` owns that default
         // so it can keep the fallback on the same AI gateway as the primary model.
         $this->assertSame([
-            'openai'    => ['hasApiKey' => false, 'model' => 'gpt-5.6-terra'],
-            'google'    => ['hasApiKey' => false, 'model' => 'gemini-3.8-flash'],
-            'anthropic' => ['hasApiKey' => false, 'model' => 'claude-sonnet-5'],
+            'openai'    => ['hasApiKey' => false, 'model' => 'gpt-6.2-sol'],
+            'google'    => ['hasApiKey' => false, 'model' => 'gemini-4-hydrogen'],
+            'anthropic' => ['hasApiKey' => false, 'model' => 'claude-sonnet-5-5'],
             'mistral'   => ['hasApiKey' => false, 'model' => 'mistral-medium-latest'],
         ], $response['config']['providers']);
     }
@@ -126,7 +126,7 @@ final class ContextRouteTest extends ApiRouteTestCase
         ]);
 
         $this->assertSame(
-            ['hasApiKey' => true, 'model' => 'gpt-5.6-terra'],
+            ['hasApiKey' => true, 'model' => 'gpt-6.2-sol'],
             $response['config']['providers']['openai'],
         );
     }
@@ -152,8 +152,8 @@ final class ContextRouteTest extends ApiRouteTestCase
     public static function mistypedOptionFallbacks(): array
     {
         return [
-            'providers'        => ['providers',        'openai',   'providers.openai.model', 'gpt-5.6-terra'],
-            'providers.openai' => ['providers.openai', 'test-key', 'providers.openai.model', 'gpt-5.6-terra'],
+            'providers'        => ['providers',        'openai',   'providers.openai.model', 'gpt-6.2-sol'],
+            'providers.openai' => ['providers.openai', 'test-key', 'providers.openai.model', 'gpt-6.2-sol'],
             'completion'       => ['completion',       'yes',      'completion',             ['debounce' => 1000]],
             'promptTemplates'  => ['promptTemplates',  'nope',     'promptTemplates',        []],
             'skills'           => ['skills',           'nope',     'skills',                 []],

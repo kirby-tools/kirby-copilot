@@ -18,9 +18,9 @@ enum ProviderName: string
     public function defaultModel(): string
     {
         return match ($this) {
-            self::OpenAI => 'gpt-5.6-terra',
-            self::Anthropic => 'claude-sonnet-5',
-            self::Google => 'gemini-3.8-flash',
+            self::OpenAI => 'gpt-6.2-sol',
+            self::Anthropic => 'claude-sonnet-5-5',
+            self::Google => 'gemini-4-hydrogen',
             self::Mistral => 'mistral-medium-latest',
         };
     }
