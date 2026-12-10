@@ -13,6 +13,7 @@ Kirby Copilot is a plugin for [Kirby CMS](https://getkirby.com) that brings AI a
 - 🧱 **Blocks & Layouts**: Whole layouts from your own block blueprints, custom blocks included.
 - ⚡ **Inline Suggestions**: Ghost text after a pause – Tab keeps it.
 - 📇 **Toolbar Buttons**: Rewrite or extend the selection in writer and textarea fields.
+- 🔁 **Follow-Ups**: Revise a result with another prompt, or step back to an earlier one.
 - 📚 **Skills**: Reusable instructions, pulled into any prompt with `@skill://`.
 - 🌞 **Prompt Templates**: Save and reuse frequently used prompts.
 - 🦙 **Multi-Provider**: OpenAI, Anthropic, Google, or Mistral – switch anytime.
