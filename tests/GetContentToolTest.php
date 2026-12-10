@@ -380,6 +380,17 @@ final class GetContentToolTest extends McpToolTestCase
     }
 
     #[Test]
+    public function refuses_the_site_to_a_role_without_site_access(): void
+    {
+        $props = array_replace_recursive($this->props(), ['blueprints' => ['users/editor' => ['permissions' => ['site' => ['access' => false]]]]]);
+
+        $result = $this->callTool('get_content', ['model' => 'site'], $props);
+
+        $this->assertTrue($result['isError']);
+        $this->assertSame('The site is not accessible', $result['content'][0]['text']);
+    }
+
+    #[Test]
     public function reads_a_file_by_a_path_with_capitalized_page_segments(): void
     {
         $this->assertSame('notes/first/photo.jpg', $this->getContent(['model' => 'Notes/First/photo.jpg'])['model']['id']);
