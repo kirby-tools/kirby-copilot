@@ -62,6 +62,19 @@ final class AgentsAreaTest extends ApiRouteTestCase
     }
 
     #[Test]
+    public function escapes_the_agent_name_in_the_revoke_dialog(): void
+    {
+        $kirby = $this->app();
+        // Anyone can register a client, and its name ends up in the dialog's HTML.
+        $id = $this->connect($kirby, 'editor', [ConnectionPermission::Read], new Client('dcr.agent', '<img src=x onerror=alert(1)>', null, false));
+        $kirby->impersonate('admin');
+
+        $text = $this->revokeDialog($kirby)['load']('editor', $id)['props']['text']->value();
+
+        $this->assertStringContainsString('<strong>&lt;img src=x onerror=alert(1)&gt;</strong>', $text);
+    }
+
+    #[Test]
     public function keeps_editors_from_revoking_each_other(): void
     {
         $kirby = $this->app();
@@ -135,11 +148,11 @@ final class AgentsAreaTest extends ApiRouteTestCase
     /**
      * @param list<ConnectionPermission> $permissions
      */
-    private function connect(App $kirby, string $userId, array $permissions): string
+    private function connect(App $kirby, string $userId, array $permissions, Client|null $client = null): string
     {
         $store = ConnectionStore::for($kirby->user($userId));
         $code = $store->create(
-            new Client('https://claude.ai/oauth/claude-code-client-metadata', 'Claude Code', 'claude.ai', true),
+            $client ?? new Client('https://claude.ai/oauth/claude-code-client-metadata', 'Claude Code', 'claude.ai', true),
             'http://localhost:4242/callback',
             'https://example.com/api/copilot/mcp',
             $permissions,
