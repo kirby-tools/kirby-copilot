@@ -62,7 +62,6 @@ const position = computed(() =>
         <k-button
           icon="angle-left"
           size="xs"
-          variant="filled"
           :title="labels.previous"
           :disabled="index < 0"
           @click="emit('step', -1)"
@@ -70,14 +69,13 @@ const position = computed(() =>
         <k-button
           element="span"
           size="xs"
-          variant="filled"
+          variant="dimmed"
           :text="position"
-          class="kai-[--button-padding:var(--spacing-3)] kai-text-[length:var(--text-xs)]"
+          class="kai-[--button-padding:0] kai-text-[length:var(--text-xs)]"
         />
         <k-button
           icon="angle-right"
           size="xs"
-          variant="filled"
           :title="labels.next"
           :disabled="index >= count - 1"
           @click="emit('step', 1)"
