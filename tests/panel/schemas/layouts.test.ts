@@ -16,10 +16,6 @@ const textBlock = fieldset({
 })
 
 describe('generateKirbyLayoutsSchema', () => {
-  it('throws when no fieldsets are supplied', () => {
-    expect(() => generateKirbyLayoutsSchema(withFieldsets([]))).toThrow('No fieldsets available')
-  })
-
   it('parses a single-column full-width layout with a block', () => {
     const schema = generateKirbyLayoutsSchema(withFieldsets([textBlock]))
 

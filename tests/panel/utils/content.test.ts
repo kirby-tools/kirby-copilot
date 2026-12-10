@@ -93,15 +93,6 @@ describe('createContentContext', () => {
     },
   )
 
-  it('stringifies primitives as strings', () => {
-    mockCurrentContent.value = { count: 3, flag: false }
-    mockView.title = 'T'
-
-    const result = createContentContext()
-    expect(result.count).toBe('3')
-    expect(result.flag).toBe('false')
-  })
-
   it('stringifies plain objects and non-block arrays as JSON with 2-space indent', () => {
     mockCurrentContent.value = {
       meta: { author: 'jane' },

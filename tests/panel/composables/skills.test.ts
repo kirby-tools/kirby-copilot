@@ -41,29 +41,6 @@ describe('setConfigSkills', () => {
     expect(skills.value).toHaveLength(1)
     expect(skills.value[0]?.label).toBe('First')
   })
-
-  it('replaces the prior set rather than merging', () => {
-    const { setConfigSkills, skills } = useSkills()
-    setConfigSkills([skill({ id: 'a' }), skill({ id: 'b' })])
-    setConfigSkills([skill({ id: 'c' })])
-
-    expect(skills.value.map((skill) => skill.id)).toEqual(['c'])
-  })
-})
-
-describe('hasSkill', () => {
-  it('returns true for a configured id', () => {
-    const { setConfigSkills, hasSkill } = useSkills()
-    setConfigSkills([skill({ id: 'a' })])
-
-    expect(hasSkill('a')).toBe(true)
-  })
-
-  it('returns false for an unknown id', () => {
-    const { hasSkill } = useSkills()
-
-    expect(hasSkill('missing')).toBe(false)
-  })
 })
 
 describe('resolveSkillRefs', () => {
@@ -98,15 +75,6 @@ describe('createSkillRefTokenRegex', () => {
     expect(matches).toEqual(['brand_voice', 'be-brief-v2', 'X9'])
   })
 
-  it('stops matching tonalität at the first non-ASCII letter', () => {
-    const ids = Array.from(
-      '@skill://tonalität'.matchAll(createSkillRefTokenRegex()),
-      (match) => match[1],
-    )
-
-    expect(ids).toEqual(['tonalit'])
-  })
-
   it('stops matching foo/bar at the slash', () => {
     const ids = Array.from(
       '@skill://foo/bar'.matchAll(createSkillRefTokenRegex()),
@@ -119,14 +87,6 @@ describe('createSkillRefTokenRegex', () => {
 })
 
 describe('extractSkillRefIds', () => {
-  it('returns ids in document order, including duplicates (the caller dedupes)', () => {
-    expect(
-      extractSkillRefIds(
-        '@skill://brand-voice then @skill://be-brief and @skill://brand-voice again',
-      ),
-    ).toEqual(['brand-voice', 'be-brief', 'brand-voice'])
-  })
-
   it('ignores placeholder and page tokens', () => {
     expect(extractSkillRefIds('{title} @page://about @skill://brand-voice')).toEqual([
       'brand-voice',

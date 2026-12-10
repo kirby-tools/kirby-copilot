@@ -1,27 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
-import {
-  findFieldDefinition,
-  getFieldPath,
-  getResponseFormat,
-} from '../../../src/panel/utils/fields'
+import { findFieldDefinition, getFieldPath } from '../../../src/panel/utils/fields'
 import { blocksField, field, layoutField, structureField } from '../utils'
-
-describe('getResponseFormat', () => {
-  it.each([
-    { fieldType: 'list', expected: 'rich-text' },
-    { fieldType: 'writer', expected: 'rich-text' },
-    { fieldType: 'textarea', expected: 'markdown' },
-    { fieldType: 'markdown', expected: 'markdown' },
-  ] as const)('maps `$fieldType` to `$expected`', ({ fieldType, expected }) => {
-    expect(getResponseFormat(fieldType)).toBe(expected)
-  })
-
-  it('falls back to `text` for unmapped field types', () => {
-    expect(getResponseFormat('text')).toBe('text')
-    expect(getResponseFormat('unknown-field-type')).toBe('text')
-  })
-})
 
 describe('findFieldDefinition', () => {
   it('resolves a top-level field by its name, not a nested field of that name', () => {

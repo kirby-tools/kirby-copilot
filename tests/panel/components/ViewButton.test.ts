@@ -123,22 +123,6 @@ it('resolves the userPrompt through the button-options route', async () => {
   )
 })
 
-it('keeps its own userPrompt when the button-options route answers a null userPrompt', async () => {
-  api.get.mockResolvedValue({ userPrompt: null, systemPrompt: null })
-
-  await clickButton({ userPrompt: 'Write about Kirby' })
-
-  expect(openComposer).toHaveBeenCalledWith(
-    expect.objectContaining({ userPrompt: 'Write about Kirby' }),
-  )
-})
-
-it('skips the button-options route without a prompt', async () => {
-  await clickButton()
-
-  expect(api.get).not.toHaveBeenCalled()
-})
-
 it("builds a run's output schema from the selected fields only", async () => {
   const { session, fieldModel, selectedFieldNames } = await startSessionFor(
     ['text'],

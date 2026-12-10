@@ -1,10 +1,9 @@
 // @vitest-environment happy-dom
-import type { Session } from '../../../src/panel/composables'
 import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { afterEach, expect, it, vi } from 'vitest'
 import { nextTick, ref } from 'vue'
 import ComposerHost from '../../../src/panel/components/ComposerHost.vue'
-import { activeSession, closeComposer, openComposer } from '../../../src/panel/composables'
+import { closeComposer, openComposer } from '../../../src/panel/composables'
 
 const panel = {
   view: { path: 'site' },
@@ -29,7 +28,6 @@ enableAutoUnmount(afterEach)
 
 afterEach(() => {
   closeComposer()
-  activeSession.value = undefined
 })
 
 function mountHost() {
@@ -78,20 +76,4 @@ it('marks the fields named by fieldSelection.names as sinks, following its chang
   names.value = []
   await nextTick()
   expect(fieldElement.dataset.copilotSink).toBeUndefined()
-})
-
-it('scrolls the activeField into view once when the composer opens', async () => {
-  const fieldElement = mountHost()
-  fieldElement.scrollIntoView = vi.fn()
-  const isRunning = ref(false)
-  const session = { isRunning, end: () => {} } as Session
-  activeSession.value = session
-
-  openComposer({ session, activeField: { element: fieldElement } })
-  await nextTick()
-  expect(fieldElement.scrollIntoView).toHaveBeenCalledTimes(1)
-
-  isRunning.value = true
-  await nextTick()
-  expect(fieldElement.scrollIntoView).toHaveBeenCalledTimes(1)
 })

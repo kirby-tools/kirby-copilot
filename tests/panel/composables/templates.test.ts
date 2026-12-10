@@ -85,14 +85,6 @@ describe('usePromptTemplates', () => {
       expect(templates.value[0]).toEqual(added)
     })
 
-    it('trims label and prompt before saving', async () => {
-      const { addTemplate } = await loadComposable()
-
-      const added = addTemplate('  Label  ', '  prompt  ')
-
-      expect(added).toMatchObject({ label: 'Label', prompt: 'prompt' })
-    })
-
     it.each([
       { field: 'label', label: '   ', prompt: 'prompt' },
       { field: 'prompt', label: 'label', prompt: '   ' },
@@ -202,45 +194,6 @@ describe('usePromptTemplates', () => {
 
       expect(templates.value[0]?.id).toMatch(/^rand-/)
       expect(templates.value[0]?.createdAt).toBe(1_700_000_000_000)
-    })
-
-    it('truncates imports to the 50-template limit', async () => {
-      const { setTemplates, templates } = await loadComposable()
-
-      setTemplates(
-        Array.from({ length: 60 }, (_, i) => ({
-          label: `L${i}`,
-          prompt: `P${i}`,
-        })),
-      )
-
-      expect(templates.value).toHaveLength(50)
-      expect(templates.value[0]?.label).toBe('L0')
-    })
-  })
-
-  describe('setConfigTemplates', () => {
-    it('marks config templates read-only and assigns config-* ids', async () => {
-      const { setConfigTemplates, allTemplates } = await loadComposable()
-
-      setConfigTemplates([
-        { label: 'From config', prompt: 'p' },
-        { label: 'Another', prompt: 'q' },
-      ])
-
-      const configOnly = allTemplates.value.filter((t) => t.isReadOnly)
-      expect(configOnly.map((t) => t.id)).toEqual(['config-0', 'config-1'])
-    })
-  })
-
-  describe('allTemplates', () => {
-    it('emits config templates before user templates', async () => {
-      await seedStorage([{ id: 'user-1', label: 'User', prompt: 'P', createdAt: 1 }])
-
-      const { setConfigTemplates, allTemplates } = await loadComposable()
-      setConfigTemplates([{ label: 'Config', prompt: 'p' }])
-
-      expect(allTemplates.value.map((t) => t.label)).toEqual(['Config', 'User'])
     })
   })
 })

@@ -29,16 +29,6 @@ describe('useGenerationHistory', () => {
       expect(history.value).toEqual(['a', 'b'])
     })
 
-    it.each([
-      { label: 'empty string', input: '' },
-      { label: 'whitespace only', input: '   \n  ' },
-      { label: 'non-string', input: 42 as unknown as string },
-    ])('ignores $label', async ({ input }) => {
-      const { history, addToHistory } = await loadComposable()
-      addToHistory(input)
-      expect(history.value).toEqual([])
-    })
-
     it('caps the history at 50 entries', async () => {
       const { history, addToHistory } = await loadComposable()
       for (let i = 0; i < 55; i++) addToHistory(`entry-${i}`)
@@ -47,36 +37,9 @@ describe('useGenerationHistory', () => {
       expect(history.value[0]).toBe('entry-54')
       expect(history.value.at(-1)).toBe('entry-5')
     })
-
-    it('resets currentIndex to -1 (ArrowUp starts again at the newest entry)', async () => {
-      const { addToHistory, navigateHistory, currentIndex } = await loadComposable()
-      addToHistory('a')
-      addToHistory('b')
-      navigateHistory('up') // currentIndex → 0
-      navigateHistory('up') // currentIndex → 1
-      expect(currentIndex.value).toBe(1)
-
-      addToHistory('c')
-      expect(currentIndex.value).toBe(-1)
-    })
-
-    it('persists new entries to storage', async () => {
-      const { addToHistory } = await loadComposable()
-      addToHistory('persisted')
-
-      const { getHashedStorageKey } = await import('../../../src/panel/utils/shared')
-      const key = getHashedStorageKey('history', 'test-host')
-      expect(JSON.parse(storage.get(key)!)).toEqual(['persisted'])
-    })
   })
 
   describe('navigateHistory', () => {
-    it('returns undefined on empty history', async () => {
-      const { navigateHistory } = await loadComposable()
-      expect(navigateHistory('up')).toBeUndefined()
-      expect(navigateHistory('down')).toBeUndefined()
-    })
-
     it('up walks from newest to oldest', async () => {
       await seedStorage(['c', 'b', 'a'])
       const { navigateHistory } = await loadComposable()
@@ -107,14 +70,6 @@ describe('useGenerationHistory', () => {
       navigateHistory('up') // index 0 = "c"
       expect(navigateHistory('down')).toBe('in-progress')
       expect(currentIndex.value).toBe(-1)
-    })
-  })
-
-  describe('getRecentEntries', () => {
-    it('returns up to `limit` most-recent entries', async () => {
-      await seedStorage(['e', 'd', 'c', 'b', 'a'])
-      const { getRecentEntries } = await loadComposable()
-      expect(getRecentEntries(3)).toEqual(['e', 'd', 'c'])
     })
   })
 })

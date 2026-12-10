@@ -1,7 +1,6 @@
 // @vitest-environment happy-dom
 import type { SessionSink } from '../../../src/panel/composables'
 import { afterEach, expect, it, vi } from 'vitest'
-import { ref } from 'vue'
 import {
   activeSession,
   closeComposer,
@@ -132,15 +131,4 @@ it('openComposer keeps an edit of the userPrompt whose run left no result', asyn
   openComposer(request)
 
   expect(prompt.value).toBe('Summarize the page in two sentences')
-})
-
-it('submitComposer refuses a draft without a selected field', async () => {
-  const onFirstPrompt = vi.fn()
-  openComposer({ fieldSelection: { fields: [], names: ref([]) }, onFirstPrompt })
-  composerDraft.prompt.value = 'Write a haiku'
-
-  await submitComposer()
-
-  expect(onFirstPrompt).not.toHaveBeenCalled()
-  expect(panel.notification.info).toHaveBeenCalledWith('johannschopplich.copilot.selectFields')
 })

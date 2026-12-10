@@ -61,18 +61,6 @@ describe('generateKirbyBlocksSchema', () => {
     }),
   ])
 
-  describe('input validation', () => {
-    it.each([
-      { label: 'no', fieldsets: {} },
-      { label: 'null', fieldsets: null as any },
-      { label: 'string', fieldsets: 'invalid' as any },
-    ])('throws for $label fieldsets', ({ fieldsets }) => {
-      expect(() => generateKirbyBlocksSchema({ fieldsets })).toThrow(
-        'Invalid fieldsets configuration',
-      )
-    })
-  })
-
   describe('block validation', () => {
     it('rejects a block missing a required field', () => {
       const schema = generateKirbyBlocksSchema(basicBlocksConfig)

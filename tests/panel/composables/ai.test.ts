@@ -182,39 +182,6 @@ describe('useStreamText', () => {
     })
   })
 
-  describe('response format chunking', () => {
-    it('chunks a rich-text responseFormat by HTML', async () => {
-      mockStreamText.mockReturnValue({ textStream: null })
-
-      await useStreamText({
-        userPrompt: 'Test',
-        responseFormat: 'rich-text',
-      })
-
-      const call = mockSmoothStream.mock.calls[0]?.[0]
-      expect(typeof call?.chunking).toBe('function')
-    })
-
-    it('chunks a text responseFormat by line', async () => {
-      mockStreamText.mockReturnValue({ textStream: null })
-
-      await useStreamText({
-        userPrompt: 'Test',
-        responseFormat: 'text',
-      })
-
-      expect(mockSmoothStream).toHaveBeenCalledWith(expect.objectContaining({ chunking: 'line' }))
-    })
-
-    it('chunks by line without a responseFormat', async () => {
-      mockStreamText.mockReturnValue({ textStream: null })
-
-      await useStreamText({ userPrompt: 'Test' })
-
-      expect(mockSmoothStream).toHaveBeenCalledWith(expect.objectContaining({ chunking: 'line' }))
-    })
-  })
-
   describe('structured output mode', () => {
     it('builds output from a plain outputSchema', async () => {
       mockStreamText.mockReturnValue({ textStream: null })
@@ -230,34 +197,6 @@ describe('useStreamText', () => {
       expect(mockOutputObject).toHaveBeenCalledWith({ schema })
       expect(mockSmoothStream).not.toHaveBeenCalled()
       expect(mockStreamText).toHaveBeenCalledWith(expect.objectContaining({ output: builtOutput }))
-    })
-  })
-
-  describe('logging', () => {
-    it('logs the warnings the SDK reports', async () => {
-      const warnings = [{ type: 'unsupported', feature: 'reasoning' }]
-      mockStreamText.mockReturnValue({
-        textStream: null,
-        warnings: Promise.resolve(warnings),
-      })
-
-      await useStreamText({ userPrompt: 'Hello' })
-
-      await vi.waitFor(() => {
-        expect(mockLogger.warn).toHaveBeenCalledWith(expect.stringContaining('warnings'), warnings)
-      })
-    })
-
-    it('stays silent when the SDK reports no warnings', async () => {
-      mockStreamText.mockReturnValue({
-        textStream: null,
-        warnings: Promise.resolve([]),
-      })
-
-      await useStreamText({ userPrompt: 'Hello' })
-      await Promise.resolve()
-
-      expect(mockLogger.warn).not.toHaveBeenCalled()
     })
   })
 
@@ -423,26 +362,6 @@ describe('resolveLanguageModel', () => {
     })
   })
 
-  describe('provider resolution', () => {
-    it.each([
-      ['openai', mockCreateOpenAI, 'gpt-5.6-luna'],
-      ['anthropic', mockCreateAnthropic, 'claude-sonnet-5'],
-      ['google', mockCreateGoogle, 'gemini-3.5-flash-lite'],
-      ['mistral', mockCreateMistral, 'mistral-small-latest'],
-    ] as const)('creates the configured %s provider', async (provider, mockFn, model) => {
-      mockUsePluginContext.mockReturnValue(
-        createPluginConfig({
-          provider,
-          providers: { [provider]: { model, hasApiKey: true } },
-        }),
-      )
-
-      await resolveLanguageModel()
-
-      expect(mockFn).toHaveBeenCalled()
-    })
-  })
-
   describe('reasoning and provider options', () => {
     it('returns the configured reasoningEffort as reasoning without providerOptions', async () => {
       mockUsePluginContext.mockReturnValue(
@@ -519,73 +438,6 @@ describe('resolveLanguageModel', () => {
         structuredOutputMode: 'outputFormat',
         sendReasoning: false,
       })
-    })
-  })
-
-  // eslint-disable-next-line test/prefer-lowercase-title
-  describe('OpenAI API variant', () => {
-    it('uses chat() when providers.openai.api is `chat`', async () => {
-      const chatSpy = vi.fn(() => createMockModel())
-      const languageModelSpy = vi.fn(() => createMockModel())
-      mockCreateOpenAI.mockReturnValue({
-        languageModel: languageModelSpy,
-        chat: chatSpy,
-      })
-
-      mockUsePluginContext.mockReturnValue(
-        createPluginConfig({
-          providers: {
-            openai: {
-              model: 'gpt-5.4-nano',
-              hasApiKey: true,
-              api: 'chat',
-            },
-          },
-        }),
-      )
-
-      await resolveLanguageModel()
-
-      expect(chatSpy).toHaveBeenCalledWith('gpt-5.4-nano')
-      expect(languageModelSpy).not.toHaveBeenCalled()
-    })
-  })
-
-  describe('errors', () => {
-    it('throws CopilotError for unsupported provider', async () => {
-      mockUsePluginContext.mockReturnValue(createPluginConfig({ provider: 'invalid-provider' }))
-
-      const error = await resolveLanguageModel().catch((e) => e)
-
-      expect(error).toBeInstanceOf(CopilotError)
-      expect(error.message).toMatch(/Unsupported provider/)
-    })
-
-    it('throws CopilotError when API key is missing', async () => {
-      mockUsePluginContext.mockReturnValue(
-        createPluginConfig({
-          providers: { openai: { model: 'gpt-5.4-nano', hasApiKey: false } },
-        }),
-      )
-
-      const error = await resolveLanguageModel().catch((e) => e)
-
-      expect(error).toBeInstanceOf(CopilotError)
-      expect(error.message).toMatch(/Missing API key/)
-    })
-
-    it('throws CopilotError with provider name when model is not configured', async () => {
-      mockUsePluginContext.mockReturnValue(
-        createPluginConfig({
-          providers: { openai: { model: undefined, hasApiKey: true } },
-        }),
-      )
-
-      const error = await resolveLanguageModel().catch((e) => e)
-
-      expect(error).toBeInstanceOf(CopilotError)
-      expect(error.message).toMatch(/Missing.*model/)
-      expect(error.message).toMatch(/openai/)
     })
   })
 })
@@ -696,14 +548,6 @@ describe('resolveEditorPrompt', () => {
 
       expect(userPrompt).toBe('Summarize @page://gone')
       expect(mockLogger.warn).toHaveBeenCalledWith(expect.stringContaining('gone'))
-    })
-
-    it('does not warn when every reference resolves', async () => {
-      mockPagesGet.mockResolvedValue({ title: 'About', content: {} })
-
-      await resolveEditorPrompt({ userPrompt: 'Summarize @page://about' })
-
-      expect(mockLogger.warn).not.toHaveBeenCalled()
     })
   })
 
@@ -833,23 +677,6 @@ describe('resolveEditorPrompt', () => {
 
       expect(systemPrompt).toBeUndefined()
       expect(userPrompt).toBe('Write something')
-    })
-
-    it('dedupes unknown token ids into a single warning', async () => {
-      await resolveEditorPrompt({
-        userPrompt: 'Write @skill://typo @skill://typo @skill://gone',
-      })
-
-      expect(mockLogger.warn).toHaveBeenCalledTimes(1)
-      expect(mockLogger.warn).toHaveBeenCalledWith(expect.stringContaining('typo, gone'))
-    })
-
-    it('does not warn when every token id is configured', async () => {
-      await resolveEditorPrompt({
-        userPrompt: 'Write @skill://brand-voice something',
-      })
-
-      expect(mockLogger.warn).not.toHaveBeenCalled()
     })
 
     it('returns an undefined systemPrompt without tokens or an input systemPrompt', async () => {

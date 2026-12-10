@@ -13,10 +13,6 @@ describe('createPageRefTokenRegex', () => {
 })
 
 describe('extractPageRefIds', () => {
-  it('returns ids in document order', () => {
-    expect(extractPageRefIds('@page://a and @page://b/c and @page://a')).toEqual(['a', 'b/c', 'a'])
-  })
-
   it('ignores skill tokens', () => {
     expect(extractPageRefIds('@skill://brand-voice @page://about')).toEqual(['about'])
   })

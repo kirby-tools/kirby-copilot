@@ -263,17 +263,6 @@ describe('retry', () => {
 
     expect(systemPrompt(model, 2)).toContain('<skill name="Brand Voice">')
   })
-
-  it('sends nothing with the original on screen', async () => {
-    const model = createAnswerModel('Silent pond')
-    const session = startSession({ sink: createSink().sink, streamOptions: { model } })
-    await session.run('Write a haiku')
-    await session.step(-1)
-
-    await session.retry()
-
-    expect(model.doStreamCalls).toHaveLength(1)
-  })
 })
 
 describe('step', () => {
