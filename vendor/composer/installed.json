@@ -2,17 +2,17 @@
     "packages": [
         {
             "name": "anthropic-ai/sdk",
-            "version": "v1.18.0",
-            "version_normalized": "1.18.0.0",
+            "version": "v1.20.0",
+            "version_normalized": "1.20.0.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/anthropics/anthropic-sdk-php.git",
-                "reference": "100242ce0d0abb9b03cccf6dceeb37c8259f20fe"
+                "reference": "c7167257bce7b9ace950ae42a7975713a08dc59e"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/anthropics/anthropic-sdk-php/zipball/100242ce0d0abb9b03cccf6dceeb37c8259f20fe",
-                "reference": "100242ce0d0abb9b03cccf6dceeb37c8259f20fe",
+                "url": "https://api.github.com/repos/anthropics/anthropic-sdk-php/zipball/c7167257bce7b9ace950ae42a7975713a08dc59e",
+                "reference": "c7167257bce7b9ace950ae42a7975713a08dc59e",
                 "shasum": ""
             },
             "require": {
@@ -46,8 +46,8 @@
                 "google/auth": "Allows using the Google Vertex and Google Cloud gateway SDKs",
                 "mcp/sdk": "Required to use the BetaMcp helpers for integrating MCP servers with the Anthropic SDK"
             },
-            "time": "2026-12-07T18:35:09+00:00",
-            "published-time": "2026-12-07T18:37:02+00:00",
+            "time": "2026-12-10T18:12:18+00:00",
+            "published-time": "2026-12-10T18:14:23+00:00",
             "type": "library",
             "installation-source": "dist",
             "autoload": {
@@ -65,7 +65,7 @@
             "description": "Anthropic PHP SDK",
             "support": {
                 "issues": "https://github.com/anthropics/anthropic-sdk-php/issues",
-                "source": "https://github.com/anthropics/anthropic-sdk-php/tree/v1.18.0"
+                "source": "https://github.com/anthropics/anthropic-sdk-php/tree/v1.20.0"
             },
             "install-path": "../anthropic-ai/sdk"
         },
@@ -122,17 +122,17 @@
         },
         {
             "name": "guzzlehttp/guzzle",
-            "version": "8.6.4",
-            "version_normalized": "8.6.4.0",
+            "version": "8.7.0",
+            "version_normalized": "8.7.0.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/guzzle/guzzle.git",
-                "reference": "f2ac974d8335478af49fe4a1dc201e5a338b990d"
+                "reference": "a3ffebc7223679af42c81b7047ae660e854540cc"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/guzzle/guzzle/zipball/f2ac974d8335478af49fe4a1dc201e5a338b990d",
-                "reference": "f2ac974d8335478af49fe4a1dc201e5a338b990d",
+                "url": "https://api.github.com/repos/guzzle/guzzle/zipball/a3ffebc7223679af42c81b7047ae660e854540cc",
+                "reference": "a3ffebc7223679af42c81b7047ae660e854540cc",
                 "shasum": ""
             },
             "require": {
@@ -163,8 +163,8 @@
                 "ext-intl": "Required for Internationalized Domain Name (IDN) support",
                 "psr/log": "Required for using the Log middleware"
             },
-            "time": "2026-12-07T03:06:47+00:00",
-            "published-time": "2026-12-07T03:08:14+00:00",
+            "time": "2026-12-10T17:25:11+00:00",
+            "published-time": "2026-12-10T17:26:21+00:00",
             "type": "library",
             "extra": {
                 "bamarni-bin": {
@@ -233,7 +233,7 @@
             ],
             "support": {
                 "issues": "https://github.com/guzzle/guzzle/issues",
-                "source": "https://github.com/guzzle/guzzle/tree/8.6.4"
+                "source": "https://github.com/guzzle/guzzle/tree/8.7.0"
             },
             "funding": [
                 {
@@ -522,17 +522,17 @@
         },
         {
             "name": "johannschopplich/kirby-tools-utils",
-            "version": "1.0.0",
-            "version_normalized": "1.0.0.0",
+            "version": "2.0.0",
+            "version_normalized": "2.0.0.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/kirby-tools/utils.git",
-                "reference": "5e66a6fb0213f5c870f991afa76c5cb45f25d26a"
+                "reference": "677a5f50d5e1392fc4d69c3ee07b4120a2e11a99"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/kirby-tools/utils/zipball/5e66a6fb0213f5c870f991afa76c5cb45f25d26a",
-                "reference": "5e66a6fb0213f5c870f991afa76c5cb45f25d26a",
+                "url": "https://api.github.com/repos/kirby-tools/utils/zipball/677a5f50d5e1392fc4d69c3ee07b4120a2e11a99",
+                "reference": "677a5f50d5e1392fc4d69c3ee07b4120a2e11a99",
                 "shasum": ""
             },
             "require": {
@@ -542,11 +542,11 @@
                 "getkirby/cms": "<6"
             },
             "require-dev": {
-                "getkirby/cms": "^6.0@beta",
-                "phpunit/phpunit": "^12"
+                "getkirby/cms": "^6.0",
+                "phpunit/phpunit": "^13"
             },
-            "time": "2026-11-19T09:53:35+00:00",
-            "published-time": "2026-11-19T09:55:44+00:00",
+            "time": "2026-12-10T12:36:54+00:00",
+            "published-time": "2026-12-10T12:37:27+00:00",
             "type": "library",
             "extra": {
                 "kirby-cms-path": false
@@ -565,14 +565,14 @@
                 {
                     "name": "Johann Schopplich",
                     "email": "hello@johannschopplich.com",
-                    "homepage": "https://johannschopplich.com"
+                    "homepage": "https://johann.schopplich.com"
                 }
             ],
             "description": "Shared utility classes for Kirby Tools plugins",
             "homepage": "https://github.com/kirby-tools/utils#readme",
             "support": {
                 "issues": "https://github.com/kirby-tools/utils/issues",
-                "source": "https://github.com/kirby-tools/utils/tree/v1.0.0"
+                "source": "https://github.com/kirby-tools/utils/tree/v2.0.0"
             },
             "install-path": "../johannschopplich/kirby-tools-utils"
         },

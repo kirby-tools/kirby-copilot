@@ -1,0 +1,17 @@
+Title: Kirby CMS for Clients & Agencies
+
+----
+
+Layout: [{"attrs":[],"columns":[{"blocks":[],"id":"6e27351b-6d30-48b9-b4ac-39d0f24442da","width":"1/2"},{"blocks":[],"id":"9de39e24-ef86-41dc-a313-6f2016bf5c20","width":"1/2"}],"id":"9d276cef-576d-4052-8ed0-870c5103d129"}]
+
+----
+
+Subtitle: Kirby Copilot is now a feature-complete page builder!
+
+----
+
+Seo: 
+
+----
+
+Uuid: 9VCXvnN1p47KrpLK

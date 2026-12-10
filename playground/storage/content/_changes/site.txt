@@ -1,0 +1,53 @@
+Title: Kirby Copilot
+
+----
+
+Modelprovider: google
+
+----
+
+Apikey: 
+
+----
+
+Openaimodel: gpt-5.6-terra
+
+----
+
+Googlemodel: gemini-3.8-flash
+
+----
+
+Anthropicmodel: claude-sonnet-5
+
+----
+
+Reasoningeffort: low
+
+----
+
+Demoblocks: 
+
+----
+
+Demolayouts: 
+
+----
+
+Demowriter: 
+
+----
+
+Demotextarea: The web is shedding its static skin. For decades, web development has iterated on a familiar paradigm: rendering documents, polishing pixels, and optimizing the distance between a database and a browser. Today, that paradigm is collapsing under the weight of exponential technological convergence. We are stepping into an era where artificial intelligence does not merely assist developers, but actively co-authors the architecture; where the edge is no longer a peripheral cache, but the primary engine of computation; and where the line between native operating systems and the open web has all but vanished. The future of web development is not about building better websites—it is about constructing intelligent, hyper-personalized, and immersive digital realities that adapt to human intent in real time. For developers, the horizon is as daunting as it is exhilarating: the tools are changing, the canvas is expanding, and the rulebook is being rewritten from scratch.
+
+----
+
+Contextdemo: 
+
+----
+
+Sitetitle: Holistic Web Development
+
+----
+
+Currentyear: 2025

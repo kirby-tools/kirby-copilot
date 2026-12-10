@@ -1,8 +1,8 @@
 <?php return array(
     'root' => array(
         'name' => 'johannschopplich/kirby-copilot',
-        'pretty_version' => '4.1.2',
-        'version' => '4.1.2.0',
+        'pretty_version' => '4.2.0',
+        'version' => '4.2.0.0',
         'reference' => null,
         'type' => 'kirby-plugin',
         'install_path' => __DIR__ . '/../../',
@@ -11,9 +11,9 @@
     ),
     'versions' => array(
         'anthropic-ai/sdk' => array(
-            'pretty_version' => 'v1.18.0',
-            'version' => '1.18.0.0',
-            'reference' => '100242ce0d0abb9b03cccf6dceeb37c8259f20fe',
+            'pretty_version' => 'v1.20.0',
+            'version' => '1.20.0.0',
+            'reference' => 'c7167257bce7b9ace950ae42a7975713a08dc59e',
             'type' => 'library',
             'install_path' => __DIR__ . '/../anthropic-ai/sdk',
             'aliases' => array(),
@@ -29,9 +29,9 @@
             'dev_requirement' => false,
         ),
         'guzzlehttp/guzzle' => array(
-            'pretty_version' => '8.6.4',
-            'version' => '8.6.4.0',
-            'reference' => 'f2ac974d8335478af49fe4a1dc201e5a338b990d',
+            'pretty_version' => '8.7.0',
+            'version' => '8.7.0.0',
+            'reference' => 'a3ffebc7223679af42c81b7047ae660e854540cc',
             'type' => 'library',
             'install_path' => __DIR__ . '/../guzzlehttp/guzzle',
             'aliases' => array(),
@@ -56,8 +56,8 @@
             'dev_requirement' => false,
         ),
         'johannschopplich/kirby-copilot' => array(
-            'pretty_version' => '4.1.2',
-            'version' => '4.1.2.0',
+            'pretty_version' => '4.2.0',
+            'version' => '4.2.0.0',
             'reference' => null,
             'type' => 'kirby-plugin',
             'install_path' => __DIR__ . '/../../',
@@ -74,9 +74,9 @@
             'dev_requirement' => false,
         ),
         'johannschopplich/kirby-tools-utils' => array(
-            'pretty_version' => '1.0.0',
-            'version' => '1.0.0.0',
-            'reference' => '5e66a6fb0213f5c870f991afa76c5cb45f25d26a',
+            'pretty_version' => '2.0.0',
+            'version' => '2.0.0.0',
+            'reference' => '677a5f50d5e1392fc4d69c3ee07b4120a2e11a99',
             'type' => 'library',
             'install_path' => __DIR__ . '/../johannschopplich/kirby-tools-utils',
             'aliases' => array(),
