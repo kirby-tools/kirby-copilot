@@ -36,7 +36,7 @@ const position = computed(() =>
 
 <template>
   <div
-    class="kai-flex kai-items-center kai-gap-[var(--spacing-2)] kai-border-0 kai-border-b kai-border-[var(--color-border)] kai-border-solid kai-px-[var(--spacing-2)] kai-py-1.5 kai-text-[length:var(--text-sm)]"
+    class="kai-flex kai-items-center kai-gap-[var(--spacing-2)] kai-border-0 kai-border-b kai-border-[var(--color-border)] kai-border-solid kai-p-[var(--spacing-2)] kai-text-[length:var(--text-sm)]"
   >
     <k-icon
       :type="isRunning ? 'loader' : 'sparkling'"
