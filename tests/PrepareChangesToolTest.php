@@ -406,6 +406,7 @@ final class PrepareChangesToolTest extends McpToolTestCase
     #[TestWith([[['operation' => 'replace', 'field' => 'text', 'old' => 'iframe', 'new' => 'x']], 'edit 1: `old` occurs 2 times in text. Make it longer so it occurs once.'])]
     #[TestWith([[['operation' => 'replace', 'field' => 'body', 'old' => 'b1', 'new' => 'x']], 'edit 1: `old` doesn\'t occur in body. get_content returns its current value.'])]
     #[TestWith([[['operation' => 'remove', 'field' => 'body', 'id' => 'b9']], 'edit 1: body has no block, layout row, or layout column with the id b9. get_content returns the ids.'])]
+    #[TestWith([[['operation' => 'insert', 'field' => 'body', 'into' => 'b1', 'type' => 'text']], 'edit 1: b1 is a block, which this edit doesn\'t take.'])]
     #[TestWith([[['operation' => 'insert', 'field' => 'body', 'type' => 'gallery']], 'edit 1: body takes no block of the type gallery. Its types: text, markdown, button, heading.'])]
     #[TestWith([[['operation' => 'insert', 'field' => 'body', 'type' => 'heading', 'content' => ['title' => 'Intro']]], 'edit 1: The block type heading has no field title. Its fields: level, text.'])]
     #[TestWith([[['operation' => 'set', 'field' => 'body', 'id' => 'b1', 'name' => 'color', 'value' => 'red']], 'edit 1: The block b1 has no field color. Its fields: text.'])]
