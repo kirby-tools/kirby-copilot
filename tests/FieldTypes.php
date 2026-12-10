@@ -3,6 +3,7 @@
 declare(strict_types = 1);
 
 use Kirby\Form\Field\StringField;
+use Kirby\Form\Field\StructureField;
 use Kirby\Form\Field\TextField;
 
 /**
@@ -22,4 +23,8 @@ final class SourcedTextField extends TextField
     {
         parent::__construct(...$args);
     }
+}
+
+final class CustomStructureField extends StructureField
+{
 }
