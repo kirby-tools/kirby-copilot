@@ -1,19 +1,12 @@
-import type {
-  LanguageModelV4FunctionTool,
-  LanguageModelV4Middleware,
-  LanguageModelV4StreamPart,
-} from '@ai-sdk/provider'
+import type { LanguageModelV4Middleware, LanguageModelV4StreamPart } from '@ai-sdk/provider'
 
 const JSON_TOOL_NAME = 'json'
 
 /**
- * Has the model answer a JSON response format through a tool it is asked, not
- * forced, to call, and hands on the tool's input as the text of the response.
- *
- * As a response format, Anthropic compiles the schema into a grammar and
- * refuses the one of a blocks field with some six block types: "The compiled
- * grammar is too large". The AI SDK's own `jsonTool` mode forces the tool
- * call, which Claude Sonnet 5.5 and Claude Opus 5.5 refuse in turn.
+ * As a response format, Anthropic refuses the schema of a blocks field with
+ * several block types: "The compiled grammar is too large". The AI SDK's own
+ * `jsonTool` mode forces the tool call, which Claude Sonnet 5.5 and Claude
+ * Opus 5.5 refuse in turn.
  */
 export const jsonToolMiddleware: LanguageModelV4Middleware = {
   specificationVersion: 'v4',
@@ -53,21 +46,18 @@ export const jsonToolMiddleware: LanguageModelV4Middleware = {
   async wrapStream({ doStream, params }) {
     const result = await doStream()
     const hasJsonTool = params.tools?.some(
-      (tool): tool is LanguageModelV4FunctionTool =>
-        tool.type === 'function' && tool.name === JSON_TOOL_NAME,
+      (tool) => tool.type === 'function' && tool.name === JSON_TOOL_NAME,
     )
 
     return hasJsonTool
-      ? { ...result, stream: result.stream.pipeThrough(readJsonToolInputAsText()) }
+      ? { ...result, stream: result.stream.pipeThrough(createJsonToolTextTransform()) }
       : result
   },
 }
 
-function readJsonToolInputAsText() {
-  let toolInputId: string | undefined
-  // A model free to call the tool may write a sentence first, or answer in
-  // text alone. Which one it is shows only once the tool call starts or the
-  // response ends.
+function createJsonToolTextTransform() {
+  let jsonToolInputId: string | undefined
+  // A model free to call the tool may write a sentence first, or answer in text alone.
   let heldTextParts: LanguageModelV4StreamPart[] = []
 
   return new TransformStream<LanguageModelV4StreamPart, LanguageModelV4StreamPart>({
@@ -76,19 +66,22 @@ function readJsonToolInputAsText() {
         case 'text-start':
         case 'text-delta':
         case 'text-end':
-          if (!toolInputId) heldTextParts.push(part)
+          if (!jsonToolInputId) heldTextParts.push(part)
           break
         case 'tool-input-start':
-          if (part.toolName !== JSON_TOOL_NAME) return controller.enqueue(part)
-          toolInputId = part.id
+          if (part.toolName !== JSON_TOOL_NAME) {
+            controller.enqueue(part)
+            break
+          }
+          jsonToolInputId = part.id
           heldTextParts = []
           controller.enqueue({ type: 'text-start', id: part.id })
           break
         case 'tool-input-delta':
-          controller.enqueue(part.id === toolInputId ? { ...part, type: 'text-delta' } : part)
+          controller.enqueue(part.id === jsonToolInputId ? { ...part, type: 'text-delta' } : part)
           break
         case 'tool-input-end':
-          controller.enqueue(part.id === toolInputId ? { ...part, type: 'text-end' } : part)
+          controller.enqueue(part.id === jsonToolInputId ? { ...part, type: 'text-end' } : part)
           break
         case 'tool-call':
           if (part.toolName !== JSON_TOOL_NAME) controller.enqueue(part)
@@ -96,7 +89,7 @@ function readJsonToolInputAsText() {
         case 'finish':
           for (const heldTextPart of heldTextParts) controller.enqueue(heldTextPart)
           controller.enqueue(
-            toolInputId
+            jsonToolInputId
               ? { ...part, finishReason: { ...part.finishReason, unified: 'stop' } }
               : part,
           )
