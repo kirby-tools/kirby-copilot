@@ -208,9 +208,12 @@ export async function resolveLanguageModel({
   const reasoning: ReasoningEffort = isInlineSuggestion
     ? 'none'
     : (reasoningEffortOverride ?? config.reasoningEffort ?? DEFAULT_REASONING_EFFORT)
-  const providerOptions = isObject(providerConfig.options)
-    ? { [provider]: providerConfig.options }
-    : undefined
+  const providerDefinition: ProviderDefinition = PROVIDER_REGISTRY[provider]
+  const options = {
+    ...providerDefinition.defaultOptions,
+    ...(isObject(providerConfig.options) && providerConfig.options),
+  }
+  const providerOptions = Object.keys(options).length > 0 ? { [provider]: options } : undefined
 
   return {
     model,

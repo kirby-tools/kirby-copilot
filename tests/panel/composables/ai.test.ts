@@ -503,11 +503,11 @@ describe('resolveLanguageModel', () => {
     it('returns the configured reasoningEffort as reasoning without providerOptions', async () => {
       mockUsePluginContext.mockReturnValue(
         createPluginConfig({
-          provider: 'anthropic',
+          provider: 'google',
           reasoningEffort: 'high',
           providers: {
-            anthropic: {
-              model: 'claude-sonnet-5',
+            google: {
+              model: 'gemini-3.5-flash-lite',
               hasApiKey: true,
             },
           },
@@ -546,6 +546,35 @@ describe('resolveLanguageModel', () => {
       const { providerOptions } = await resolveLanguageModel()
 
       expect(providerOptions?.openai).toEqual({ parallelToolCalls: false })
+    })
+
+    it('returns structuredOutputMode jsonTool for Anthropic, which providers.anthropic.options overrides', async () => {
+      const anthropic = { model: 'claude-sonnet-5', hasApiKey: true }
+      mockUsePluginContext.mockReturnValue(
+        createPluginConfig({ provider: 'anthropic', providers: { anthropic } }),
+      )
+
+      const { providerOptions } = await resolveLanguageModel()
+
+      mockUsePluginContext.mockReturnValue(
+        createPluginConfig({
+          provider: 'anthropic',
+          providers: {
+            anthropic: {
+              ...anthropic,
+              options: { structuredOutputMode: 'outputFormat', sendReasoning: false },
+            },
+          },
+        }),
+      )
+
+      const { providerOptions: configuredProviderOptions } = await resolveLanguageModel()
+
+      expect(providerOptions?.anthropic).toEqual({ structuredOutputMode: 'jsonTool' })
+      expect(configuredProviderOptions?.anthropic).toEqual({
+        structuredOutputMode: 'outputFormat',
+        sendReasoning: false,
+      })
     })
   })
 
