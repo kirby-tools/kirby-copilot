@@ -5,19 +5,27 @@ declare(strict_types = 1);
 namespace JohannSchopplich\Copilot\Agents\Tools;
 
 use Closure;
+use JohannSchopplich\Copilot\Agents\ContentVersion;
 use JohannSchopplich\Copilot\FieldDigest;
 use Kirby\Cms\File;
 use Kirby\Cms\Language;
 use Kirby\Cms\Page;
 use Kirby\Cms\Site;
+use Kirby\Content\Version;
+use Kirby\Data\Json;
+use Kirby\Form\Fields;
+use Kirby\Toolkit\Str;
 
 /**
- * The field digest of a model in one language, and the walk through field
- * values along it: into structure rows, objects, blocks, and layout rows
- * and columns, at any depth.
+ * The field digest of a model in one language, the walk through field
+ * values along it – into structure rows, objects, blocks, and layout rows
+ * and columns, at any depth – and the values in the shape agents read and
+ * send: form values with references cut to ids.
  */
 final class ContentDigest
 {
+    public const SHORT_VALUE_LENGTH = 300;
+
     /** @var array<string, array> Keyed by field name */
     public readonly array $fields;
 
@@ -39,6 +47,40 @@ final class ContentDigest
         $this->info = $digest['info'];
         $this->fieldsets = $digest['fieldsets'];
         $this->unhinted = $digest['unhinted'];
+    }
+
+    public static function shortValue(mixed $value): mixed
+    {
+        $text = is_string($value) ? $value : Json::encode($value);
+
+        return Str::length($text) > self::SHORT_VALUE_LENGTH ? Str::short($text, self::SHORT_VALUE_LENGTH) : $value;
+    }
+
+    /**
+     * @param list<array> $fields Fields of the digest
+     * @param Version|null $version By default, the version agents write onto
+     * @return array<string, mixed>
+     */
+    public function values(array $fields, Version|null $version = null): array
+    {
+        $version ??= ContentVersion::source($this->model, $this->language);
+        $content = $version->content($this->language)->toArray();
+        $formValues = Fields::for($this->model, $this->language)->fill($content)->toFormValues();
+        $values = [];
+
+        foreach ($fields as $field) {
+            $values[$field['name']] = $this->map($field, $formValues[$field['name']] ?? null, self::compactReferences(...));
+        }
+
+        return $values;
+    }
+
+    /**
+     * @param list<array>|array<string, array> $fields Fields of the digest
+     */
+    public function compactValues(array $fields, array $values): array
+    {
+        return $this->mapFields($fields, $values, self::compactReferences(...));
     }
 
     public function fieldsetKey(array $field, mixed $type): string|null
@@ -198,6 +240,13 @@ final class ContentDigest
                 yield from $this->blockItems($field, is_array($column['blocks'] ?? null) ? $column['blocks'] : [], [...$columnPath, 'blocks'], $steps);
             }
         }
+    }
+
+    private static function compactReferences(array $field, mixed $value): mixed
+    {
+        return in_array($field['type'], FieldDigest::REFERENCE_TYPES, true) && is_array($value)
+            ? array_map(fn (mixed $item) => is_array($item) ? ($item['uuid'] ?? $item['id']) : $item, $value)
+            : $value;
     }
 
     private function blockItems(array $field, array $blocks, array $path, array $steps): iterable

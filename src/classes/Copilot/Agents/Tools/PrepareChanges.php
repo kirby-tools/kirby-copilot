@@ -135,8 +135,8 @@ final class PrepareChanges
             Changes::save($model, $values);
 
             $fields->reset()->fill($read());
-            $before = GetContent::compactValues($digest, $digest->fields, $current);
-            $after = GetContent::compactValues($digest, $digest->fields, $fields->toFormValues());
+            $before = $digest->compactValues($digest->fields, $current);
+            $after = $digest->compactValues($digest->fields, $fields->toFormValues());
             $result = [
                 'changed' => array_values(array_filter(array_map(
                     fn (string $name) => ($before[$name] ?? null) === ($after[$name] ?? null) ? null : [
@@ -201,14 +201,14 @@ final class PrepareChanges
     {
         $texts = array_map(fn (mixed $value) => is_string($value) ? $value : Json::encode($value), [$before, $after]);
 
-        if (max(Str::length($texts[0]), Str::length($texts[1])) <= GetContent::SHORT_VALUE_LENGTH) {
+        if (max(Str::length($texts[0]), Str::length($texts[1])) <= ContentDigest::SHORT_VALUE_LENGTH) {
             return ['before' => $before, 'after' => $after];
         }
 
         $differenceOffset = strspn($texts[0] ^ $texts[1], "\0");
         $start = max(0, Str::length(mb_strcut($texts[0], 0, $differenceOffset)) - self::EXCERPT_CONTEXT_LENGTH);
         [$beforeExcerpt, $afterExcerpt] = array_map(
-            fn (string $text) => ($start > 0 ? '…' : '') . Str::short(Str::substr($text, $start), GetContent::SHORT_VALUE_LENGTH),
+            fn (string $text) => ($start > 0 ? '…' : '') . Str::short(Str::substr($text, $start), ContentDigest::SHORT_VALUE_LENGTH),
             $texts
         );
 

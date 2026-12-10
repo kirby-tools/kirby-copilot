@@ -34,6 +34,13 @@ final class ContentVersion
         return $language->isDefault() || $version->exists($language);
     }
 
+    public static function untranslatedNotice(Version $version, Language $language): string|null
+    {
+        return !self::hasTranslation($version, $language)
+            ? "The content isn't translated into {$language->name()} yet: the values are the default language's."
+            : null;
+    }
+
     /**
      * @return list<string>
      */

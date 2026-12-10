@@ -119,7 +119,7 @@ final class FieldEdits
             throw new ToolError("{$name}: {$ignored[0]['reason']}");
         }
 
-        return GetContent::values($this->digest, [$field])[$name];
+        return $this->digest->values([$field])[$name];
     }
 
     private function replace(string $name, mixed $value, string $old, string $new, string|null $id): mixed
@@ -308,7 +308,7 @@ final class FieldEdits
         $form->submit(input: $content);
         FieldInput::refuseDropped($form, $content, $fieldset['fields']);
         $block = Block::factory(['content' => $form->toFormValues(), 'type' => $type])->toArray();
-        $block['content'] = GetContent::compactValues($this->digest, $fieldset['fields'], $block['content']);
+        $block['content'] = $this->digest->compactValues($fieldset['fields'], $block['content']);
 
         return $block;
     }
@@ -341,7 +341,7 @@ final class FieldEdits
         FieldInput::refuseDropped($form, $settings, $field['settings'] ?? []);
 
         return Layout::factory([
-            'attrs' => GetContent::compactValues($this->digest, $field['settings'] ?? [], $form->toFormValues()),
+            'attrs' => $this->digest->compactValues($field['settings'] ?? [], $form->toFormValues()),
             'columns' => array_map(fn (array $column) => [
                 'blocks' => array_map(
                     fn (mixed $block) => is_array($block) ? $this->newBlock($field, $kirbyField, self::string($block, 'type'), self::content($block)) : throw new ToolError('Each block in `blocks` needs a `type` and its `content`.'),

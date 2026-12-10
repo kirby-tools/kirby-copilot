@@ -198,7 +198,7 @@ final class FieldInput
             $field['type'] === 'blocks' => Blocks::parse($value),
             default => Data::decode($value, type: 'json', fail: false)
         };
-        $storedValue = GetContent::values($digest, [$field])[$field['name']];
+        $storedValue = $digest->values([$field])[$field['name']];
         $storedTypes = [];
 
         foreach (is_array($storedValue) ? $digest->items($field, $storedValue) : [] as $item) {

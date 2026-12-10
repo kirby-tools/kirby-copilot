@@ -35,7 +35,7 @@ final class FindPages
                     'status' => ['type' => 'string', 'enum' => Arguments::PAGE_STATUSES],
                     'hasChanges' => ['type' => 'boolean', 'description' => 'Only pages with unsaved changes in `language`, or in any language without it; with `false`, only pages without. A page\'s files have their own; find_files finds them.'],
                     'hasTranslation' => ['type' => 'boolean', 'description' => 'Only with a `language` other than the default. With `false`, only pages with no content of their own in `language`; with `true`, only pages that have some, however complete.'],
-                    'fields' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'Field names whose values to return per page, compact as in get_content. Values beyond ' . GetContent::SHORT_VALUE_LENGTH . ' characters are cut, lists and objects as JSON text; get_content returns them whole. Fields a page doesn\'t have are left out.'],
+                    'fields' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'Field names whose values to return per page, compact as in get_content. Values beyond ' . ContentDigest::SHORT_VALUE_LENGTH . ' characters are cut, lists and objects as JSON text; get_content returns them whole. Fields a page doesn\'t have are left out.'],
                     'sortBy' => ['type' => 'string', 'description' => '`modified` for the time the content was last saved, or a field name. Without it, results are sorted by relevance for a query, else in the site\'s order.'],
                     'direction' => ['type' => 'string', 'enum' => ['asc', 'desc'], 'default' => 'asc'],
                     'language' => ['type' => 'string', 'description' => Arguments::LANGUAGE_DESCRIPTION],
@@ -125,6 +125,6 @@ final class FindPages
         $digest = new ContentDigest($page, $language);
         $fields = array_values(array_intersect_key($digest->fields, array_flip($names)));
 
-        return array_map(GetContent::shortValue(...), GetContent::values($digest, $fields));
+        return array_map(ContentDigest::shortValue(...), $digest->values($fields));
     }
 }

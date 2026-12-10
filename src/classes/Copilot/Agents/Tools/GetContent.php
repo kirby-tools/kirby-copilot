@@ -15,7 +15,6 @@ use Kirby\Cms\Language;
 use Kirby\Cms\Page;
 use Kirby\Cms\Site;
 use Kirby\Content\Lock;
-use Kirby\Content\Version;
 use Kirby\Data\Json;
 use Kirby\Form\Field;
 use Kirby\Form\Fields;
@@ -23,7 +22,6 @@ use Kirby\Toolkit\Str;
 
 final class GetContent
 {
-    public const SHORT_VALUE_LENGTH = 300;
     private const OUTLINE_TEXT_LENGTH = 80;
     private const FILE_LIMIT = 100;
 
@@ -56,49 +54,6 @@ final class GetContent
         );
     }
 
-    /**
-     * @param list<array> $fields Fields of the digest
-     * @return array<string, mixed>
-     */
-    public static function values(ContentDigest $digest, array $fields, Version|null $version = null): array
-    {
-        $version ??= ContentVersion::source($digest->model, $digest->language);
-        $content = $version->content($digest->language)->toArray();
-        $formValues = Fields::for($digest->model, $digest->language)->fill($content)->toFormValues();
-        $values = [];
-
-        foreach ($fields as $field) {
-            $values[$field['name']] = $digest->map($field, $formValues[$field['name']] ?? null, self::compactReferences(...));
-        }
-
-        return $values;
-    }
-
-    /**
-     * Cuts the reference fields among form values down to UUIDs, as
-     * `get_content` returns them.
-     *
-     * @param list<array>|array<string, array> $fields Fields of the digest
-     */
-    public static function compactValues(ContentDigest $digest, array $fields, array $values): array
-    {
-        return $digest->mapFields($fields, $values, self::compactReferences(...));
-    }
-
-    public static function shortValue(mixed $value): mixed
-    {
-        $text = is_string($value) ? $value : Json::encode($value);
-
-        return Str::length($text) > self::SHORT_VALUE_LENGTH ? Str::short($text, self::SHORT_VALUE_LENGTH) : $value;
-    }
-
-    public static function untranslatedNotice(Version $version, Language $language): string|null
-    {
-        return !ContentVersion::hasTranslation($version, $language)
-            ? "The content isn't translated into {$language->name()} yet: the values are the default language's."
-            : null;
-    }
-
     private static function run(Arguments $arguments): array
     {
         $language = $arguments->language();
@@ -119,7 +74,7 @@ final class GetContent
         }
 
         $fieldsets = $digest->fieldsetsOf($fields);
-        $values = self::values($digest, $fields, $readVersion);
+        $values = $digest->values($fields, $readVersion);
 
         $fields = array_map(fn (array $field) => [...$field, 'value' => $values[$field['name']]], $fields);
 
@@ -137,7 +92,7 @@ final class GetContent
             $notices[] = FieldInput::UPDATE_REFUSAL;
         }
 
-        $untranslatedNotice = self::untranslatedNotice($readVersion, $language);
+        $untranslatedNotice = ContentVersion::untranslatedNotice($readVersion, $language);
 
         if ($untranslatedNotice !== null) {
             $notices[] = $untranslatedNotice;
@@ -200,13 +155,6 @@ final class GetContent
         }
 
         return array_values(array_filter($fields, fn (array $field) => in_array($field['name'], $names, true)));
-    }
-
-    private static function compactReferences(array $field, mixed $value): mixed
-    {
-        return in_array($field['type'], FieldDigest::REFERENCE_TYPES, true) && is_array($value)
-            ? array_map(fn (mixed $item) => is_array($item) ? ($item['uuid'] ?? $item['id']) : $item, $value)
-            : $value;
     }
 
     /**
