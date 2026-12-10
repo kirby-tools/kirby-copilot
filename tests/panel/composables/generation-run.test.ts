@@ -170,7 +170,7 @@ describe('runTextGeneration', () => {
     })
 
     expect(await run!.done).toEqual([
-      { role: 'user', content: 'Improve Test Page', files },
+      { role: 'user', content: 'Improve Test Page', files, skillIds: [] },
       { role: 'assistant', content: 'Silent pond' },
     ])
   })
@@ -447,7 +447,7 @@ describe('runStructuredGeneration', () => {
 
     expect(run).toBeDefined()
     expect(await run!.done).toEqual([
-      { role: 'user', content: 'Fill the fields' },
+      { role: 'user', content: 'Fill the fields', skillIds: [] },
       { role: 'assistant', content: '{"title":"Quiet garden"}' },
     ])
 

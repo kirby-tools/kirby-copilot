@@ -78,7 +78,7 @@ export function runTextGeneration({
   sink: TextGenerationSink
 }): GenerationRun | undefined {
   return startGenerationRun(async (signal) => {
-    const resolvedOptions = await resolveStreamOptions(streamOptions)
+    const { resolvedOptions, userMessage } = await resolveStreamOptions(streamOptions)
     const { textStream } = await useStreamText({ ...resolvedOptions, abortSignal: signal })
     let text = ''
 
@@ -91,7 +91,7 @@ export function runTextGeneration({
     if (signal.aborted) return
     if ((await sink.persistFinal?.()) === false) return
 
-    return toConversationMessages(resolvedOptions, text)
+    return [userMessage, { role: 'assistant', content: text }]
   })
 }
 
@@ -105,7 +105,7 @@ export function runStructuredGeneration({
   sink: StructuredGenerationSink
 }): GenerationRun | undefined {
   return startGenerationRun(async (signal) => {
-    const resolvedOptions = await resolveStreamOptions(streamOptions)
+    const { resolvedOptions, userMessage } = await resolveStreamOptions(streamOptions)
     const { partialOutputStream, output: finalOutput } = await useStreamText({
       ...resolvedOptions,
       abortSignal: signal,
@@ -128,7 +128,7 @@ export function runStructuredGeneration({
     if (signal.aborted) return
     if ((await sink.persistFinal(structuredOutput)) === false) return
 
-    return toConversationMessages(resolvedOptions, JSON.stringify(structuredOutput))
+    return [userMessage, { role: 'assistant', content: JSON.stringify(structuredOutput) }]
   })
 }
 
@@ -191,30 +191,32 @@ async function resolveStreamOptions({
   ...streamOptions
 }: GenerationStreamOptions) {
   const { config } = await usePluginContext()
+  const { skillIds, ...editorPrompt } = await resolveEditorPrompt({
+    ...streamOptions,
+    systemPrompt: [
+      systemPrompt || config.systemPrompt || DEFAULT_SYSTEM_PROMPT,
+      streamOptions.history?.length && FOLLOW_UP_SYSTEM_PROMPT,
+    ]
+      .filter(Boolean)
+      .join('\n\n'),
+  })
+  const userMessage: ConversationMessage = {
+    role: 'user',
+    content: editorPrompt.userPrompt,
+    files: streamOptions.files,
+    skillIds,
+  }
 
   return {
-    ...streamOptions,
-    ...(await resolveEditorPrompt({
+    resolvedOptions: {
       ...streamOptions,
-      systemPrompt: [
-        systemPrompt || config.systemPrompt || DEFAULT_SYSTEM_PROMPT,
-        streamOptions.history?.length && FOLLOW_UP_SYSTEM_PROMPT,
-      ]
-        .filter(Boolean)
-        .join('\n\n'),
-    })),
-    logLevel: LOG_LEVELS.indexOf(
-      logLevel && LOG_LEVELS.includes(logLevel) ? logLevel : (config.logLevel ?? DEFAULT_LOG_LEVEL),
-    ) as LogLevelIndex,
+      ...editorPrompt,
+      logLevel: LOG_LEVELS.indexOf(
+        logLevel && LOG_LEVELS.includes(logLevel)
+          ? logLevel
+          : (config.logLevel ?? DEFAULT_LOG_LEVEL),
+      ) as LogLevelIndex,
+    },
+    userMessage,
   }
-}
-
-function toConversationMessages(
-  { userPrompt, files }: { userPrompt: string; files?: File[] },
-  answer: string,
-): ConversationMessage[] {
-  return [
-    { role: 'user', content: userPrompt, files },
-    { role: 'assistant', content: answer },
-  ]
 }

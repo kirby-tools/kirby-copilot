@@ -31,7 +31,13 @@ import { extractSkillRefIds, resolveSkillRefs, stripSkillRefTokens } from './ski
 const DEFAULT_PLAYGROUND_MODEL_PROVIDER = 'google'
 
 export type ConversationMessage =
-  | { role: 'user'; content: string; files?: File[] }
+  | {
+      role: 'user'
+      content: string
+      files?: File[]
+      /** Skills in effect for the prompt, which a follow-up keeps. */
+      skillIds?: string[]
+    }
   | { role: 'assistant'; content: string }
 
 export async function useStreamText({
@@ -228,18 +234,21 @@ export async function resolveEditorPrompt({
   userPrompt,
   selection,
   responseFormat,
+  history = [],
 }: {
   systemPrompt?: string
   userPrompt: string
   selection?: string
   responseFormat?: OutputFormat
+  history?: ConversationMessage[]
 }) {
   const { config } = await usePluginContext()
 
-  const { resolvedSkills, unknownSkillIds } = resolveSkillRefs(
-    config.skills ?? [],
-    extractSkillRefIds(userPrompt),
-  )
+  // A follow-up revises a result its history's skills shaped, so it keeps them.
+  const { resolvedSkills, unknownSkillIds } = resolveSkillRefs(config.skills ?? [], [
+    ...(history.findLast((message) => message.role === 'user')?.skillIds ?? []),
+    ...extractSkillRefIds(userPrompt),
+  ])
 
   if (unknownSkillIds.length > 0) {
     useLogger().warn(
@@ -313,6 +322,7 @@ export async function resolveEditorPrompt({
   return {
     systemPrompt: systemPromptWithContext,
     userPrompt: userPromptWithContext,
+    skillIds: resolvedSkills.map((skill) => skill.id),
   }
 }
 

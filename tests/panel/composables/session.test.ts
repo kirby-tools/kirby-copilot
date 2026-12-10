@@ -55,7 +55,15 @@ vi.mock('../../../src/panel/utils/ai', () => ({
 }))
 
 vi.mock('../../../src/panel/composables/plugin', () => ({
-  usePluginContext: () => Promise.resolve({ config: {} }),
+  usePluginContext: () =>
+    Promise.resolve({
+      config: {
+        skills: [
+          { id: 'brand-voice', label: 'Brand Voice', instructions: 'Write casually.' },
+          { id: 'be-brief', label: 'Be Brief', instructions: 'Use few words.' },
+        ],
+      },
+    }),
 }))
 
 function createSink(overrides: Partial<SessionSink> = {}) {
@@ -84,6 +92,11 @@ function conversation(model: MockLanguageModelV4, runIndex: number) {
         .join(''),
     ],
   )
+}
+
+function systemPrompt(model: MockLanguageModelV4, runIndex: number) {
+  return model.doStreamCalls[runIndex]!.prompt.find((message) => message.role === 'system')!
+    .content as string
 }
 
 beforeEach(() => {
@@ -240,6 +253,17 @@ describe('retry', () => {
     expect(session.results.value.at(-1)).toEqual({ prompt: RETRY_USER_PROMPT, isRetry: true })
   })
 
+  it('sends the retry of a follow-up with the skill the first prompt references', async () => {
+    const model = createAnswerModel('Silent pond', 'Pond', 'Lake')
+    const session = startSession({ sink: createSink().sink, streamOptions: { model } })
+    await session.run('Write a haiku @skill://brand-voice')
+    await session.run('Shorter')
+
+    await session.retry()
+
+    expect(systemPrompt(model, 2)).toContain('<skill name="Brand Voice">')
+  })
+
   it('sends nothing with the original on screen', async () => {
     const model = createAnswerModel('Silent pond')
     const session = startSession({ sink: createSink().sink, streamOptions: { model } })
@@ -285,6 +309,19 @@ describe('step', () => {
       ['assistant', 'Frog pond'],
       ['user', 'Make it old'],
     ])
+  })
+
+  it('leaves the skill of a prompt after the result on screen out of the next run', async () => {
+    const model = createAnswerModel('Silent pond', 'Pond', 'Frog pond')
+    const session = startSession({ sink: createSink().sink, streamOptions: { model } })
+    await session.run('Write a haiku @skill://brand-voice')
+    await session.run('Shorter @skill://be-brief')
+
+    await session.step(0)
+    await session.run('Add a frog')
+
+    expect(systemPrompt(model, 2)).toContain('<skill name="Brand Voice">')
+    expect(systemPrompt(model, 2)).not.toContain('<skill name="Be Brief">')
   })
 })
 
