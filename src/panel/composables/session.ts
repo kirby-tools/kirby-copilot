@@ -147,7 +147,6 @@ function createSession({
       if (preparedRun?.output) {
         activeRun = runStructuredGeneration({
           streamOptions: { ...runStreamOptions, output: preparedRun.output },
-          escapeToAbort: true,
           sink: {
             writePartial: async (partialOutput) => {
               if (partialOutput != null) await show(toResult(partialOutput), false)
@@ -160,7 +159,6 @@ function createSession({
 
         activeRun = runTextGeneration({
           streamOptions: runStreamOptions,
-          escapeToAbort: true,
           sink: {
             write: async (delta) => {
               text += delta

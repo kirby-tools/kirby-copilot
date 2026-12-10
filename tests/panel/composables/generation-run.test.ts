@@ -70,12 +70,24 @@ function createFailingModel(error: unknown, deltas: string[] = []) {
   })
 }
 
+const keydownListeners = new Set<(event: { key: string }) => void>()
+
 beforeEach(() => {
   vi.clearAllMocks()
   vi.unstubAllGlobals()
   vi.unstubAllEnvs()
   panel.isLoading = false
   pluginContext.config = {}
+
+  keydownListeners.clear()
+  vi.stubGlobal('document', {
+    addEventListener: (type: string, handler: never) => {
+      if (type === 'keydown') keydownListeners.add(handler)
+    },
+    removeEventListener: (type: string, handler: never) => {
+      if (type === 'keydown') keydownListeners.delete(handler)
+    },
+  })
 })
 
 describe('runTextGeneration', () => {
@@ -343,17 +355,7 @@ describe('runTextGeneration', () => {
     expect(panel.notification.success).not.toHaveBeenCalled()
   })
 
-  it('aborts on Escape with escapeToAbort and detaches the keydown listener afterwards', async () => {
-    const keydownListeners = new Set<(event: { key: string }) => void>()
-    vi.stubGlobal('document', {
-      addEventListener: (type: string, handler: never) => {
-        if (type === 'keydown') keydownListeners.add(handler)
-      },
-      removeEventListener: (type: string, handler: never) => {
-        if (type === 'keydown') keydownListeners.delete(handler)
-      },
-    })
-
+  it('aborts on Escape and detaches the keydown listener afterwards', async () => {
     const writtenDeltas: string[] = []
 
     const run = runTextGeneration({
@@ -361,7 +363,6 @@ describe('runTextGeneration', () => {
         userPrompt: 'Write',
         model: createTextModel(['First line\n', 'Second line\n']),
       },
-      escapeToAbort: true,
       sink: {
         write: (delta) => {
           writtenDeltas.push(delta)

@@ -32,10 +32,6 @@ export interface GenerationRun {
   abort: () => void
 }
 
-export interface GenerationRunOptions {
-  escapeToAbort?: boolean
-}
-
 export interface TextGenerationSink {
   write: (delta: string) => void | Promise<void>
   /**
@@ -77,12 +73,11 @@ export function notifyRunInProgress() {
 export function runTextGeneration({
   streamOptions,
   sink,
-  ...runOptions
-}: GenerationRunOptions & {
+}: {
   streamOptions: GenerationStreamOptions
   sink: TextGenerationSink
 }): GenerationRun | undefined {
-  return startGenerationRun(runOptions, async (signal) => {
+  return startGenerationRun(async (signal) => {
     const resolvedOptions = await resolveStreamOptions(streamOptions)
     const { textStream } = await useStreamText({ ...resolvedOptions, abortSignal: signal })
     let text = ''
@@ -103,14 +98,13 @@ export function runTextGeneration({
 export function runStructuredGeneration({
   streamOptions,
   sink,
-  ...runOptions
-}: GenerationRunOptions & {
+}: {
   streamOptions: GenerationStreamOptions & {
     output: NonNullable<GenerationStreamOptions['output']>
   }
   sink: StructuredGenerationSink
 }): GenerationRun | undefined {
-  return startGenerationRun(runOptions, async (signal) => {
+  return startGenerationRun(async (signal) => {
     const resolvedOptions = await resolveStreamOptions(streamOptions)
     const { partialOutputStream, output: finalOutput } = await useStreamText({
       ...resolvedOptions,
@@ -139,7 +133,6 @@ export function runStructuredGeneration({
 }
 
 function startGenerationRun(
-  { escapeToAbort = false }: GenerationRunOptions,
   // Resolves with nothing for a run that was aborted or whose save Kirby
   // refused: for a lock, which its dialog explains, or for a newer save that
   // took over.
@@ -164,7 +157,7 @@ function startGenerationRun(
   const done = (async () => {
     const panel = usePanel()
     panel.isLoading = true
-    if (escapeToAbort) document.addEventListener('keydown', handleEscape)
+    document.addEventListener('keydown', handleEscape)
 
     try {
       const messages = await execute(signal)
@@ -180,7 +173,7 @@ function startGenerationRun(
       if (signal.aborted) return
       await handleStreamError(error as Error)
     } finally {
-      if (escapeToAbort) document.removeEventListener('keydown', handleEscape)
+      document.removeEventListener('keydown', handleEscape)
       hasActiveRun = false
       panel.isLoading = false
     }

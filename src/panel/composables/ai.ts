@@ -477,7 +477,7 @@ function resolveModelId({
   providerConfig: ProviderConfig
   isInlineSuggestion: boolean
 }): string {
-  const { prefix } = parseGatewayPrefix(providerConfig.model ?? '')
+  const prefix = parseGatewayPrefix(providerConfig.model ?? '')
 
   // Cross-provider gateway prefix: require explicit `completionModel` rather
   // than derive a 404 (e.g. `google-ai-studio/gpt-5.6-luna`).
