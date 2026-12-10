@@ -85,6 +85,7 @@ const position = computed(() =>
         <k-button
           icon="refresh"
           size="xs"
+          variant="filled"
           :title="labels.retry"
           :disabled="index < 0"
           @click="emit('retry')"
