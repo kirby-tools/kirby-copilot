@@ -537,6 +537,25 @@ describe('generateKirbyBlocksSchema', () => {
       expect(() => schema.parse({ type: 'heading', content: { text: 'Hi' } })).toThrow()
     })
 
+    it('leaves out a field Kirby disables in a block type', () => {
+      const schema = generateKirbyBlocksSchema(
+        withFieldsets([
+          fieldset({
+            type: 'note',
+            name: 'Note',
+            fields: {
+              text: field({ type: 'text', label: 'Text', name: 'text' }),
+              anchor: field({ type: 'text', label: 'Anchor', name: 'anchor', disabled: true }),
+            },
+          }),
+        ]),
+      )
+
+      expect(() =>
+        schema.parse({ type: 'note', content: { text: 'Hi', anchor: 'intro' } }),
+      ).toThrow()
+    })
+
     it('leaves out an excluded block type, in a nested blocks field too', () => {
       const schema = generateKirbyBlocksSchema(
         withFieldsets([noteBlock, headingBlock, sectionBlock]),
