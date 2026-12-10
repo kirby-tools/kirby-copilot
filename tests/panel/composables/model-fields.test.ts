@@ -22,7 +22,7 @@ it('drops the fields that save no value', async () => {
 
   expect(api.get).toHaveBeenCalledWith(
     PLUGIN_MODEL_FIELDS_API_ROUTE,
-    { id: 'pages/about' },
+    { path: 'pages/about' },
     { silent: true },
   )
   expect(fields.map((field) => field.name)).toEqual(['text'])

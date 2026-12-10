@@ -16,11 +16,9 @@ use Kirby\Cms\App;
 use Kirby\Cms\Find;
 use Kirby\Cms\Language;
 use Kirby\Exception\InvalidArgumentException;
-use Kirby\Exception\NotFoundException;
 use Kirby\Toolkit\I18n;
 use Kirby\Toolkit\Str;
 use KirbyTools\Utils\FieldResolver;
-use KirbyTools\Utils\ModelResolver;
 
 return [
     'routes' => fn (App $kirby) => [
@@ -184,17 +182,7 @@ return [
             'pattern' => '__copilot__/model-fields',
             'method' => 'GET',
             'action' => function () use ($kirby) {
-                $id = $kirby->request()->query()->get('id');
-
-                if (!is_string($id) || $id === '') {
-                    throw new InvalidArgumentException(message: 'Missing "id" query parameter');
-                }
-
-                $model = ModelResolver::resolveFromPath($id);
-
-                if ($model === null) {
-                    throw new NotFoundException(message: 'No model found for id: ' . $id);
-                }
+                $model = Find::parent((string)$kirby->request()->query()->get('path'));
 
                 $fields = CopilotOptions::merge(
                     FieldResolver::resolveModelFields($model),
@@ -251,8 +239,7 @@ return [
                 'method' => 'GET',
                 'action' => function () use ($kirby) {
                     $query = $kirby->request()->query();
-                    $path = $query->get('model') ?? '';
-                    $model = ModelResolver::resolveFromPath($path) ?? throw new NotFoundException(message: 'No model found for path: ' . $path);
+                    $model = Find::parent((string)$query->get('model'));
                     $code = $query->get('language');
 
                     return [

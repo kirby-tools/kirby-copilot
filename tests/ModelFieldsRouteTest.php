@@ -3,8 +3,6 @@
 declare(strict_types = 1);
 
 use Kirby\Cms\App;
-use Kirby\Exception\InvalidArgumentException;
-use Kirby\Exception\NotFoundException;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\Attributes\Test;
@@ -24,7 +22,7 @@ final class ModelFieldsRouteTest extends ApiRouteTestCase
     #[Test]
     public function returns_the_help_of_a_nested_field_as_plain_text(): void
     {
-        $fields = $this->callModelFieldsRoute(['id' => 'site'], [
+        $fields = $this->callModelFieldsRoute(['path' => 'site'], [
             'blueprints' => ['site' => ['fields' => [
                 'links' => ['type' => 'structure', 'fields' => ['url' => ['type' => 'url', 'help' => 'Starts with **https://**']]]
             ]]]
@@ -41,7 +39,7 @@ final class ModelFieldsRouteTest extends ApiRouteTestCase
             'johannschopplich.copilot' => ['fieldTypes' => ['rating' => 'number']]
         ]);
 
-        $fields = $this->callModelFieldsRoute(['id' => 'site'], ['blueprints' => ['site' => ['fields' => ['stars' => ['type' => 'rating']]]]]);
+        $fields = $this->callModelFieldsRoute(['path' => 'site'], ['blueprints' => ['site' => ['fields' => ['stars' => ['type' => 'rating']]]]]);
 
         $this->assertSame('number', $fields['stars']['type']);
     }
@@ -49,7 +47,7 @@ final class ModelFieldsRouteTest extends ApiRouteTestCase
     #[Test]
     public function returns_the_copilot_options_of_a_field_from_its_blueprint(): void
     {
-        $fields = $this->callModelFieldsRoute(['id' => 'site'], [
+        $fields = $this->callModelFieldsRoute(['path' => 'site'], [
             'blueprints' => ['site' => ['fields' => [
                 'metaDescription' => ['type' => 'textarea', 'copilot' => ['userPrompt' => 'Summarize the page']]
             ]]]
@@ -61,7 +59,7 @@ final class ModelFieldsRouteTest extends ApiRouteTestCase
     #[Test]
     public function returns_the_copilot_options_of_fields_nested_in_blocks_and_structures(): void
     {
-        $fields = $this->callModelFieldsRoute(['id' => 'site'], [
+        $fields = $this->callModelFieldsRoute(['path' => 'site'], [
             'blueprints' => ['site' => ['fields' => [
                 'body' => ['type' => 'blocks', 'fieldsets' => [
                     'note' => ['name' => 'Note', 'tabs' => [], 'fields' => [
@@ -81,7 +79,7 @@ final class ModelFieldsRouteTest extends ApiRouteTestCase
     #[Test]
     public function returns_the_copilot_options_of_a_layout_settings_field(): void
     {
-        $fields = $this->callModelFieldsRoute(['id' => 'site'], [
+        $fields = $this->callModelFieldsRoute(['path' => 'site'], [
             'blueprints' => ['site' => ['fields' => [
                 'layout' => ['type' => 'layout', 'settings' => ['tabs' => ['style' => ['fields' => [
                     'class' => ['type' => 'text', 'copilot' => ['userPrompt' => 'Name a class']]
@@ -93,18 +91,14 @@ final class ModelFieldsRouteTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function missing_id_throws(): void
+    public function returns_the_fields_of_the_blueprint_of_a_user(): void
     {
-        $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessageMatches('/Missing "id" query parameter/');
-        $this->callModelFieldsRoute();
-    }
+        $fields = $this->callModelFieldsRoute(['path' => 'users/editor'], [
+            'blueprints' => ['users/editor' => ['fields' => ['biography' => ['type' => 'textarea']]]],
+            'roles' => [['name' => 'editor']],
+            'users' => [['id' => 'editor', 'email' => 'editor@example.com', 'role' => 'editor']]
+        ]);
 
-    #[Test]
-    public function unresolvable_id_throws(): void
-    {
-        $this->expectException(NotFoundException::class);
-        $this->expectExceptionMessageMatches('/No model found for id: not-a-model/');
-        $this->callModelFieldsRoute(['id' => 'not-a-model']);
+        $this->assertSame(['biography'], array_keys($fields));
     }
 }
