@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 
 const SITE_ENTRY = fileURLToPath(new URL('../../src/panel/site.ts', import.meta.url))
 
-const PACKAGE_IMPORTS = ['kirbyuse', 'kirbyuse/props', 'vue']
+const PACKAGE_IMPORTS = ['kirbyuse', 'kirbyuse/props', 'utilful', 'vue']
 
 describe('site barrel', () => {
   it('loads without `window`', async () => {
@@ -21,7 +21,7 @@ describe('site barrel', () => {
     expect(ViewButtonBody).toBeTypeOf('object')
   })
 
-  it('imports only kirbyuse, kirbyuse/props and vue', async () => {
+  it('imports only kirbyuse, kirbyuse/props, utilful and vue', async () => {
     const output = await build({
       configFile: false,
       logLevel: 'silent',
