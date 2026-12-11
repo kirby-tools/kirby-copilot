@@ -20,7 +20,7 @@ export default {
 defineProps(propsDefinition)
 // Kirby attaches an undeclared listener to the root element, where the native
 // `input` event bubbling up from the field would reach the form as its value.
-defineEmits(['input'])
+defineEmits<{ (event: 'input', value: unknown): void }>()
 
 const STORAGE_KEY = `${STORAGE_KEY_PREFIX}apiKey`
 
