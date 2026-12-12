@@ -11,11 +11,11 @@ use Kirby\Cms\Language;
 use Kirby\Cms\ModelWithContent;
 use Kirby\Cms\User;
 use Kirby\Data\Json;
+use Kirby\Exception\InvalidArgumentException;
 use Kirby\Form\Field;
 use Kirby\Form\Fields;
 use Kirby\Panel\Collector\UsersCollector;
 use Kirby\Toolkit\Str;
-use KirbyTools\Utils\FieldNormalizer;
 use Throwable;
 
 /**
@@ -37,7 +37,13 @@ final class FieldDigest
 
     private const USER_OPTION_LIMIT = 50;
 
+    /** Plugin types with a format of their own, although their class extends a core field. */
+    private const PLUGIN_CORE_TYPES = ['markdown'];
+
     private static array|null $hints = null;
+
+    /** @var array<class-string, string>|null */
+    private static array|null $coreTypesByClass = null;
 
     /** @var array<string, array> */
     private array $fieldsets = [];
@@ -106,7 +112,26 @@ final class FieldDigest
             }
         }
 
-        return FieldNormalizer::resolveBaseType(Normalizer::$fieldAliases[$type] ?? $type);
+        $type = Normalizer::$fieldAliases[$type] ?? $type;
+        self::$coreTypesByClass ??= array_flip(App::instance()->core()->fields());
+
+        if (in_array($type, self::PLUGIN_CORE_TYPES, true) || in_array($type, self::$coreTypesByClass, true)) {
+            return $type;
+        }
+
+        try {
+            $class = Field::resolve($type);
+        } catch (InvalidArgumentException) {
+            return $type;
+        }
+
+        for ($ancestor = $class; $ancestor !== false; $ancestor = get_parent_class($ancestor)) {
+            if (isset(self::$coreTypesByClass[$ancestor])) {
+                return self::$coreTypesByClass[$ancestor];
+            }
+        }
+
+        return $type;
     }
 
     /**

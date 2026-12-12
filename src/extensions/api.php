@@ -15,7 +15,7 @@ use Kirby\Cms\App;
 use Kirby\Cms\Find;
 use Kirby\Cms\Language;
 use Kirby\Exception\InvalidArgumentException;
-use KirbyTools\Utils\FieldResolver;
+use Kirby\Form\Fields;
 
 return [
     'routes' => fn (App $kirby) => [
@@ -75,10 +75,11 @@ return [
             'action' => function () use ($kirby) {
                 $model = Find::parent((string)$kirby->request()->query()->get('path'));
 
-                $fields = CopilotOptions::merge(
-                    FieldResolver::resolveModelFields($model),
-                    $model->blueprint()->fields()
-                );
+                $fieldProps = Fields::for($model)->toProps();
+                // Kirby saves the title and slug through their own actions.
+                unset($fieldProps['title'], $fieldProps['slug']);
+
+                $fields = CopilotOptions::merge($fieldProps, $model->blueprint()->fields());
 
                 return PanelFields::normalize($fields);
             }

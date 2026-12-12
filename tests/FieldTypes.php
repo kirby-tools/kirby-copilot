@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 use Kirby\Form\Field\StringField;
 use Kirby\Form\Field\StructureField;
+use Kirby\Form\Field\TextareaField;
 use Kirby\Form\Field\TextField;
 
 /**
@@ -26,5 +27,9 @@ final class SourcedTextField extends TextField
 }
 
 final class CustomStructureField extends StructureField
+{
+}
+
+final class MarkdownField extends TextareaField
 {
 }
