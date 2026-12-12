@@ -46,23 +46,23 @@ async function openFieldsComposer() {
 
   const viewPath = panel.view.path
   const languageCode = panel.language.code
-  const fields = await getWritableFields()
+  const [fields, queriedProps] = await Promise.all([
+    getWritableFields(),
+    // A view button's props reach the Panel unresolved, so the server resolves the prompts.
+    isNonEmptyString(props.userPrompt) || isNonEmptyString(props.systemPrompt)
+      ? panel.api.get<ButtonOptionsResponse>(
+          PLUGIN_BUTTON_OPTIONS_API_ROUTE,
+          { path: modelPath.value },
+          { silent: true },
+        )
+      : props,
+  ])
 
   if (fields.length === 0) {
     panel.notification.info(panel.t('johannschopplich.copilot.fields.empty'))
     return
   }
 
-  // A view button's props reach the Panel unresolved, so the server resolves
-  // a prompt given as a non-empty string.
-  const queriedProps: ButtonOptionsResponse =
-    isNonEmptyString(props.userPrompt) || isNonEmptyString(props.systemPrompt)
-      ? await panel.api.get<ButtonOptionsResponse>(
-          PLUGIN_BUTTON_OPTIONS_API_ROUTE,
-          { path: modelPath.value },
-          { silent: true },
-        )
-      : props
   // The route answers `null` for a prop the blueprint doesn't set, like one
   // from `panel.viewButtons`, which the button then uses as written.
   const userPrompt = queriedProps.userPrompt ?? props.userPrompt
