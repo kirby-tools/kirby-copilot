@@ -1,46 +1,6 @@
 import type { Skill } from '../types'
 import { createGlobalState } from 'kirbyuse'
 import { ref } from 'vue'
-import {
-  createRefTokenRegex,
-  extractRefIds,
-  REF_TOKEN_BOUNDARY_SOURCE,
-} from '../utils/reference-tokens'
-
-// Keep in sync with the id check in `PanelContext::normalizeSkills`.
-const SKILL_ID_CHARSET = String.raw`[\w\-]`
-
-/**
- * Pattern source for `@skill://<query>` at the end of a text slice, preceded
- * by the shared token boundary. The lookbehind is zero-width so callers can
- * compute `from = cursor - match[0].length`. Caller must pass the slice
- * from block-start to caret.
- */
-const SKILL_TRIGGER_REGEX_SOURCE = String.raw`${REF_TOKEN_BOUNDARY_SOURCE}@skill:\/\/(${SKILL_ID_CHARSET}*)$`
-
-export function createSkillRefTokenRegex() {
-  return createRefTokenRegex('skill', SKILL_ID_CHARSET)
-}
-
-export function createSkillTriggerRegex() {
-  return new RegExp(SKILL_TRIGGER_REGEX_SOURCE)
-}
-
-export function extractSkillRefIds(text: string) {
-  return extractRefIds(text, createSkillRefTokenRegex())
-}
-
-/**
- * Removes `@skill://<id>` tokens and their trailing horizontal whitespace.
- * The trailing `[ \t]*` is what keeps `foo @skill://x bar` from collapsing
- * to `foobar` once the token is gone.
- */
-export function stripSkillRefTokens(text: string): string {
-  return text.replace(
-    new RegExp(String.raw`${REF_TOKEN_BOUNDARY_SOURCE}@skill://${SKILL_ID_CHARSET}+[ \t]*`, 'g'),
-    '',
-  )
-}
 
 /**
  * Resolves token ids against the configured skills, in token order and

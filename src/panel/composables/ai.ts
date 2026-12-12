@@ -23,11 +23,12 @@ import { createHtmlChunking } from '../utils/html-chunking'
 import { jsonToolMiddleware } from '../utils/json-tool'
 import { parseGatewayPrefix } from '../utils/models'
 import { watchForProxyError } from '../utils/proxy'
+import { extractSkillRefIds, stripSkillRefTokens } from '../utils/skill-tokens'
 import { resolvePlaceholders } from '../utils/template'
 import { useLogger } from './logger'
 import { extractPageRefIds } from './pages'
 import { usePluginContext } from './plugin'
-import { extractSkillRefIds, resolveSkillRefs, stripSkillRefTokens } from './skills'
+import { resolveSkillRefs } from './skills'
 
 const DEFAULT_PLAYGROUND_MODEL_PROVIDER = 'google'
 

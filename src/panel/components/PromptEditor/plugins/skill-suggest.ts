@@ -1,7 +1,7 @@
 import type { EditorState, Transaction } from 'prosemirror-state'
 import type { EditorView } from 'prosemirror-view'
 import { Plugin, PluginKey } from 'prosemirror-state'
-import { createSkillTriggerRegex } from '../../../composables/skills'
+import { createSkillTriggerRegex } from '../../../utils/skill-tokens'
 
 const DROPDOWN_MAX_HEIGHT_PX = 256 // Keep in sync with the dropdown's `kai-max-h-[16rem]`.
 const VIEWPORT_SAFE_SPACE_PX = 10
