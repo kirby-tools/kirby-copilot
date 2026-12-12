@@ -146,19 +146,6 @@ watch(currentPrompt, (value) => {
   }
 })
 
-if (props.modelFile) {
-  const { mime, url } = props.modelFile
-
-  if (SUPPORTED_IMAGE_MIME_TYPES.includes(mime)) {
-    fetch(url)
-      .then((response) => response.blob())
-      .then((blob) => {
-        const filename = url.split('/').pop() || 'file'
-        files.value = [new File([blob], filename, { type: mime })]
-      })
-  }
-}
-
 ;(async () => {
   try {
     config.value = (await usePluginContext()).config
@@ -187,9 +174,33 @@ async function generate() {
   session.value = startedSession
   openComposer({ session: startedSession, sinkFieldName: field.name.toLowerCase() })
 
-  const hasResult = await startedSession.run(currentPrompt.value, { files: [...files.value] })
+  let runFiles: File[]
+
+  try {
+    runFiles = [...files.value, ...(await loadModelFiles())]
+  } catch (error) {
+    startedSession.end()
+    panel.error(error as Error)
+    return
+  }
+
+  const hasResult = await startedSession.run(currentPrompt.value, { files: runFiles })
   // Without a result there is nothing to revise.
   if (!hasResult) startedSession.end()
+}
+
+/**
+ * Loads the image a file view attaches with `files: auto`. It is only ever
+ * sent, never shown, so it waits for the run that needs it.
+ */
+async function loadModelFiles(): Promise<File[]> {
+  if (!props.modelFile || !SUPPORTED_IMAGE_MIME_TYPES.includes(props.modelFile.mime)) return []
+
+  const { mime, url } = props.modelFile
+  const response = await fetch(url)
+  const filename = url.split('/').pop() || 'file'
+
+  return [new File([await response.blob()], filename, { type: mime })]
 }
 
 /**
