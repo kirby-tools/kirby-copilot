@@ -1,7 +1,8 @@
 import type { KirbyBlocksFieldProps } from 'kirby-types'
 import type { BlockSchemaOptions, DescribedFieldset, SchemaContext } from './types'
 import { z } from 'zod'
-import { EXCLUDED_FIELD_TYPES, fieldToZodSchema } from './fields'
+import { EXCLUDED_FIELD_TYPES } from '../constants'
+import { fieldToZodSchema } from './fields'
 
 /** Builds the block schemas of a blocks or layout field's fieldsets, leaving out each type no field is left of. */
 export function generateBlockSchemas(

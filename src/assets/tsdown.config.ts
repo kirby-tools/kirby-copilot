@@ -7,7 +7,7 @@ const rootDir = path.resolve(import.meta.dirname, '../..')
 
 const entries = fs
   .readdirSync(import.meta.dirname)
-  .filter((file) => file.endsWith('.js') && !file.endsWith('.config.js'))
+  .filter((file) => file.endsWith('.ts') && !file.endsWith('.config.ts'))
 
 export default defineConfig(
   entries.map(

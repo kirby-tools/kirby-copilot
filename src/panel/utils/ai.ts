@@ -1,20 +1,17 @@
 import { loadPluginModule } from 'kirbyuse'
 import { usePluginContext } from '../composables/plugin'
 
-export type AISDKModule = typeof import('@ai-sdk/anthropic') &
-  typeof import('@ai-sdk/google') &
-  typeof import('@ai-sdk/mistral') &
-  typeof import('@ai-sdk/openai') &
-  typeof import('ai')
+/** The AI SDK and the zod schema builders, which stay out of the Panel bundle until a run needs them. */
+export type AIModule = typeof import('../../assets/ai')
 
-let sdk: AISDKModule | undefined
+let aiModule: AIModule | undefined
 
-export async function loadAISDK(): Promise<AISDKModule> {
+export async function loadAIModule(): Promise<AIModule> {
   // A third-party consumer can reach the SDK before any Copilot UI has
   // rendered, so the plugin assets are registered here first.
   await usePluginContext()
-  sdk ??= withTelemetryDisabled(await loadPluginModule<AISDKModule>('ai'))
-  return sdk
+  aiModule ??= withTelemetryDisabled(await loadPluginModule<AIModule>('ai'))
+  return aiModule
 }
 
 /**
@@ -27,18 +24,18 @@ export async function loadAISDK(): Promise<AISDKModule> {
  * error dialog. With `isEnabled` false the SDK builds an empty telemetry
  * dispatcher and skips the derived promise entirely.
  *
- * The guard belongs here rather than at each call site because `loadAISDK` is
+ * The guard belongs here rather than at each call site because `loadAIModule` is
  * the only way into the SDK.
  */
-function withTelemetryDisabled(sdkModule: AISDKModule): AISDKModule {
+function withTelemetryDisabled(loadedModule: AIModule): AIModule {
   return {
-    ...sdkModule,
+    ...loadedModule,
     // An explicit `telemetry` outranks a caller's `experimental_telemetry`,
     // which the SDK only reads as a default for it.
-    streamText: ((options: Parameters<AISDKModule['streamText']>[0]) =>
-      sdkModule.streamText({
+    streamText: ((options: Parameters<AIModule['streamText']>[0]) =>
+      loadedModule.streamText({
         ...options,
         telemetry: { isEnabled: false },
-      })) as AISDKModule['streamText'],
+      })) as AIModule['streamText'],
   }
 }

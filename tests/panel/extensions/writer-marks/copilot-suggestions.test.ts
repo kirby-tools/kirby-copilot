@@ -22,7 +22,7 @@ vi.mock('../../../../src/panel/composables/ai', async (importOriginal) => ({
 }))
 
 vi.mock('../../../../src/panel/utils/ai', () => ({
-  loadAISDK: () => Promise.resolve({ streamText: mockStreamText }),
+  loadAIModule: () => Promise.resolve({ streamText: mockStreamText }),
 }))
 
 const schema = new Schema({

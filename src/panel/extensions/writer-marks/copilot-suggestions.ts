@@ -14,7 +14,7 @@ import {
   SUGGESTION_SUFFIX_LENGTH,
   SUGGESTION_SYSTEM_PROMPT,
 } from '../../constants'
-import { loadAISDK } from '../../utils'
+import { loadAIModule } from '../../utils'
 
 const LICENSE_TOAST_THRESHOLD = 3
 const ACCEPTED_SUGGESTION_COUNT_STORAGE_KEY = `${STORAGE_KEY_PREFIX}acceptedSuggestionCount`
@@ -296,7 +296,7 @@ function createSuggestionPlugin(mark: CopilotSuggestionsMark): PluginSpec<Sugges
       const { model, reasoning } = await resolveLanguageModel({
         isInlineSuggestion: true,
       })
-      const { streamText } = await loadAISDK()
+      const { streamText } = await loadAIModule()
 
       const prompt = suffix ? `<prefix>${prefix}</prefix>\n<suffix>${suffix}</suffix>` : prefix
 

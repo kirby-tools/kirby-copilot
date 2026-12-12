@@ -12,15 +12,34 @@ export default antfu({
     },
   },
   ignores: ['**/vendor/**', 'assets/**', 'index.js'],
-}).append({
-  rules: {
-    // Ignore rules clashing with Oxfmt
-    'unicorn/number-literal-case': 'off',
-    'vue/html-closing-bracket-newline': 'off',
-    'vue/html-indent': 'off',
-    'vue/html-quotes': 'off',
-    'vue/html-self-closing': 'off',
-    'vue/multiline-html-element-content-newline': 'off',
-    'vue/singleline-html-element-content-newline': 'off',
-  },
 })
+  .append({
+    rules: {
+      // Ignore rules clashing with Oxfmt
+      'unicorn/number-literal-case': 'off',
+      'vue/html-closing-bracket-newline': 'off',
+      'vue/html-indent': 'off',
+      'vue/html-quotes': 'off',
+      'vue/html-self-closing': 'off',
+      'vue/multiline-html-element-content-newline': 'off',
+      'vue/singleline-html-element-content-newline': 'off',
+    },
+  })
+  .append({
+    files: ['src/panel/**'],
+    ignores: ['src/panel/schemas/**'],
+    rules: {
+      'ts/no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: 'zod',
+              message: 'zod ships in the `ai` asset, reach it through `loadAIModule()`.',
+              allowTypeImports: true,
+            },
+          ],
+        },
+      ],
+    },
+  })

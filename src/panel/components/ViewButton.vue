@@ -8,7 +8,7 @@ import { computed, ref, shallowRef } from 'vue'
 import { ensurePlaygroundApiKey, openComposer, startSession, useModelFields } from '../composables'
 import { PLUGIN_BUTTON_OPTIONS_API_ROUTE } from '../constants'
 import { createFieldsSink } from '../extensions/fields-sink'
-import { loadAISDK } from '../utils'
+import { loadAIModule } from '../utils'
 import ViewButtonBody from './Ui/ViewButtonBody.vue'
 
 // The view button props Kirby passes (`disabled`, `responsive`, …) would override the button's own.
@@ -92,7 +92,7 @@ async function openFieldsComposer() {
             return false
           }
 
-          const { Output } = await loadAISDK()
+          const { Output } = await loadAIModule()
 
           return { output: Output.object({ schema }) }
         },

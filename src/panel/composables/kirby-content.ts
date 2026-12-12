@@ -4,11 +4,11 @@ import type {
   KirbyLayout,
   KirbyLayoutFieldProps,
 } from 'kirby-types'
-import { generateKirbyBlocksSchema } from '../schemas/blocks'
-import { generateKirbyLayoutsSchema } from '../schemas/layouts'
+import { loadAIModule } from '../utils/ai'
 import { usePluginContext } from './plugin'
 
 export async function getItemSchema(field: KirbyBlocksFieldProps | KirbyLayoutFieldProps) {
+  const { generateKirbyBlocksSchema, generateKirbyLayoutsSchema } = await loadAIModule()
   const { excludedBlocks } = (await usePluginContext()).config
   // The option reaches the Panel as the site config holds it.
   const options = { excludedBlocks: Array.isArray(excludedBlocks) ? excludedBlocks : [] }

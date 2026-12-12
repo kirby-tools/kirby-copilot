@@ -72,8 +72,8 @@ vi.mock('../../../src/panel/composables/plugin', () => ({
 }))
 
 vi.mock('../../../src/panel/utils/ai', () => ({
-  loadAISDK: async () => ({
-    ...(await import('ai')),
+  loadAIModule: async () => ({
+    ...(await import('../../../src/assets/ai')),
     createOpenAI: () => ({ languageModel: () => model.current }),
   }),
 }))

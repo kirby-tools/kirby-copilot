@@ -42,7 +42,7 @@ vi.mock('kirbyuse', async (importOriginal) => {
 
 // Load the real AI SDK so runs stream through the same code path as production.
 vi.mock('../../../src/panel/utils/ai', () => ({
-  loadAISDK: () => import('ai'),
+  loadAIModule: () => import('ai'),
 }))
 
 // Tests inject their model directly, so the generation run's context fetch

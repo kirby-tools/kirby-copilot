@@ -4,6 +4,10 @@ import { ref } from 'vue'
 import { createFieldsSink } from '../../../src/panel/extensions/fields-sink'
 import { field } from '../utils'
 
+vi.mock('../../../src/panel/utils/ai', () => ({
+  loadAIModule: () => import('../../../src/assets/ai'),
+}))
+
 const content = ref<Record<string, unknown>>({})
 const selectedFieldNames = ref<string[]>([])
 const end = vi.fn()

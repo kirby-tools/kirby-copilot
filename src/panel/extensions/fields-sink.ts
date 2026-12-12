@@ -1,10 +1,10 @@
 import type { KirbyBlocksFieldProps, KirbyFieldProps, KirbyLayoutFieldProps } from 'kirby-types'
 import type { Ref } from 'vue'
+import type { z } from 'zod'
 import type { SessionSink } from '../composables'
 import { shallowReactive, watch } from 'vue'
-import { z } from 'zod'
 import { createItemNormalizer, getItemSchema } from '../composables/kirby-content'
-import { fieldToZodSchema } from '../schemas/fields'
+import { loadAIModule } from '../utils/ai'
 
 /** Field values of a result, each with the count of its field's joins when the run wrote it. */
 type FieldsResult = Record<string, { value: unknown; joinCount: number }>
@@ -46,6 +46,8 @@ export function createFieldsSink({
 
   return {
     async joinSelectedFields() {
+      const { fieldToZodSchema, z } = await loadAIModule()
+
       for (const field of fields) {
         if (!selectedFieldNames.value.includes(field.name) || field.name in baseContent) continue
 

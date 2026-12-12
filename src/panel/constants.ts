@@ -116,3 +116,14 @@ export const SUPPORTED_IMAGE_MIME_TYPES = ['image/gif', 'image/jpeg', 'image/png
 
 /// keep-sorted
 export const SUPPORTED_FILE_MIME_TYPES = [...SUPPORTED_IMAGE_MIME_TYPES, 'application/pdf']
+
+/**
+ * Field types excluded from AI generation:
+ * - UI elements without content: gap, headline, info, line
+ * - Reference types the model cannot resolve: filepicker, pagepicker, userpicker
+ * - Fields the editor never sees: hidden
+ */
+export const EXCLUDED_FIELD_TYPES = new Set(
+  /// keep-sorted
+  ['filepicker', 'gap', 'headline', 'hidden', 'info', 'line', 'pagepicker', 'userpicker'],
+)

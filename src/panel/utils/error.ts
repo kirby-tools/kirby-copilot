@@ -1,11 +1,11 @@
 import { usePanel } from 'kirbyuse'
-import { loadAISDK } from './ai'
+import { loadAIModule } from './ai'
 
 export class CopilotError extends Error {}
 
 export async function handleStreamError(error: Error) {
   const panel = usePanel()
-  const { AISDKError } = await loadAISDK()
+  const { AISDKError } = await loadAIModule()
 
   if (error instanceof CopilotError || AISDKError.isInstance(error)) {
     let message = error.message

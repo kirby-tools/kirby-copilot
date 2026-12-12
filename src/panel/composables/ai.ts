@@ -16,7 +16,7 @@ import {
   STORAGE_KEY_PREFIX,
   SUPPORTED_PROVIDERS,
 } from '../constants'
-import { loadAISDK } from '../utils/ai'
+import { loadAIModule } from '../utils/ai'
 import { createContentContext, createReferencePageContent } from '../utils/content'
 import { CopilotError } from '../utils/error'
 import { createHtmlChunking } from '../utils/html-chunking'
@@ -88,7 +88,7 @@ export async function useStreamText({
     logLevel = 3
   }
 
-  const { Output, streamText, smoothStream } = await loadAISDK()
+  const { Output, streamText, smoothStream } = await loadAIModule()
   const resolvedOutput =
     output ?? (outputSchema ? Output.object({ schema: outputSchema }) : undefined)
 
@@ -212,7 +212,7 @@ export async function resolveLanguageModel({
   const providerOptions = isObject(providerConfig.options)
     ? { [provider]: providerConfig.options }
     : undefined
-  const { wrapLanguageModel } = await loadAISDK()
+  const { wrapLanguageModel } = await loadAIModule()
   const model =
     provider === 'anthropic'
       ? wrapLanguageModel({ model: providerModel, middleware: jsonToolMiddleware })
@@ -442,7 +442,7 @@ async function createProviderClient({
   isPlayground: boolean
   panel: ReturnType<typeof usePanel>
 }) {
-  const sdk = await loadAISDK()
+  const sdk = await loadAIModule()
   const createProvider = sdk[PROVIDER_REGISTRY[provider].factory]
 
   if (!isPlayground && !providerConfig.hasApiKey) {

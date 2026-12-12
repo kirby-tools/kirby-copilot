@@ -33,7 +33,7 @@ vi.mock('kirbyuse', async (importOriginal) => {
 // Load the real AI SDK so the seam streams through the same code path as
 // production.
 vi.mock('../../src/panel/utils/ai', () => ({
-  loadAISDK: () => import('ai'),
+  loadAIModule: () => import('ai'),
 }))
 
 // A configured skill, so a resolved skill reference would change the system prompt.

@@ -3,6 +3,10 @@ import { describe, expect, it, vi } from 'vitest'
 import { createItemNormalizer, getItemSchema } from '../../../src/panel/composables/kirby-content'
 import { blocksField, field } from '../utils'
 
+vi.mock('../../../src/panel/utils/ai', () => ({
+  loadAIModule: () => import('../../../src/assets/ai'),
+}))
+
 vi.mock('../../../src/panel/composables/plugin', () => ({
   usePluginContext: async () => ({ config: { excludedBlocks: ['heading'] } }),
 }))

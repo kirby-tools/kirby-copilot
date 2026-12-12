@@ -68,7 +68,7 @@ const mockCreateGoogle = vi.fn(createMockProvider)
 const mockCreateMistral = vi.fn(createMockProvider)
 
 vi.mock('../../../src/panel/utils/ai', () => ({
-  loadAISDK: () =>
+  loadAIModule: () =>
     Promise.resolve({
       streamText: mockStreamText,
       smoothStream: mockSmoothStream,

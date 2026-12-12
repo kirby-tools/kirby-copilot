@@ -27,7 +27,7 @@ import {
   usePluginContext,
 } from '../composables'
 import { SUPPORTED_FILE_MIME_TYPES, SUPPORTED_IMAGE_MIME_TYPES } from '../constants'
-import { getHashedStorageKey, getResponseFormat, loadAISDK, openFilePicker } from '../utils'
+import { getHashedStorageKey, getResponseFormat, loadAIModule, openFilePicker } from '../utils'
 import { createFieldLabels } from '../utils/labels'
 import FieldBody from './Ui/FieldBody.vue'
 
@@ -224,7 +224,7 @@ function createSessionOptions(field: KirbyFieldProps): SessionOptions {
     prepareRun: isStructured
       ? async () => {
           const schema = await getItemSchema(field as KirbyBlocksFieldProps | KirbyLayoutFieldProps)
-          const { Output } = await loadAISDK()
+          const { Output } = await loadAIModule()
 
           return { output: Output.array({ element: schema as z.ZodObject }) }
         }
