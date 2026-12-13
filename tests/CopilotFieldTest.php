@@ -14,7 +14,7 @@ use PHPUnit\Framework\Attributes\Test;
 final class CopilotFieldTest extends ApiRouteTestCase
 {
     #[Test]
-    public function toArray_exports_the_field_options_and_resolves_the_prompt_queries(): void
+    public function to_array_exports_the_field_options_and_resolves_the_prompt_queries(): void
     {
         $props = $this->formField($this->appWithField([
             'userPrompt' => "  Write about {{ page.title }} for {audience}\n",
