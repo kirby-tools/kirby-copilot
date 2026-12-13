@@ -1,5 +1,5 @@
 import { TEMPLATE_PLACEHOLDER_RE } from 'utilful'
-import { createPageRefTokenRegex } from '../composables/pages'
+import { createPageRefTokenRegex } from './page-tokens'
 import { createSkillRefTokenRegex } from './skill-tokens'
 
 /** A token the prompt editor highlights, as offsets into the text it was found in. */

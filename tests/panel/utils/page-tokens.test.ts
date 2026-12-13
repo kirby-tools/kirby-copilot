@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createPageRefTokenRegex, extractPageRefIds } from '../../../src/panel/composables/pages'
+import { createPageRefTokenRegex, extractPageRefIds } from '../../../src/panel/utils/page-tokens'
 
 describe('createPageRefTokenRegex', () => {
   it('captures nested paths with slashes and hyphens', () => {
