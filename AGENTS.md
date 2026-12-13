@@ -20,4 +20,3 @@ pnpm run build:assets  # after a change in src/assets/; assets/ is committed
 
 - `__PLAYGROUND__` is a build-time constant defined in `kirbyup.config.js`.
 - `src/panel/site.ts` feeds kirby.tools' Panel mocks.
-- Test methods are snake_case with no `test` prefix, marked `#[Test]`; data providers are camelCase.
