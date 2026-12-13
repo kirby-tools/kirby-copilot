@@ -94,7 +94,7 @@ final class ClientResolverTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function refuses_a_client_id_on_the_site_s_own_host_without_fetching(): void
+    public function refuses_a_client_id_on_the_sites_own_host_without_fetching(): void
     {
         $fetcher = new FakeClientMetadataFetcher([]);
 

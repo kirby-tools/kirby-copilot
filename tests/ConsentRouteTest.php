@@ -190,7 +190,7 @@ final class ConsentRouteTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function keeps_the_request_when_its_connection_can_t_be_saved(): void
+    public function keeps_the_request_when_its_connection_cant_be_saved(): void
     {
         [$kirby, $id] = $this->pending(body: ['isApproved' => true]);
         $root = $kirby->user('editor')->root();
