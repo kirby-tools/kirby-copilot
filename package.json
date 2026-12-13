@@ -26,7 +26,6 @@
     "@ai-sdk/mistral": "^4.0.91",
     "@ai-sdk/openai": "^4.0.125",
     "@ai-sdk/provider": "^4.0.39",
-    "@ai-sdk/provider-utils": "^5.0.85",
     "@antfu/eslint-config": "^10.0.0",
     "@dekit/cli": "^0.10.3",
     "@kirby-tools/licensing": "^2.0.0",
