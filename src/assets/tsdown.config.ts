@@ -5,6 +5,12 @@ import { defineConfig } from 'tsdown/config'
 
 const rootDir = path.resolve(import.meta.dirname, '../..')
 
+/** Bundled Panel source must not pull in `vue` or `kirbyuse`, or it gets a second copy of the Panel's state. */
+const bundledPackages: Record<string, (string | RegExp)[]> = {
+  'ai.ts': ['ai', /^@ai-sdk\//, '@vercel/oidc', '@workflow/serde', 'eventsource-parser', 'zod'],
+  'editor.ts': [/^prosemirror-/, 'orderedmap', 'rope-sequence', 'utilful', 'w3c-keyname'],
+}
+
 const entries = fs
   .readdirSync(import.meta.dirname)
   .filter((file) => file.endsWith('.ts') && !file.endsWith('.config.ts'))
@@ -19,7 +25,7 @@ export default defineConfig(
           codeSplitting: false,
         },
         deps: {
-          onlyBundle: false,
+          onlyBundle: bundledPackages[entry],
         },
         platform: 'browser',
         minify: true,

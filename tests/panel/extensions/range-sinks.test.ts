@@ -2,8 +2,12 @@
 import type { WriterEditor } from 'kirby-types'
 import { Schema } from 'prosemirror-model'
 import { EditorState, TextSelection } from 'prosemirror-state'
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { createWriterRangeSink } from '../../../src/panel/extensions/range-sinks'
+
+vi.mock('../../../src/panel/utils/editor', () => ({
+  loadEditorModule: () => import('../../../src/assets/editor'),
+}))
 
 const schema = new Schema({
   nodes: {
@@ -40,11 +44,11 @@ function createEditor(text: string, selection: { from: number; to: number }) {
   } as unknown as WriterEditor
 }
 
-it('createWriterRangeSink sets a result apart from the selection it is appended to', () => {
+it('createWriterRangeSink sets a result apart from the selection it is appended to', async () => {
   const editor = createEditor('Hello world', { from: 1, to: 6 })
   const sink = createWriterRangeSink({ editor, insertMode: 'append' })
 
-  sink.render('there', { isFinal: true })
+  await sink.render('there', { isFinal: true })
 
   expect(editor.view.state.doc.textContent).toBe('Hello there world')
 })

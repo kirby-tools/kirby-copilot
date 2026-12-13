@@ -2,7 +2,8 @@ import type { WriterEditor } from 'kirby-types'
 import type { Slice } from 'prosemirror-model'
 import type { SessionSink } from '../composables'
 import type { InsertMode } from '../types'
-import { DOMParser } from 'prosemirror-model'
+import type { EditorModule } from '../utils/editor'
+import { loadEditorModule } from '../utils/editor'
 
 /**
  * Creates the sink over the range of a writer field that a session's results
@@ -24,7 +25,7 @@ export function createWriterRangeSink({
 
   // Follows the response format `rich-text`: paragraphs split by blank lines,
   // inline formatting as HTML.
-  function toSlice(text: string): Slice {
+  function toSlice(text: string, { DOMParser }: EditorModule): Slice {
     const html = editor.options.inline
       ? text.replace(/\n/g, '<br>')
       : text
@@ -40,8 +41,10 @@ export function createWriterRangeSink({
   }
 
   return {
-    render(result) {
-      const slice = result === undefined ? baseSlice : toSlice(String(result))
+    async render(result) {
+      // Loaded before the state is read, so no edit slips in between.
+      const editorModule = await loadEditorModule()
+      const slice = result === undefined ? baseSlice : toSlice(String(result), editorModule)
       const transaction = editor.view.state.tr.replaceRange(from, to, slice)
       // Parsing collapses a leading space, so the one that sets a result apart
       // from the selection goes in on its own.

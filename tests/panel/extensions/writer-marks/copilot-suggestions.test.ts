@@ -11,6 +11,7 @@ const DEBOUNCE_MS = 300
 
 const mockUsePluginContext = vi.fn()
 const mockStreamText = vi.fn()
+const editorAssetError = vi.hoisted(() => ({ current: undefined as Error | undefined }))
 
 vi.mock('../../../../src/panel/composables/plugin', () => ({
   usePluginContext: () => mockUsePluginContext(),
@@ -24,6 +25,17 @@ vi.mock('../../../../src/panel/composables/ai', async (importOriginal) => ({
 vi.mock('../../../../src/panel/utils/ai', () => ({
   loadAIModule: () => Promise.resolve({ streamText: mockStreamText }),
 }))
+
+vi.mock('../../../../src/panel/utils/editor', async () => {
+  const editorModule = await import('../../../../src/assets/editor')
+
+  return {
+    loadEditorModule: () =>
+      editorAssetError.current
+        ? Promise.reject(editorAssetError.current)
+        : Promise.resolve(editorModule),
+  }
+})
 
 const schema = new Schema({
   nodes: {
@@ -140,6 +152,7 @@ async function createEditorAfterFailedRequest() {
 }
 
 beforeEach(() => {
+  editorAssetError.current = undefined
   vi.resetModules()
   vi.useFakeTimers()
   vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -191,11 +204,26 @@ describe('inline suggestion', () => {
     editor.type('Hello')
 
     expect(editor.triggerManually()).toBe(true)
+    // The first suggestion waits for the editor asset.
+    await vi.advanceTimersByTimeAsync(0)
     expect(editor.isSuggestionPending()).toBe(true)
   })
 
   it('starts no request at the next pause in typing after a failure', async () => {
     const editor = await createEditorAfterFailedRequest()
+
+    editor.type(' world')
+    await vi.advanceTimersByTimeAsync(DEBOUNCE_MS)
+
+    expect(editor.isSuggestionPending()).toBe(false)
+  })
+
+  it('starts no request at the next pause in typing after the editor asset failed to load', async () => {
+    editorAssetError.current = new Error('Asset unreachable')
+    const editor = await createEditor({ debounce: DEBOUNCE_MS })
+    editor.type('Hello')
+    await vi.advanceTimersByTimeAsync(DEBOUNCE_MS)
+    editorAssetError.current = undefined
 
     editor.type(' world')
     await vi.advanceTimersByTimeAsync(DEBOUNCE_MS)

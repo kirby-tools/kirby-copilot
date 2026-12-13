@@ -2,10 +2,9 @@ import type { WriterMarkContext, WriterMarkExtension } from 'kirby-types'
 import type { EditorState, PluginSpec, Transaction } from 'prosemirror-state'
 import type { EditorView } from 'prosemirror-view'
 import type { CompletionConfig } from '../../types'
+import type { EditorModule } from '../../utils/editor'
 import { showLicenseToastOnce } from '@kirby-tools/licensing'
 import { usePanel } from 'kirbyuse'
-import { PluginKey } from 'prosemirror-state'
-import { Decoration, DecorationSet } from 'prosemirror-view'
 import { resolveLanguageModel, usePluginContext } from '../../composables'
 import {
   STORAGE_KEY_PREFIX,
@@ -14,7 +13,8 @@ import {
   SUGGESTION_SUFFIX_LENGTH,
   SUGGESTION_SYSTEM_PROMPT,
 } from '../../constants'
-import { loadAIModule } from '../../utils'
+import { loadAIModule } from '../../utils/ai'
+import { loadEditorModule } from '../../utils/editor'
 
 const LICENSE_TOAST_THRESHOLD = 3
 const ACCEPTED_SUGGESTION_COUNT_STORAGE_KEY = `${STORAGE_KEY_PREFIX}acceptedSuggestionCount`
@@ -38,18 +38,23 @@ const EMPTY_PLUGIN_STATE: SuggestionPluginState = {
 }
 
 let suggestionConfig: false | CompletionConfig | undefined
+/** Loaded with the first suggestion; until then no state holds anything to decorate. */
+let editorModule: EditorModule | undefined
 
-const suggestionPluginKey = new PluginKey<SuggestionPluginState>('copilot-suggestions')
+// A `PluginKey` would bundle ProseMirror into the Panel.
+const SUGGESTION_PLUGIN_NAME = 'copilot-suggestions'
 
 const triggerHandles = new WeakMap<EditorView, () => void>()
 
 export function setSuggestionMeta(tr: Transaction, meta: SuggestionMeta) {
-  tr.setMeta(suggestionPluginKey, meta)
+  tr.setMeta(SUGGESTION_PLUGIN_NAME, meta)
   return tr
 }
 
-export function getSuggestionState(state: EditorState) {
-  return suggestionPluginKey.getState(state)
+export function getSuggestionState(state: EditorState): SuggestionPluginState | undefined {
+  return state.plugins
+    .find((plugin) => plugin.spec.name === SUGGESTION_PLUGIN_NAME)
+    ?.getState(state)
 }
 
 export function triggerSuggestion(view: EditorView): boolean {
@@ -131,14 +136,14 @@ function createSuggestionPlugin(mark: CopilotSuggestionsMark): PluginSpec<Sugges
   }
 
   return {
-    key: suggestionPluginKey,
+    name: SUGGESTION_PLUGIN_NAME,
 
     state: {
       init() {
         return { ...EMPTY_PLUGIN_STATE }
       },
       apply(tr, value) {
-        const meta = tr.getMeta(suggestionPluginKey) as SuggestionMeta | undefined
+        const meta = tr.getMeta(SUGGESTION_PLUGIN_NAME) as SuggestionMeta | undefined
 
         if (meta) {
           switch (meta.type) {
@@ -229,6 +234,9 @@ function createSuggestionPlugin(mark: CopilotSuggestionsMark): PluginSpec<Sugges
 
     props: {
       decorations(state) {
+        if (!editorModule) return
+
+        const { Decoration, DecorationSet } = editorModule
         const pluginState = getSuggestionState(state)
 
         if (pluginState?.isLoading && !pluginState?.suggestion && pluginState.position !== null) {
@@ -276,6 +284,16 @@ function createSuggestionPlugin(mark: CopilotSuggestionsMark): PluginSpec<Sugges
   }
 
   async function generateSuggestion(view: EditorView, { includeSuffix = false } = {}) {
+    // Loaded first: a request that started while the asset loaded is aborted below.
+    try {
+      editorModule ??= await loadEditorModule()
+    } catch (error) {
+      failSuggestion(view, error)
+      return
+    }
+
+    if (view.isDestroyed) return
+
     abortActiveRequest()
 
     const { state } = view
@@ -356,16 +374,22 @@ function createSuggestionPlugin(mark: CopilotSuggestionsMark): PluginSpec<Sugges
       // already.
       if (signal.aborted) return
 
-      console.error('Failed to generate an inline suggestion:', error)
-      cooldownDeadline = Date.now() + SUGGESTION_ERROR_COOLDOWN_MS
-
-      view.dispatch(setSuggestionMeta(view.state.tr, { type: 'dismiss' }))
+      failSuggestion(view, error)
     } finally {
       // A superseded run must not clear the controller of the run that
       // replaced it, which would leave the newer one impossible to abort.
       if (abortController?.signal === signal) {
         abortController = undefined
       }
+    }
+  }
+
+  function failSuggestion(view: EditorView, error: unknown) {
+    console.error('Failed to generate an inline suggestion:', error)
+    cooldownDeadline = Date.now() + SUGGESTION_ERROR_COOLDOWN_MS
+
+    if (!view.isDestroyed) {
+      view.dispatch(setSuggestionMeta(view.state.tr, { type: 'dismiss' }))
     }
   }
 }
