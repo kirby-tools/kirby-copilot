@@ -34,7 +34,7 @@ final class AgentsAreaTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function shows_an_admin_the_connections_of_a_role_that_may_not_connect_with_hasRoleAccess_false(): void
+    public function shows_an_admin_the_connections_of_a_role_that_may_not_connect_with_has_role_access_false(): void
     {
         $kirby = $this->app(['permissions' => ['access' => ['copilot-agents' => false]]]);
         $this->connect($kirby, 'editor', [ConnectionPermission::Read]);
