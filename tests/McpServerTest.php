@@ -47,7 +47,7 @@ final class McpServerTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function rejects_a_modern_request_whose_method_header_differs_from_the_body(): void
+    public function rejects_a_modern_request_whose_Mcp_Method_header_differs_from_the_body(): void
     {
         $response = $this->handle($this->modern('tools/list'), $this->modernHeaders('server/discover'));
 
@@ -56,7 +56,7 @@ final class McpServerTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function rejects_a_modern_tool_call_without_the_mcp_name_header(): void
+    public function rejects_a_modern_tool_call_without_the_Mcp_Name_header(): void
     {
         $body = $this->modern('tools/call', ['name' => 'echo', 'arguments' => ['text' => 'Hi']]);
         $response = $this->handle($body, $this->modernHeaders('tools/call'));
@@ -98,7 +98,7 @@ final class McpServerTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function rejects_a_legacy_tool_call_whose_mcp_name_header_names_another_tool(): void
+    public function rejects_a_legacy_tool_call_whose_Mcp_Name_header_names_another_tool(): void
     {
         $response = $this->handle(
             ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'echo', 'arguments' => ['text' => 'Hi']]],
