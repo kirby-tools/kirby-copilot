@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { shallowMount } from '@vue/test-utils'
+import { flushPromises, shallowMount } from '@vue/test-utils'
 import { MockLanguageModelV4 } from 'ai/test'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
@@ -136,6 +136,45 @@ it('restores the prompt stored under the model path and the field name', () => {
   expect(wrapper.findComponent(FieldBody).props('prompt')).toBe('Stored prompt')
 })
 
+it('keeps the composer closed while the file view image loads', async () => {
+  const response = Promise.withResolvers<Response>()
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(() => response.promise),
+  )
+  model.current = createAnswerModel('Welcome.')
+  const wrapper = mountField({ modelFile: { mime: 'image/png', url: '/media/photo.png' } })
+
+  wrapper.findComponent(FieldBody).vm.$emit('generate')
+  await flushPromises()
+  expect(openComposer).not.toHaveBeenCalled()
+
+  response.resolve(new Response('image'))
+  await vi.waitFor(() => expect(openComposer).toHaveBeenCalledOnce())
+  activeSession.value?.end()
+})
+
+it('opens the composer once when the editor generates again while the image loads', async () => {
+  const response = Promise.withResolvers<Response>()
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(() => response.promise.then((loaded) => loaded.clone())),
+  )
+  model.current = createAnswerModel('Welcome.')
+  const wrapper = mountField({ modelFile: { mime: 'image/png', url: '/media/photo.png' } })
+
+  wrapper.findComponent(FieldBody).vm.$emit('generate')
+  await flushPromises()
+  wrapper.findComponent(FieldBody).vm.$emit('generate')
+  await flushPromises()
+  response.resolve(new Response('image'))
+  await vi.waitFor(() => expect(openComposer).toHaveBeenCalled())
+  await flushPromises()
+
+  expect(openComposer).toHaveBeenCalledOnce()
+  activeSession.value?.end()
+})
+
 it('reports a file view image that answers 404', async () => {
   vi.stubGlobal(
     'fetch',
@@ -147,6 +186,7 @@ it('reports a file view image that answers 404', async () => {
   await vi.waitFor(() => {
     expect(panel.error).toHaveBeenCalledExactlyOnceWith(new Error('Failed to load photo.png (404)'))
   })
+  expect(activeSession.value).toBeUndefined()
 })
 
 it('starts over from what the field held when the editor generates again', async () => {

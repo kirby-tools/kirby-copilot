@@ -172,7 +172,6 @@ async function generate() {
 
   const startedSession = startSession(createSessionOptions(field))
   session.value = startedSession
-  openComposer({ session: startedSession, sinkFieldName: field.name.toLowerCase() })
 
   let runFiles: File[]
 
@@ -183,6 +182,12 @@ async function generate() {
     panel.error(error as Error)
     return
   }
+
+  // Another view, content language or session took over while the image loaded.
+  if (activeSession.value !== startedSession) return
+
+  // The composer opens with the run, so it never offers a session that is about to start one.
+  openComposer({ session: startedSession, sinkFieldName: field.name.toLowerCase() })
 
   const hasResult = await startedSession.run(currentPrompt.value, { files: runFiles })
   // Without a result there is nothing to revise.
