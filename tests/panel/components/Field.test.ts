@@ -20,6 +20,7 @@ const panel = {
   view: { title: 'Site', path: 'site/preview/changes' },
   language: { code: null, name: null },
   notification: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
+  error: vi.fn(),
   events: { on: vi.fn(), off: vi.fn() },
 }
 
@@ -96,6 +97,7 @@ beforeEach(() => {
 
 afterEach(() => {
   localStorage.clear()
+  vi.unstubAllGlobals()
 })
 
 it("keeps the prompt's native input events off the form", () => {
@@ -132,6 +134,19 @@ it('restores the prompt stored under the model path and the field name', () => {
   })
 
   expect(wrapper.findComponent(FieldBody).props('prompt')).toBe('Stored prompt')
+})
+
+it('reports a file view image that answers 404', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => new Response('Not found', { status: 404 })),
+  )
+  const wrapper = mountField({ modelFile: { mime: 'image/png', url: '/media/photo.png' } })
+
+  wrapper.findComponent(FieldBody).vm.$emit('generate')
+  await vi.waitFor(() => {
+    expect(panel.error).toHaveBeenCalledExactlyOnceWith(new Error('Failed to load photo.png (404)'))
+  })
 })
 
 it('starts over from what the field held when the editor generates again', async () => {

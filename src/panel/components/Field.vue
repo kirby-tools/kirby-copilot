@@ -200,6 +200,10 @@ async function loadModelFiles(): Promise<File[]> {
   const response = await fetch(url)
   const filename = url.split('/').pop() || 'file'
 
+  if (!response.ok) {
+    throw new Error(`Failed to load ${filename} (${response.status})`)
+  }
+
   return [new File([await response.blob()], filename, { type: mime })]
 }
 
