@@ -16,7 +16,7 @@ use PHPUnit\Framework\Attributes\Test;
 final class ResolverTest extends ApiRouteTestCase
 {
     #[Test]
-    public function from_kirby_options_defaults_to_google_without_a_provider_option(): void
+    public function fromKirbyOptions_defaults_to_google_without_a_provider_option(): void
     {
         self::bootApp(['options' => ['johannschopplich.copilot' => []]]);
 
@@ -26,7 +26,7 @@ final class ResolverTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function from_kirby_options_throws_for_an_unknown_provider(): void
+    public function fromKirbyOptions_throws_for_an_unknown_provider(): void
     {
         self::bootApp(['options' => ['johannschopplich.copilot' => ['provider' => 'bogus']]]);
 
@@ -47,7 +47,7 @@ final class ResolverTest extends ApiRouteTestCase
 
     #[Test]
     #[DataProvider('unusableTimeouts')]
-    public function for_provider_falls_back_to_the_default_timeout_when_timeout_is_not_a_positive_number(mixed $timeout): void
+    public function forProvider_falls_back_to_the_default_timeout_when_timeout_is_not_a_positive_number(mixed $timeout): void
     {
         $resolver = new Resolver(
             defaultProvider: ProviderName::OpenAI,
@@ -60,7 +60,7 @@ final class ResolverTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function for_provider_reads_model_and_base_url(): void
+    public function forProvider_reads_model_and_baseUrl(): void
     {
         $resolver = new Resolver(
             defaultProvider: ProviderName::OpenAI,
@@ -77,7 +77,7 @@ final class ResolverTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function for_provider_returns_each_provider_its_own_config(): void
+    public function forProvider_returns_each_provider_its_own_config(): void
     {
         $resolver = new Resolver(
             defaultProvider: ProviderName::OpenAI,

@@ -11,7 +11,7 @@ final class RedirectUriTest extends TestCase
 {
     #[Test]
     #[DataProvider('allowedUris')]
-    public function is_allowed_accepts_https_loopback_and_private_use_schemes(string $uri): void
+    public function isAllowed_accepts_https_loopback_and_private_use_schemes(string $uri): void
     {
         $this->assertTrue(RedirectUri::isAllowed($uri));
     }
@@ -29,7 +29,7 @@ final class RedirectUriTest extends TestCase
 
     #[Test]
     #[DataProvider('refusedUris')]
-    public function is_allowed_refuses_any_other_uri(string $uri): void
+    public function isAllowed_refuses_any_other_uri(string $uri): void
     {
         $this->assertFalse(RedirectUri::isAllowed($uri));
     }

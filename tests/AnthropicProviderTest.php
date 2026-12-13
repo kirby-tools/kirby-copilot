@@ -128,7 +128,7 @@ final class AnthropicProviderTest extends TestCase
     }
 
     #[Test]
-    public function generate_object_returns_the_decoded_json_text(): void
+    public function generateObject_returns_the_decoded_json_text(): void
     {
         [, $provider] = $this->fixture(
             responses: [$this->textOnlyResponse('{"greeting":"hello"}')],
@@ -164,7 +164,7 @@ final class AnthropicProviderTest extends TestCase
     }
 
     #[Test]
-    public function generate_object_moves_constraints_anthropic_rejects_into_the_description(): void
+    public function generateObject_moves_constraints_anthropic_rejects_into_the_description(): void
     {
         [, $provider] = $this->fixture(
             responses: [$this->textOnlyResponse('{"translations":["a","b"]}')],
@@ -198,7 +198,7 @@ final class AnthropicProviderTest extends TestCase
     }
 
     #[Test]
-    public function generate_object_keeps_the_output_format_next_to_an_output_config_option(): void
+    public function generateObject_keeps_the_output_format_next_to_an_outputConfig_option(): void
     {
         [, $provider] = $this->fixture(
             responses: [$this->textOnlyResponse('{"ok":true}')],
@@ -271,7 +271,7 @@ final class AnthropicProviderTest extends TestCase
     }
 
     #[Test]
-    public function generate_text_concatenates_the_text_blocks(): void
+    public function generateText_concatenates_the_text_blocks(): void
     {
         [, $provider] = $this->fixture(
             responses: [$this->textBlocksResponse(['hello', ' ', 'world'])],
@@ -285,7 +285,7 @@ final class AnthropicProviderTest extends TestCase
     }
 
     #[Test]
-    public function generate_text_throws_provider_exception_without_a_text_block(): void
+    public function generateText_throws_ProviderException_without_a_text_block(): void
     {
         [, $provider] = $this->fixture(
             responses: [$this->toolUseResponse(input: ['ok' => true])],

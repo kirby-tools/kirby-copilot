@@ -291,7 +291,7 @@ final class ContextRouteTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function forwards_system_prompt_and_excluded_blocks_unchanged(): void
+    public function forwards_systemPrompt_and_excludedBlocks_unchanged(): void
     {
         $response = $this->callContextRoute([
             'johannschopplich.copilot' => [

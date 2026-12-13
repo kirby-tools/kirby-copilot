@@ -38,7 +38,7 @@ final class ProxyTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function allows_the_host_of_a_configured_base_url(): void
+    public function allows_the_host_of_a_configured_baseUrl(): void
     {
         $transport = new FakeProxyTransport();
 
@@ -53,7 +53,7 @@ final class ProxyTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function refuses_the_base_url_host_of_another_provider(): void
+    public function refuses_the_baseUrl_host_of_another_provider(): void
     {
         $transport = new FakeProxyTransport();
         $proxy = new Proxy(self::bootApp([

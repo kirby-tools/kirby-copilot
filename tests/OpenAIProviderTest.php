@@ -185,7 +185,7 @@ final class OpenAIProviderTest extends TestCase
     }
 
     #[Test]
-    public function throws_provider_exception_after_max_retries_exhausted(): void
+    public function throws_ProviderException_after_max_retries_exhausted(): void
     {
         [$client, $provider] = $this->fixture(
             responses: [
@@ -209,7 +209,7 @@ final class OpenAIProviderTest extends TestCase
     }
 
     #[Test]
-    public function sleeps_for_the_retry_after_seconds(): void
+    public function sleeps_for_the_Retry_After_seconds(): void
     {
         $sleeps = [];
 
@@ -230,7 +230,7 @@ final class OpenAIProviderTest extends TestCase
     }
 
     #[Test]
-    public function caps_the_retry_after_delay_at_60_seconds(): void
+    public function caps_the_Retry_After_delay_at_60_seconds(): void
     {
         $sleeps = [];
 
@@ -251,7 +251,7 @@ final class OpenAIProviderTest extends TestCase
     }
 
     #[Test]
-    public function sleeps_until_the_retry_after_http_date(): void
+    public function sleeps_until_the_Retry_After_http_date(): void
     {
         $sleeps = [];
 
@@ -276,7 +276,7 @@ final class OpenAIProviderTest extends TestCase
     }
 
     #[Test]
-    public function falls_back_to_exponential_delay_when_retry_after_is_unparsable(): void
+    public function falls_back_to_exponential_delay_when_Retry_After_is_unparsable(): void
     {
         $sleeps = [];
 
@@ -298,7 +298,7 @@ final class OpenAIProviderTest extends TestCase
     }
 
     #[Test]
-    public function generate_object_sends_the_schema_as_response_format(): void
+    public function generateObject_sends_the_schema_as_response_format(): void
     {
         [$client, $provider] = $this->fixture();
 
@@ -365,7 +365,7 @@ final class OpenAIProviderTest extends TestCase
 
     #[Test]
     #[DataProvider('mistralErrorBodies')]
-    public function throws_provider_exception_for_a_failed_response_without_an_error_key(
+    public function throws_ProviderException_for_a_failed_response_without_an_error_key(
         int $statusCode,
         string $body,
         string $expectedReason,

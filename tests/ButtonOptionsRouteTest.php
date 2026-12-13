@@ -58,7 +58,7 @@ final class ButtonOptionsRouteTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function resolves_the_user_prompt_query_of_the_requested_page(): void
+    public function resolves_the_userPrompt_query_of_the_requested_page(): void
     {
         $response = $this->callButtonOptionsRoute(['path' => 'pages/test']);
 

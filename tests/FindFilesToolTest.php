@@ -29,7 +29,7 @@ final class FindFilesToolTest extends McpToolTestCase
     }
 
     #[Test]
-    public function reads_missing_and_has_changes_from_the_unsaved_changes(): void
+    public function reads_missing_and_hasChanges_from_the_unsaved_changes(): void
     {
         $prepare = fn (App $kirby) => $kirby->file('notes/first/blank.jpg')->version('changes')->save(['alt' => 'A blank page']);
 

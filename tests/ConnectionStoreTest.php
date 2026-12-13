@@ -27,7 +27,7 @@ final class ConnectionStoreTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function redeem_code_returns_tokens_that_authenticate_the_connection(): void
+    public function redeemCode_returns_tokens_that_authenticate_the_connection(): void
     {
         $store = ConnectionStore::for($this->user());
         $code = $this->createConnection($store);
@@ -40,7 +40,7 @@ final class ConnectionStoreTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function redeem_code_revokes_the_connection_when_its_code_comes_back(): void
+    public function redeemCode_revokes_the_connection_when_its_code_comes_back(): void
     {
         $store = ConnectionStore::for($this->user());
         $code = $this->createConnection($store);
@@ -52,7 +52,7 @@ final class ConnectionStoreTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function redeem_code_keeps_the_connection_when_its_code_comes_back_and_fails_verification(): void
+    public function redeemCode_keeps_the_connection_when_its_code_comes_back_and_fails_verification(): void
     {
         $store = ConnectionStore::for($this->user());
         $code = $this->createConnection($store);
@@ -63,7 +63,7 @@ final class ConnectionStoreTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function redeem_code_rejects_an_expired_code(): void
+    public function redeemCode_rejects_an_expired_code(): void
     {
         $store = ConnectionStore::for($this->user());
         $code = $this->createConnection($store);
@@ -74,7 +74,7 @@ final class ConnectionStoreTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function redeem_code_rejects_a_code_that_fails_verification_without_spending_it(): void
+    public function redeemCode_rejects_a_code_that_fails_verification_without_spending_it(): void
     {
         $store = ConnectionStore::for($this->user());
         $code = $this->createConnection($store);

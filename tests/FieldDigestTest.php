@@ -316,7 +316,7 @@ final class FieldDigestTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function core_type_keeps_markdown_although_its_class_extends_a_core_field(): void
+    public function coreType_keeps_markdown_although_its_class_extends_a_core_field(): void
     {
         self::bootApp(['fields' => ['markdown' => MarkdownField::class]]);
 
@@ -324,7 +324,7 @@ final class FieldDigestTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function core_type_keeps_an_unregistered_type(): void
+    public function coreType_keeps_an_unregistered_type(): void
     {
         self::bootApp();
 

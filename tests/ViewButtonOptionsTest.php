@@ -38,7 +38,7 @@ final class ViewButtonOptionsTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function resolves_the_system_prompt_query(): void
+    public function resolves_the_systemPrompt_query(): void
     {
         $page = $this->appWithButtons([
             'copilot' => ['systemPrompt' => 'You write about {{ page.title }}']

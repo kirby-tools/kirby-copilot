@@ -119,7 +119,7 @@ final class McpServerTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function returns_the_tool_result_as_structured_content_and_as_text(): void
+    public function returns_the_tool_result_as_structuredContent_and_as_text(): void
     {
         $response = $this->handle(
             ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'echo', 'arguments' => ['text' => 'Hi']]],
