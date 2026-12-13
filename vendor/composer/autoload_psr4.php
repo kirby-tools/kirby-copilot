@@ -16,7 +16,6 @@ return array(
     'OpenTelemetry\\API\\' => array($vendorDir . '/open-telemetry/api'),
     'OpenAI\\' => array($vendorDir . '/openai-php/client/src'),
     'Kirby\\' => array($vendorDir . '/getkirby/composer-installer/src'),
-    'KirbyTools\\Utils\\' => array($vendorDir . '/johannschopplich/kirby-tools-utils/src'),
     'KirbyTools\\Licensing\\' => array($vendorDir . '/johannschopplich/kirby-tools-licensing/src'),
     'JohannSchopplich\\' => array($baseDir . '/src/classes'),
     'Http\\Message\\MultipartStream\\' => array($vendorDir . '/php-http/multipart-stream-builder/src'),

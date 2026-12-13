@@ -4,7 +4,7 @@
 
 namespace Composer\Autoload;
 
-class ComposerStaticInitb4a7ba97dd498c882644f6e0aae13884
+class ComposerStaticInit66ad686698b3f7dbb4e08ed945e0a7e3
 {
     public static $files = array (
         '6e3fae29631ef280660b3cdad06f25a8' => __DIR__ . '/..' . '/symfony/deprecation-contracts/function.php',
@@ -38,7 +38,6 @@ class ComposerStaticInitb4a7ba97dd498c882644f6e0aae13884
         'K' =>
         array (
             'Kirby\\' => 6,
-            'KirbyTools\\Utils\\' => 17,
             'KirbyTools\\Licensing\\' => 21,
         ),
         'J' =>
@@ -103,10 +102,6 @@ class ComposerStaticInitb4a7ba97dd498c882644f6e0aae13884
         'Kirby\\' =>
         array (
             0 => __DIR__ . '/..' . '/getkirby/composer-installer/src',
-        ),
-        'KirbyTools\\Utils\\' =>
-        array (
-            0 => __DIR__ . '/..' . '/johannschopplich/kirby-tools-utils/src',
         ),
         'KirbyTools\\Licensing\\' =>
         array (
@@ -5141,8 +5136,6 @@ class ComposerStaticInitb4a7ba97dd498c882644f6e0aae13884
         'KirbyTools\\Licensing\\LicenseValidator' => __DIR__ . '/..' . '/johannschopplich/kirby-tools-licensing/src/LicenseValidator.php',
         'KirbyTools\\Licensing\\Licenses' => __DIR__ . '/..' . '/johannschopplich/kirby-tools-licensing/src/Licenses.php',
         'KirbyTools\\Licensing\\PluginLicense' => __DIR__ . '/..' . '/johannschopplich/kirby-tools-licensing/src/PluginLicense.php',
-        'KirbyTools\\Utils\\FieldNormalizer' => __DIR__ . '/..' . '/johannschopplich/kirby-tools-utils/src/FieldNormalizer.php',
-        'KirbyTools\\Utils\\FieldResolver' => __DIR__ . '/..' . '/johannschopplich/kirby-tools-utils/src/FieldResolver.php',
         'Kirby\\ComposerInstaller\\CmsInstaller' => __DIR__ . '/..' . '/getkirby/composer-installer/src/ComposerInstaller/CmsInstaller.php',
         'Kirby\\ComposerInstaller\\Installer' => __DIR__ . '/..' . '/getkirby/composer-installer/src/ComposerInstaller/Installer.php',
         'Kirby\\ComposerInstaller\\Plugin' => __DIR__ . '/..' . '/getkirby/composer-installer/src/ComposerInstaller/Plugin.php',
@@ -6035,9 +6028,9 @@ class ComposerStaticInitb4a7ba97dd498c882644f6e0aae13884
     public static function getInitializer(ClassLoader $loader)
     {
         return \Closure::bind(function () use ($loader) {
-            $loader->prefixLengthsPsr4 = ComposerStaticInitb4a7ba97dd498c882644f6e0aae13884::$prefixLengthsPsr4;
-            $loader->prefixDirsPsr4 = ComposerStaticInitb4a7ba97dd498c882644f6e0aae13884::$prefixDirsPsr4;
-            $loader->classMap = ComposerStaticInitb4a7ba97dd498c882644f6e0aae13884::$classMap;
+            $loader->prefixLengthsPsr4 = ComposerStaticInit66ad686698b3f7dbb4e08ed945e0a7e3::$prefixLengthsPsr4;
+            $loader->prefixDirsPsr4 = ComposerStaticInit66ad686698b3f7dbb4e08ed945e0a7e3::$prefixDirsPsr4;
+            $loader->classMap = ComposerStaticInit66ad686698b3f7dbb4e08ed945e0a7e3::$classMap;
 
         }, null, ClassLoader::class);
     }
