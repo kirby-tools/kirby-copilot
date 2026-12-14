@@ -1,9 +1,10 @@
+import type { KirbyBlock } from 'kirby-types'
 import type { FieldsSink } from '../../../src/panel/extensions/fields-sink'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 import { createFieldsSink } from '../../../src/panel/extensions/fields-sink'
 import { toReferencedJsonSchema } from '../../../src/panel/schemas/json-schema'
-import { blocksField, field } from '../utils'
+import { blocksField, field, structureField } from '../utils'
 
 vi.mock('../../../src/panel/utils/ai', () => ({
   loadAIModule: () => import('../../../src/assets/ai'),
@@ -13,6 +14,9 @@ vi.mock('../../../src/panel/composables/plugin', () => ({
   usePluginContext: async () => ({ config: {} }),
 }))
 
+const body = blocksField('body', {
+  text: { text: field({ name: 'text', type: 'text', label: 'Text' }) },
+})
 const content = ref<Record<string, unknown>>({})
 const selectedFieldNames = ref<string[]>([])
 const end = vi.fn()
@@ -31,6 +35,8 @@ beforeEach(() => {
       field({ name: 'text', type: 'textarea', label: 'Text' }),
       field({ name: 'price', type: 'number', label: 'Price' }),
       field({ name: 'tags', type: 'tags', label: 'Tags' }),
+      body,
+      structureField('faq', { body }),
     ],
     selectedFieldNames,
     content,
@@ -135,6 +141,15 @@ it('saves a final result and no partial one', async () => {
   await sink.render(result, { isFinal: true })
 
   expect(saves).toEqual([{ title: 'Us' }])
+})
+
+it('gives the blocks in a row of a structure field their IDs', async () => {
+  selectedFieldNames.value = ['faq']
+
+  await run({ faq: [{ body: [{ type: 'text', content: { text: 'Hi' } }] }] })
+
+  const [row] = content.value.faq as [{ body: KirbyBlock[] }]
+  expect(row.body[0]!.id).toBeTypeOf('string')
 })
 
 it('describes a block type once when two selected blocks fields allow it', async () => {

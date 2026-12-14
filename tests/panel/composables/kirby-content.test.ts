@@ -1,7 +1,7 @@
-import type { KirbyLayout } from 'kirby-types'
+import type { KirbyBlock, KirbyLayout } from 'kirby-types'
 import { describe, expect, it, vi } from 'vitest'
-import { createItemNormalizer, getItemSchema } from '../../../src/panel/composables/kirby-content'
-import { blocksField, field } from '../utils'
+import { createValueNormalizer, getItemSchema } from '../../../src/panel/composables/kirby-content'
+import { blocksField, field, layoutField, objectField, structureField } from '../utils'
 
 vi.mock('../../../src/panel/utils/ai', () => ({
   loadAIModule: () => import('../../../src/assets/ai'),
@@ -22,14 +22,17 @@ describe('getItemSchema', () => {
   })
 })
 
-describe('createItemNormalizer', () => {
-  it('gives the block at a position the same ID in every partial of a run', () => {
-    const normalizeItems = createItemNormalizer()
-    const partial = () => [{ type: 'text' }, { type: 'text' }]
+describe('createValueNormalizer', () => {
+  const text = field({ type: 'text', name: 'text', label: 'Text' })
+  const body = blocksField('body', { text: { text } })
+  const partial = (): Partial<KirbyBlock>[] => [{ type: 'text' }, { type: 'text' }]
 
-    const first = normalizeItems('blocks', partial(), 'text')
-    const second = normalizeItems('blocks', partial(), 'text')
-    const [otherField] = normalizeItems('blocks', partial(), 'intro')
+  it('gives the block at a position the same ID in every partial of a run', () => {
+    const normalizeValue = createValueNormalizer()
+
+    const first = normalizeValue(body, partial())
+    const second = normalizeValue(body, partial())
+    const [otherField] = normalizeValue(blocksField('intro', { text: { text } }), partial())
 
     expect(second.map((block) => block.id)).toEqual(first.map((block) => block.id))
     expect(first[1]!.id).not.toBe(first[0]!.id)
@@ -37,11 +40,13 @@ describe('createItemNormalizer', () => {
   })
 
   it('gives a layout, its columns, and their blocks the same IDs in every partial of a run', () => {
-    const normalizeItems = createItemNormalizer()
-    const partial = () => [{ columns: [{ blocks: [{ type: 'text' }] }, { blocks: [] }] }]
+    const normalizeValue = createValueNormalizer()
+    const layout = layoutField('layout', { text: { text } })
+    const layouts = () =>
+      [{ columns: [{ blocks: [{ type: 'text' }] }, { blocks: [] }] }] as unknown as [KirbyLayout]
 
-    const [first] = normalizeItems('layout', partial(), 'layout') as [KirbyLayout]
-    const [second] = normalizeItems('layout', partial(), 'layout') as [KirbyLayout]
+    const [first] = normalizeValue(layout, layouts())
+    const [second] = normalizeValue(layout, layouts())
 
     expect(second.id).toBe(first.id)
     expect(second.columns.map((column) => column.id)).toEqual(
@@ -51,10 +56,37 @@ describe('createItemNormalizer', () => {
     expect(new Set([first.id, ...first.columns.map((column) => column.id)]).size).toBe(3)
   })
 
-  it('starts a new run with new IDs', () => {
-    const [first] = createItemNormalizer()('blocks', [{}], 'text')
-    const [second] = createItemNormalizer()('blocks', [{}], 'text')
+  it('starts a new session with new IDs', () => {
+    const [first] = createValueNormalizer()(body, partial())
+    const [second] = createValueNormalizer()(body, partial())
 
     expect(second!.id).not.toBe(first!.id)
+  })
+
+  it('gives the blocks in a row of a structure field and in an object field their IDs', () => {
+    const normalizeValue = createValueNormalizer()
+
+    const rows = normalizeValue(structureField('faq', { body }), [
+      { body: partial() },
+      { body: partial() },
+    ])
+    const object = normalizeValue(objectField('teaser', { body }), { body: partial() })
+
+    const blocks = [...rows.flatMap((row) => row.body), ...object.body]
+    expect(new Set(blocks.map((block) => block.id)).size).toBe(6)
+  })
+
+  it('gives the blocks in a block their IDs', () => {
+    const normalizeValue = createValueNormalizer()
+    const sections = blocksField('sections', { accordion: { body } })
+
+    const [block] = normalizeValue(sections, [
+      { type: 'accordion', content: { body: partial() } },
+      // A partial may end before the content of a block.
+      { type: 'accordion' },
+    ] as Partial<KirbyBlock>[])
+
+    const nestedIds = (block!.content!.body as KirbyBlock[]).map(({ id }) => id)
+    expect(new Set([block!.id, ...nestedIds]).size).toBe(3)
   })
 })

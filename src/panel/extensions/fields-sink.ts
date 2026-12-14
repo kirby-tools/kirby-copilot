@@ -6,7 +6,7 @@ import type { SchemaContext } from '../schemas/types'
 import { shallowReactive, watch } from 'vue'
 import {
   createConfiguredSchemaContext,
-  createItemNormalizer,
+  createValueNormalizer,
   getItemSchema,
 } from '../composables/kirby-content'
 import { loadAIModule } from '../utils/ai'
@@ -32,7 +32,7 @@ export function createFieldsSink({
   /** Writes field values to the view; `false` reports a refused save. */
   update: (values: Record<string, unknown>, shouldSave: boolean) => Promise<boolean | void>
 }): FieldsSink {
-  const normalizeItems = createItemNormalizer()
+  const normalizeValue = createValueNormalizer()
   const schemas: Record<string, z.ZodType | undefined> = {}
   /** Shared by all fields of the session, so a block type two fields allow gets one schema. */
   let schemaContext: SchemaContext | undefined
@@ -106,15 +106,17 @@ export function createFieldsSink({
         const fieldResult = (result as FieldsResult | undefined)?.[field.name]
         const fieldBase = baseContent[field.name]
 
+        if (fieldResult?.joinCount !== joinCounts[field.name]) {
+          fieldsContent[field.name] = fieldBase
+          continue
+        }
+
+        const value = normalizeValue(field, fieldResult!.value)
+
         fieldsContent[field.name] =
-          fieldResult?.joinCount !== joinCounts[field.name]
-            ? fieldBase
-            : field.type === 'layout' || field.type === 'blocks'
-              ? [
-                  ...(fieldBase as unknown[]),
-                  ...normalizeItems(field.type, fieldResult!.value as unknown[], field.name),
-                ]
-              : fieldResult!.value
+          field.type === 'layout' || field.type === 'blocks'
+            ? [...(fieldBase as unknown[]), ...(value as unknown[])]
+            : value
       }
 
       isRendering = true

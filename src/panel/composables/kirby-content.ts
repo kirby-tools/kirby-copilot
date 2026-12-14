@@ -1,8 +1,12 @@
 import type {
   KirbyBlock,
   KirbyBlocksFieldProps,
+  KirbyFieldProps,
+  KirbyFieldsetProps,
   KirbyLayout,
   KirbyLayoutFieldProps,
+  KirbyObjectFieldProps,
+  KirbyStructureFieldProps,
 } from 'kirby-types'
 import type { SchemaContext } from '../schemas/types'
 import { loadAIModule } from '../utils/ai'
@@ -31,11 +35,12 @@ export async function getItemSchema(
 }
 
 /**
- * Creates the normalizer of one generation run. Each streamed partial repeats
- * the items of the one before, and a new ID per partial makes Kirby mount
- * every block anew.
+ * Creates the normalizer of a session, which gives every generated block and
+ * layout of a field value the ID Kirby tells them apart by. Each streamed
+ * partial repeats the items of the one before, and a new ID per partial makes
+ * Kirby mount every block anew.
  */
-export function createItemNormalizer() {
+export function createValueNormalizer() {
   const ids = new Map<string, string>()
 
   function stableId(path: string) {
@@ -44,13 +49,28 @@ export function createItemNormalizer() {
     return id
   }
 
-  function normalizeBlock(block: Partial<KirbyBlock>, path: string) {
+  function normalizeBlock(
+    block: Partial<KirbyBlock>,
+    path: string,
+    fieldsets: Record<string, KirbyFieldsetProps>,
+  ) {
     block.isHidden ??= false
     block.id ??= stableId(path)
+
+    for (const tab of Object.values(fieldsets[block.type!]?.tabs ?? {})) {
+      for (const field of Object.values(tab.fields)) {
+        normalizeValue(field, block.content?.[field.name], `${path}/${field.name}`)
+      }
+    }
+
     return block as KirbyBlock
   }
 
-  function normalizeLayout(layout: Partial<KirbyLayout>, path: string) {
+  function normalizeLayout(
+    layout: Partial<KirbyLayout>,
+    path: string,
+    fieldsets: Record<string, KirbyFieldsetProps>,
+  ) {
     layout.id ??= stableId(path)
     layout.attrs ??= []
     layout.columns = (layout.columns ?? []).map((column, columnIndex) => {
@@ -58,18 +78,53 @@ export function createItemNormalizer() {
       column.id ??= stableId(columnPath)
       column.width ??= '1/1'
       column.blocks = (column.blocks ?? []).map((block, blockIndex) =>
-        normalizeBlock(block, `${columnPath}/${blockIndex}`),
+        normalizeBlock(block, `${columnPath}/${blockIndex}`, fieldsets),
       )
       return column
     })
-
-    return layout as KirbyLayout
   }
 
-  return (type: 'blocks' | 'layout', items: unknown[], path: string) =>
-    items.map((item, index) =>
-      type === 'layout'
-        ? normalizeLayout(item as Partial<KirbyLayout>, `${path}/${index}`)
-        : normalizeBlock(item as Partial<KirbyBlock>, `${path}/${index}`),
-    )
+  function normalizeFields(
+    fields: Record<string, KirbyFieldProps>,
+    content: Record<string, unknown>,
+    path: string,
+  ) {
+    for (const [name, field] of Object.entries(fields)) {
+      normalizeValue(field, content[name], `${path}/${name}`)
+    }
+  }
+
+  function normalizeValue<T>(field: KirbyFieldProps, value: T, path = field.name): T {
+    if (value == null) return value
+
+    if (field.type === 'blocks' || field.type === 'layout') {
+      // A custom field type mapped to `blocks` carries no fieldsets.
+      const { fieldsets = {} } = field as KirbyBlocksFieldProps | KirbyLayoutFieldProps
+
+      for (const [index, item] of (value as unknown[]).entries()) {
+        if (field.type === 'layout') {
+          normalizeLayout(item as Partial<KirbyLayout>, `${path}/${index}`, fieldsets)
+        } else {
+          normalizeBlock(item as Partial<KirbyBlock>, `${path}/${index}`, fieldsets)
+        }
+      }
+
+      return value
+    }
+
+    const { fields } = field as KirbyStructureFieldProps | KirbyObjectFieldProps
+    if (!fields) return value
+
+    if (field.type === 'structure') {
+      for (const [index, row] of (value as Record<string, unknown>[]).entries()) {
+        normalizeFields(fields, row, `${path}/${index}`)
+      }
+    } else if (field.type === 'object') {
+      normalizeFields(fields, value as Record<string, unknown>, path)
+    }
+
+    return value
+  }
+
+  return normalizeValue
 }

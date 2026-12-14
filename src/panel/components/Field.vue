@@ -16,7 +16,7 @@ import {
 import { computed, ref, shallowRef, watch } from 'vue'
 import {
   activeSession,
-  createItemNormalizer,
+  createValueNormalizer,
   endActiveSession,
   ensurePlaygroundApiKey,
   getItemSchema,
@@ -219,7 +219,7 @@ function createSessionOptions(field: KirbyFieldProps): SessionOptions {
   const fieldType = field.type
   const isStructured = fieldType === 'layout' || fieldType === 'blocks'
   const baseContent = currentContent.value[fieldName]
-  const normalizeItems = createItemNormalizer()
+  const normalizeValue = createValueNormalizer()
   let isRendering = false
 
   return {
@@ -249,7 +249,7 @@ function createSessionOptions(field: KirbyFieldProps): SessionOptions {
             : isStructured
               ? [
                   ...(baseContent as unknown[]),
-                  ...normalizeItems(fieldType, Array.isArray(result) ? result : [], fieldName),
+                  ...normalizeValue(field, Array.isArray(result) ? result : []),
                 ]
               : (baseContent ?? '') + String(result)
 
