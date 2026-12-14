@@ -20,7 +20,7 @@ import { loadAIModule } from '../utils/ai'
 import { createContentContext, createReferencePageContent } from '../utils/content'
 import { CopilotError } from '../utils/error'
 import { createHtmlChunking } from '../utils/html-chunking'
-import { jsonToolMiddleware } from '../utils/json-tool'
+import { grammarFallbackMiddleware, jsonToolMiddleware } from '../utils/json-tool'
 import { parseGatewayPrefix } from '../utils/models'
 import { extractPageRefIds } from '../utils/page-tokens'
 import { watchForProxyError } from '../utils/proxy'
@@ -214,10 +214,13 @@ export async function resolveLanguageModel({
     ? { [provider]: providerConfig.options }
     : undefined
   const { wrapLanguageModel } = await loadAIModule()
-  const model =
+  const middleware =
     provider === 'anthropic'
-      ? wrapLanguageModel({ model: providerModel, middleware: jsonToolMiddleware })
-      : providerModel
+      ? jsonToolMiddleware
+      : provider === 'google'
+        ? grammarFallbackMiddleware
+        : undefined
+  const model = middleware ? wrapLanguageModel({ model: providerModel, middleware }) : providerModel
 
   return {
     model,
