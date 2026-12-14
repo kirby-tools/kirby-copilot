@@ -15,13 +15,12 @@ use JohannSchopplich\Copilot\AI\Exception\ProviderException;
 use JohannSchopplich\Copilot\AI\ProviderConfig;
 use JohannSchopplich\Copilot\AI\ProviderName;
 use JohannSchopplich\Copilot\AI\Providers\AnthropicProvider;
-use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class AnthropicProviderTest extends TestCase
 {
-    private const SCHEMA = ['type' => 'object', 'properties' => ['ok' => ['type' => 'boolean']]];
+    private const SCHEMA = ['type' => 'object', 'properties' => ['ok' => ['type' => 'boolean']], 'additionalProperties' => false];
 
     /** @var list<array{request: \Psr\Http\Message\RequestInterface, response: mixed, error: mixed, options: array<string, mixed>}> */
     private array $sentRequests = [];
@@ -197,11 +196,9 @@ final class AnthropicProviderTest extends TestCase
                 'type' => 'object',
                 'properties' => [
                     'translations' => ['type' => 'array', 'minItems' => 2, 'maxItems' => 2, 'items' => ['type' => 'string']],
-                    'date' => ['type' => 'string', 'format' => 'date'],
-                    'pattern' => ['type' => 'string', 'format' => 'regex'],
-                    'value' => ['oneOf' => [['type' => 'string'], ['type' => 'number']]],
                 ],
                 'required' => ['translations'],
+                'additionalProperties' => false,
             ],
         );
 
@@ -209,90 +206,10 @@ final class AnthropicProviderTest extends TestCase
             'type' => 'object',
             'properties' => [
                 'translations' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'min items: 2; max items: 2.'],
-                'date' => ['type' => 'string', 'format' => 'date'],
-                'pattern' => ['type' => 'string', 'description' => 'format: regex.'],
-                'value' => ['anyOf' => [['type' => 'string'], ['type' => 'number']]],
             ],
             'required' => ['translations'],
             'additionalProperties' => false,
         ], $this->lastRequestBody()['output_config']['format']['schema'] ?? null);
-    }
-
-    #[Test]
-    public function generateObject_rejects_an_additionalProperties_schema_without_sending_a_request(): void
-    {
-        [$mockHandler, $provider] = $this->fixture(
-            responses: [$this->textOnlyResponse('{"labels":{}}')],
-        );
-
-        try {
-            $provider->generateObject(
-                messages: [['role' => 'user', 'content' => 'hi']],
-                schema: [
-                    'type' => 'object',
-                    'properties' => [
-                        'labels' => ['type' => 'object', 'additionalProperties' => ['type' => 'string']],
-                    ],
-                ],
-            );
-            $this->fail('Expected ProviderException');
-        } catch (ProviderException $e) {
-            $this->assertStringStartsWith('anthropic provider error: schema not supported: "#/properties/labels" is a map', $e->getMessage());
-            $this->assertCount(1, $mockHandler);
-        }
-    }
-
-    public static function objectsWithoutProperties(): array
-    {
-        return [
-            'additionalProperties true' => [['additionalProperties' => true]],
-            'no additionalProperties'   => [['type' => 'object']],
-        ];
-    }
-
-    #[Test]
-    #[DataProvider('objectsWithoutProperties')]
-    public function generateObject_rejects_an_object_without_properties(array $schema): void
-    {
-        [, $provider] = $this->fixture(
-            responses: [$this->textOnlyResponse('{}')],
-        );
-
-        $this->expectException(ProviderException::class);
-        $this->expectExceptionMessage('schema not supported: "#" is a map');
-
-        $provider->generateObject(
-            messages: [['role' => 'user', 'content' => 'hi']],
-            schema: $schema,
-        );
-    }
-
-    public static function openAdditionalProperties(): array
-    {
-        return [
-            'true'            => [true],
-            'an empty schema' => [[]],
-        ];
-    }
-
-    #[Test]
-    #[DataProvider('openAdditionalProperties')]
-    public function generateObject_closes_open_additionalProperties_next_to_properties(bool|array $additionalProperties): void
-    {
-        [, $provider] = $this->fixture(
-            responses: [$this->textOnlyResponse('{"title":"Hello"}')],
-        );
-
-        $provider->generateObject(
-            messages: [['role' => 'user', 'content' => 'hi']],
-            schema: [
-                'type' => 'object',
-                'properties' => ['title' => ['type' => 'string']],
-                'additionalProperties' => $additionalProperties,
-            ],
-        );
-
-        $this->assertFalse($this->lastRequestBody()['output_config']['format']['schema']['additionalProperties'] ?? null);
     }
 
     #[Test]

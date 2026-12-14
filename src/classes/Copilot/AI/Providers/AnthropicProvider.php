@@ -28,7 +28,6 @@ final class AnthropicProvider implements Provider
     public const DEFAULT_BASE_URL = 'https://api.anthropic.com';
     public const DEFAULT_MAX_TOKENS = 32000;
 
-    private const SUPPORTED_STRING_FORMATS = ['date-time', 'time', 'date', 'duration', 'email', 'hostname', 'uri', 'ipv4', 'ipv6', 'uuid'];
     private const DESCRIPTION_CONSTRAINT_KEYS = ['minimum', 'maximum', 'exclusiveMinimum', 'exclusiveMaximum', 'multipleOf', 'minLength', 'maxLength', 'pattern', 'minItems', 'maxItems', 'uniqueItems', 'minProperties', 'maxProperties', 'not'];
 
     public function __construct(
@@ -186,9 +185,9 @@ final class AnthropicProvider implements Provider
 
     /**
      * Moves the constraint keywords Anthropic's structured output rejects into
-     * the description and closes objects, after the AI SDK's Anthropic provider.
+     * the description, after the AI SDK's Anthropic provider.
      */
-    private function sanitizeSchema(array $schema, string $path = '#'): array
+    private function sanitizeSchema(array $schema): array
     {
         $constraints = [];
 
@@ -200,36 +199,9 @@ final class AnthropicProvider implements Provider
             }
         }
 
-        if (isset($schema['format']) && !in_array($schema['format'], self::SUPPORTED_STRING_FORMATS, true)) {
-            $constraints[] = 'format: ' . $schema['format'];
-            unset($schema['format']);
-        }
-
         if ($constraints !== []) {
             $text = implode('; ', $constraints) . '.';
             $schema['description'] = isset($schema['description']) ? $schema['description'] . "\n" . $text : $text;
-        }
-
-        $additionalProperties = $schema['additionalProperties'] ?? null;
-        $isPropertylessObject = !isset($schema['properties']) &&
-            $additionalProperties !== false &&
-            (($schema['type'] ?? null) === 'object' || $additionalProperties !== null);
-
-        // An empty `additionalProperties` schema allows any value, like `true`.
-        if ((is_array($additionalProperties) && $additionalProperties !== []) || $isPropertylessObject) {
-            $this->fail(
-                reason: 'schema not supported: "' . $path . '" is a map, but structured output returns only the keys listed in `properties` – list them there or use an array of key-value objects',
-                httpCode: 400,
-            );
-        }
-
-        if (($schema['type'] ?? null) === 'object' || isset($schema['properties'])) {
-            $schema['additionalProperties'] = false;
-        }
-
-        if (isset($schema['oneOf'])) {
-            $schema['anyOf'] ??= $schema['oneOf'];
-            unset($schema['oneOf']);
         }
 
         foreach (['properties', '$defs', 'definitions', 'anyOf', 'allOf'] as $key) {
@@ -239,13 +211,13 @@ final class AnthropicProvider implements Provider
 
             foreach ($schema[$key] as $name => $definition) {
                 if (is_array($definition)) {
-                    $schema[$key][$name] = $this->sanitizeSchema($definition, $path . '/' . $key . '/' . $name);
+                    $schema[$key][$name] = $this->sanitizeSchema($definition);
                 }
             }
         }
 
         if (isset($schema['items']) && is_array($schema['items'])) {
-            $schema['items'] = $this->sanitizeSchema($schema['items'], $path . '/items');
+            $schema['items'] = $this->sanitizeSchema($schema['items']);
         }
 
         return $schema;
