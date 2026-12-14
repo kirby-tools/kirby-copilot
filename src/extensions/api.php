@@ -123,7 +123,8 @@ return [
                             }
                         }
 
-                        $name = $props['name'] ?? $props['title'] ?? Str::label($blockType);
+                        // TODO: Drop K4 compat in v4 – `Str::label` exists since Kirby 5.2.
+                        $name = $props['name'] ?? $props['title'] ?? (method_exists(Str::class, 'label') ? Str::label($blockType) : Str::ucfirst($blockType));
                         $name = I18n::translate($name, $name);
 
                         $normalizeFieldProps = static function (array $fields) use (&$normalizeFieldProps): array {
