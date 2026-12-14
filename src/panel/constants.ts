@@ -27,6 +27,8 @@ export interface ProviderDefinition {
    * Providers without one are deliberately not exposed in the playground.
    */
   playgroundModelField?: string
+  /** Provider options the configured ones are merged over. */
+  defaultOptions?: Record<string, unknown>
 }
 
 export const PROVIDER_REGISTRY = {
@@ -43,6 +45,9 @@ export const PROVIDER_REGISTRY = {
   mistral: {
     factory: 'createMistral',
     defaultCompletionModel: 'mistral-small-latest',
+    // Without it, Mistral reads the response format as a hint and answers
+    // block schemas in shapes they reject.
+    defaultOptions: { strictJsonSchema: true },
   },
   openai: {
     factory: 'createOpenAI',

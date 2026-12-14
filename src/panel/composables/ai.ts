@@ -207,12 +207,15 @@ export async function resolveLanguageModel({
     provider === 'openai' && providerConfig.api === 'chat'
       ? (api as OpenAIProvider).chat(modelId)
       : api.languageModel(modelId)
+  const { defaultOptions }: ProviderDefinition = PROVIDER_REGISTRY[provider]
   const reasoning: ReasoningEffort = isInlineSuggestion
     ? 'none'
     : (reasoningEffortOverride ?? config.reasoningEffort ?? DEFAULT_REASONING_EFFORT)
-  const providerOptions = isObject(providerConfig.options)
-    ? { [provider]: providerConfig.options }
-    : undefined
+  const options = {
+    ...defaultOptions,
+    ...(isObject(providerConfig.options) ? providerConfig.options : {}),
+  }
+  const providerOptions = Object.keys(options).length > 0 ? { [provider]: options } : undefined
   const { wrapLanguageModel } = await loadAIModule()
   const middleware =
     provider === 'anthropic'

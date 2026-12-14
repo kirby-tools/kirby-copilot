@@ -397,6 +397,22 @@ describe('resolveLanguageModel', () => {
       expect(inlineSuggestionReasoning).toBe('none')
     })
 
+    it('defaults mistral to strictJsonSchema, which providers.mistral.options overrides', async () => {
+      const mistralConfig = (options?: Record<string, unknown>) =>
+        createPluginConfig({
+          provider: 'mistral',
+          providers: { mistral: { model: 'mistral-small-latest', hasApiKey: true, options } },
+        })
+
+      mockUsePluginContext.mockReturnValue(mistralConfig())
+      const { providerOptions } = await resolveLanguageModel()
+      mockUsePluginContext.mockReturnValue(mistralConfig({ strictJsonSchema: false }))
+      const { providerOptions: configuredProviderOptions } = await resolveLanguageModel()
+
+      expect(providerOptions?.mistral).toEqual({ strictJsonSchema: true })
+      expect(configuredProviderOptions?.mistral).toEqual({ strictJsonSchema: false })
+    })
+
     it('returns providers.openai.options as providerOptions.openai', async () => {
       mockUsePluginContext.mockReturnValue(
         createPluginConfig({
