@@ -27,7 +27,7 @@ use Throwable;
  */
 final class AnthropicProvider implements Provider
 {
-    public const DEFAULT_BASE_URL = 'https://api.anthropic.com';
+    public const DEFAULT_BASE_URL = 'https://api.anthropic.com/v1';
     public const DEFAULT_MAX_TOKENS = 32000;
 
     public function __construct(
@@ -209,7 +209,9 @@ final class AnthropicProvider implements Provider
 
     private function baseUrl(): string
     {
-        return $this->config->baseUrl ?? self::DEFAULT_BASE_URL;
+        // The `baseUrl` is the versioned root the Panel calls, and the SDK
+        // adds `v1/` to every path itself.
+        return (string)preg_replace('#/v1/?$#', '', $this->config->baseUrl ?? self::DEFAULT_BASE_URL);
     }
 
     /**

@@ -291,6 +291,20 @@ final class AnthropicProviderTest extends TestCase
     }
 
     #[Test]
+    public function reads_the_base_url_as_the_versioned_api_root(): void
+    {
+        $provider = new AnthropicProvider(
+            // Refuses the connection, whose error names the URL.
+            config: new ProviderConfig(apiKey: 'sk-ant-test', baseUrl: 'http://127.0.0.1:1/v1'),
+        );
+
+        $this->expectException(ProviderException::class);
+        $this->expectExceptionMessage('for http://127.0.0.1:1/v1/messages');
+
+        $provider->generateText(messages: [['role' => 'user', 'content' => 'hi']]);
+    }
+
+    #[Test]
     public function passes_config_options_through_to_request(): void
     {
         [, $provider] = $this->fixture(
