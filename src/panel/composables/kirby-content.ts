@@ -52,7 +52,10 @@ export function useBlocks() {
     if (fieldConfig.fieldsets) {
       const fieldsetTypes = Array.isArray(fieldConfig.fieldsets)
         ? fieldConfig.fieldsets
-        : Object.keys(fieldConfig.fieldsets);
+        : Object.keys(fieldConfig.fieldsets).filter(
+            // Kirby disables a block type that is not translatable in the content language.
+            (type) => !fieldConfig.fieldsets[type]?.disabled,
+          );
 
       currentFieldsets = currentFieldsets.filter((fieldset) =>
         fieldsetTypes.includes(fieldset.type),
@@ -83,7 +86,10 @@ export function useLayouts() {
     if (fieldConfig.fieldsets) {
       const fieldsetTypes = Array.isArray(fieldConfig.fieldsets)
         ? fieldConfig.fieldsets
-        : Object.keys(fieldConfig.fieldsets);
+        : Object.keys(fieldConfig.fieldsets).filter(
+            // Kirby disables a block type that is not translatable in the content language.
+            (type) => !fieldConfig.fieldsets[type]?.disabled,
+          );
 
       currentFieldsets = currentFieldsets.filter((fieldset) =>
         fieldsetTypes.includes(fieldset.type),
