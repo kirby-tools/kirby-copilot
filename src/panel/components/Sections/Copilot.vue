@@ -67,6 +67,7 @@ const {
 // #region Section props
 const label = ref<string>();
 const field = ref<KirbyFieldProps>();
+const isFieldTranslatable = ref(true);
 const userPrompt = ref<string>();
 const systemPrompt = ref<string>();
 const icon = ref<string>();
@@ -136,6 +137,7 @@ watch(isDetailsOpen, (value) => {
 
   label.value = t(response.label) || panel.t("johannschopplich.copilot.label");
   field.value = response.field ?? undefined;
+  isFieldTranslatable.value = response.isFieldTranslatable;
   userPrompt.value = response.userPrompt ?? undefined;
   systemPrompt.value = response.systemPrompt ?? undefined;
   if (response.editable === true) permissions.value.push("edit");
@@ -421,7 +423,7 @@ function onModelSave() {
           :theme="theme"
           variant="filled"
           :size="size"
-          :disabled="isGenerating || !isContentEditable"
+          :disabled="isGenerating || !isContentEditable || !isFieldTranslatable"
           @click="generate()"
         />
         <k-button

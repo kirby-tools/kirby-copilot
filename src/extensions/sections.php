@@ -1,7 +1,7 @@
 <?php
 
+use JohannSchopplich\Copilot\PanelFields;
 use JohannSchopplich\KirbyTools\QueryResolver;
-use Kirby\Form\Form;
 use Kirby\Toolkit\I18n;
 
 return [
@@ -33,22 +33,14 @@ return [
                     return null;
                 }
 
-                $fields = $this->model()->blueprint()->fields();
-                $content = $this->model()->content()->toArray();
-                $form = new Form([
-                    'fields' => $fields,
-                    'values' => $content,
-                    'model' => $this->model(),
-                    'strict' => true
-                ]);
+                return PanelFields::forModel($this->model())[strtolower($this->field)] ?? $this->field;
+            },
+            'isFieldTranslatable' => function () {
+                // TODO: Drop K4 compat in v4 – use `Blueprint::field()` once Kirby 5 is the floor; Kirby 4 matches the case.
+                $fields = array_change_key_case($this->model()->blueprint()->fields());
+                $props = $fields[strtolower($this->props['field'] ?? '')] ?? null;
 
-                $fields = $form->fields()->toArray();
-
-                foreach ($fields as $index => $props) {
-                    unset($fields[$index]['value']);
-                }
-
-                return $fields[strtolower($this->field)] ?? $this->field;
+                return ($props['translate'] ?? true) !== false || $this->kirby()->language()?->isDefault() !== false;
             },
             'modelFile' => function () {
                 /** @var \Kirby\Cms\File */

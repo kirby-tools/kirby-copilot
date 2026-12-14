@@ -55,4 +55,23 @@ final class ModelFieldsRouteTest extends ApiRouteTestCase
 
         $this->assertSame(['biography'], array_keys($fields));
     }
+
+    #[Test]
+    public function disables_a_field_that_is_not_translatable_in_a_secondary_language(): void
+    {
+        $kirby = self::bootApp([
+            'request' => ['query' => ['path' => 'site']],
+            'options' => ['languages' => true],
+            'languages' => [
+                ['code' => 'en', 'name' => 'English', 'default' => true],
+                ['code' => 'de', 'name' => 'Deutsch']
+            ],
+            'blueprints' => ['site' => ['fields' => ['price' => ['type' => 'text', 'translate' => false]]]]
+        ]);
+        $kirby->setCurrentLanguage('de');
+
+        $fields = $this->callRoute($kirby, '__copilot__/model-fields');
+
+        $this->assertTrue($fields['price']['disabled']);
+    }
 }

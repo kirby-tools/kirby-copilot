@@ -9,7 +9,6 @@ use JohannSchopplich\Copilot\AI\Proxy;
 use JohannSchopplich\Copilot\PanelContext;
 use JohannSchopplich\Copilot\PanelFields;
 use JohannSchopplich\Copilot\ViewButtonOptions;
-use JohannSchopplich\KirbyTools\FieldResolver;
 use JohannSchopplich\Licensing\LicensePanel;
 use JohannSchopplich\Licensing\Licenses;
 use Kirby\Cms\App;
@@ -186,7 +185,11 @@ return [
             'action' => function () use ($kirby) {
                 $model = Find::parent((string)$kirby->request()->query()->get('path'));
 
-                return PanelFields::normalize(FieldResolver::resolveModelFields($model));
+                $fields = PanelFields::forModel($model);
+                // Kirby saves the title and slug through their own actions.
+                unset($fields['title'], $fields['slug']);
+
+                return PanelFields::normalize($fields);
             }
         ],
         ...(Agents::isEnabled() ? [
