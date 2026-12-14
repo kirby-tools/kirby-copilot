@@ -7,19 +7,22 @@ namespace JohannSchopplich\Copilot\Agents;
 use Kirby\Cache\Cache;
 use Kirby\Cms\App;
 use Kirby\Cms\User;
+use Kirby\Content\Version;
 
 final class Agents
 {
     /**
      * Agents need Kirby's API, which serves the MCP URL and the OAuth
-     * endpoints, and the Panel, where users approve connection requests and
-     * manage connections.
+     * endpoints, the Panel, where users approve connection requests and
+     * manage connections, and the content versions of Kirby 5, which hold
+     * what an agent writes.
      */
     public static function isEnabled(): bool
     {
         $kirby = App::instance();
 
-        return $kirby->option('johannschopplich.copilot.agents') === true && $kirby->option('api') !== false && $kirby->option('panel') !== false;
+        // TODO: Drop K4 compat in v4 – remove the `class_exists` check once Kirby 5 is the floor.
+        return $kirby->option('johannschopplich.copilot.agents') === true && $kirby->option('api') !== false && $kirby->option('panel') !== false && class_exists(Version::class);
     }
 
     /**
