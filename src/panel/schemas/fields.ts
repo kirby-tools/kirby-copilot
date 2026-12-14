@@ -146,7 +146,10 @@ const FIELD_TYPE_TO_SCHEMA: Record<string, SchemaBuilder> = {
     if (_field.fieldsets) {
       const allowedTypes = Array.isArray(_field.fieldsets)
         ? _field.fieldsets
-        : Object.keys(_field.fieldsets);
+        : Object.keys(_field.fieldsets).filter(
+            // Kirby disables a block type that is not translatable in the content language.
+            (type) => !_field.fieldsets[type]?.disabled,
+          );
       nestedFieldsets = availableFieldsets.filter((fieldset) =>
         allowedTypes.includes(fieldset.type),
       );

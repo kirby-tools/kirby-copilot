@@ -88,6 +88,33 @@ it("getBlockSchemaContext gives a blocks field in a structure row its block type
   ).toThrow();
 });
 
+it("getBlockSchemaContext leaves out a block type Kirby disables in a blocks field of a structure row", async () => {
+  const schema = fieldToZodSchema(
+    field({
+      type: "structure",
+      name: "chapters",
+      fields: {
+        body: field({
+          type: "blocks",
+          name: "body",
+          fieldsets: {
+            note: { ...note, disabled: false },
+            heading: { ...heading, disabled: true },
+          },
+        }),
+      },
+    }) as any,
+    await getBlockSchemaContext(),
+  )!;
+
+  expect(() =>
+    schema.parse([{ body: [{ type: "note", content: { text: "Hi" } }] }]),
+  ).not.toThrow();
+  expect(() =>
+    schema.parse([{ body: [{ type: "heading", content: { text: "Hi" } }] }]),
+  ).toThrow();
+});
+
 describe("createValueNormalizer", () => {
   const text = field({ type: "text", name: "text" });
   const body = blocksField("body", { note: { text } });
