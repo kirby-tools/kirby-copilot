@@ -38,32 +38,10 @@ final class AnthropicProvider implements Provider
 
     public function generateObject(array $messages, array $schema): array
     {
-        [$chatMessages, $system] = $this->splitSystemPrompt($messages);
-
-        $request = [
-            'model' => $this->model(),
-            'maxTokens' => self::DEFAULT_MAX_TOKENS,
-            'messages' => $chatMessages,
-            'system' => $system,
-            ...$this->config->options,
-            'outputConfig' => [
-                ...$this->outputConfig(),
-                'format' => ['type' => 'json_schema', 'schema' => $this->sanitizeSchema($schema)],
-            ],
-        ];
-
-        try {
-            $message = $this->client()->messages->create(...$request);
-        } catch (APIException $e) {
-            $this->fail(
-                reason: 'request failed: ' . $e->getMessage(),
-                httpCode: $e->status,
-                previous: $e,
-            );
-        }
-
-        $content = $this->firstTextBlock($message->content);
-        $this->assertComplete($message, $content);
+        $message = $this->createMessage($messages, [
+            'format' => ['type' => 'json_schema', 'schema' => $this->sanitizeSchema($schema)],
+        ]);
+        $content = $this->textOf($message);
         $decoded = json_decode($content ?? '', associative: true);
 
         if (!is_array($decoded) || ($decoded !== [] && array_is_list($decoded))) {
@@ -79,6 +57,25 @@ final class AnthropicProvider implements Provider
 
     public function generateText(array $messages): string
     {
+        $message = $this->createMessage($messages);
+        $text = $this->textOf($message);
+
+        if ($text === null) {
+            $this->fail(
+                reason: 'response did not contain a text block',
+                responseId: $message->id,
+            );
+        }
+
+        return $text;
+    }
+
+    /**
+     * @param list<array{role: string, content: string}> $messages
+     * @param array<string, mixed> $outputConfig
+     */
+    private function createMessage(array $messages, array $outputConfig = []): Message
+    {
         [$chatMessages, $system] = $this->splitSystemPrompt($messages);
 
         $request = [
@@ -88,7 +85,7 @@ final class AnthropicProvider implements Provider
             'system' => $system,
             ...$this->config->options,
         ];
-        $outputConfig = $this->outputConfig();
+        $outputConfig = [...$this->outputConfig(), ...$outputConfig];
 
         if ($outputConfig !== []) {
             $request['outputConfig'] = $outputConfig;
@@ -104,6 +101,13 @@ final class AnthropicProvider implements Provider
             );
         }
 
+        $this->assertComplete($message);
+
+        return $message;
+    }
+
+    private function textOf(Message $message): string|null
+    {
         $textParts = [];
 
         foreach ($message->content as $block) {
@@ -112,17 +116,7 @@ final class AnthropicProvider implements Provider
             }
         }
 
-        $text = implode('', $textParts);
-        $this->assertComplete($message, $text);
-
-        if ($textParts === []) {
-            $this->fail(
-                reason: 'response did not contain a text block',
-                responseId: $message->id,
-            );
-        }
-
-        return $text;
+        return $textParts !== [] ? implode('', $textParts) : null;
     }
 
     /**
@@ -163,7 +157,7 @@ final class AnthropicProvider implements Provider
      * Keeps a cut-off or refused response from surfacing as malformed JSON or
      * passing as complete text.
      */
-    private function assertComplete(Message $message, string|null $content): void
+    private function assertComplete(Message $message): void
     {
         $reason = match ($message->stopReason) {
             'max_tokens' => 'response was cut off at the output token limit',
@@ -178,7 +172,7 @@ final class AnthropicProvider implements Provider
 
         $this->fail(
             reason: $reason,
-            responseExcerpt: $content,
+            responseExcerpt: $this->textOf($message),
             responseId: $message->id,
         );
     }
@@ -256,20 +250,6 @@ final class AnthropicProvider implements Provider
             httpCode: $httpCode,
             previous: $previous,
         );
-    }
-
-    /**
-     * @param array<int, mixed> $blocks
-     */
-    private function firstTextBlock(array $blocks): string|null
-    {
-        foreach ($blocks as $block) {
-            if ($block instanceof TextBlock) {
-                return $block->text;
-            }
-        }
-
-        return null;
     }
 
     private function baseUrl(): string
