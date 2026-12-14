@@ -19,10 +19,7 @@ use Throwable;
 /**
  * Anthropic provider backed by the official `anthropic-ai/sdk`.
  *
- * Anthropic's wire format differs from OpenAI's (system prompt is a
- * top-level field; structured output is delivered via a forced tool
- * call), so this provider does not extend {@see OpenAIProvider}. Retry
- * is handled by the SDK.
+ * Retry is handled by the SDK.
  *
  * @internal
  */
@@ -30,6 +27,7 @@ final class AnthropicProvider implements Provider
 {
     public const DEFAULT_BASE_URL = 'https://api.anthropic.com/v1';
     public const DEFAULT_MAX_TOKENS = 32000;
+    private const JSON_TOOL_NAME = 'json';
 
     public function __construct(
         private readonly ProviderConfig $config,
@@ -37,9 +35,17 @@ final class AnthropicProvider implements Provider
     ) {
     }
 
+    /**
+     * Offers the schema as a tool the model is free to call: Claude Sonnet 5.5
+     * and Claude Opus 5.5 refuse a forced tool call, as does any model with
+     * `thinking` enabled.
+     */
     public function generateObject(array $messages, array $schema): array
     {
-        [$chatMessages, $system] = $this->splitSystemPrompt($messages);
+        [$chatMessages, $system] = $this->splitSystemPrompt([
+            ...$messages,
+            ['role' => 'system', 'content' => 'Respond by calling the `' . self::JSON_TOOL_NAME . '` tool.'],
+        ]);
 
         $request = [
             'model' => $this->model(),
@@ -48,11 +54,13 @@ final class AnthropicProvider implements Provider
             'system' => $system,
             'tools' => [
                 [
-                    'name' => 'structured_response',
+                    'name' => self::JSON_TOOL_NAME,
+                    'description' => 'Respond with a JSON object.',
                     'input_schema' => $schema,
                 ],
             ],
-            'toolChoice' => ['type' => 'tool', 'name' => 'structured_response'],
+            // Two calls of the tool would leave two answers to pick from.
+            'toolChoice' => ['type' => 'auto', 'disableParallelToolUse' => true],
             ...$this->config->options,
         ];
 
@@ -66,17 +74,25 @@ final class AnthropicProvider implements Provider
             );
         }
 
-        $this->assertComplete($message, $this->firstTextBlock($message->content));
+        $text = $this->firstTextBlock($message->content);
+        $this->assertComplete($message, $text);
 
         foreach ($message->content as $block) {
-            if ($block instanceof ToolUseBlock) {
+            if ($block instanceof ToolUseBlock && $block->name === self::JSON_TOOL_NAME) {
                 return $block->input;
             }
         }
 
+        // The model may answer in text alone.
+        $object = json_decode($text ?? '', true);
+
+        if (is_array($object) && ($object === [] || !array_is_list($object))) {
+            return $object;
+        }
+
         $this->fail(
-            reason: 'response did not contain a tool_use block',
-            responseExcerpt: $this->firstTextBlock($message->content),
+            reason: 'response did not call the `' . self::JSON_TOOL_NAME . '` tool',
+            responseExcerpt: $text,
             responseId: $message->id,
         );
     }

@@ -60,7 +60,7 @@ final class AnthropicProviderTest extends TestCase
         return json_decode((string)$request->getBody(), associative: true);
     }
 
-    private function toolUseResponse(array $input, string $name = 'structured_response'): Response
+    private function toolUseResponse(array $input, string $name = 'json'): Response
     {
         return new Response(
             status: 200,
@@ -190,13 +190,13 @@ final class AnthropicProviderTest extends TestCase
         );
 
         $body = $this->lastRequestBody();
-        $this->assertSame('You are a helpful assistant.', $body['system'] ?? null);
+        $this->assertSame("You are a helpful assistant.\n\nRespond by calling the `json` tool.", $body['system'] ?? null);
         $this->assertCount(1, $body['messages']);
         $this->assertSame('user', $body['messages'][0]['role'] ?? null);
     }
 
     #[Test]
-    public function generate_object_forces_the_structured_response_tool_with_the_schema(): void
+    public function generate_object_offers_the_schema_as_a_json_tool_the_model_is_free_to_call(): void
     {
         [, $provider] = $this->fixture(
             responses: [$this->toolUseResponse(input: ['ok' => true])],
@@ -214,10 +214,41 @@ final class AnthropicProviderTest extends TestCase
         );
 
         $body = $this->lastRequestBody();
-        $this->assertSame('tool', $body['tool_choice']['type'] ?? null);
-        $this->assertSame('structured_response', $body['tool_choice']['name'] ?? null);
-        $this->assertSame('structured_response', $body['tools'][0]['name'] ?? null);
+        $this->assertSame(['type' => 'auto', 'disable_parallel_tool_use' => true], $body['tool_choice'] ?? null);
+        $this->assertSame('json', $body['tools'][0]['name'] ?? null);
         $this->assertSame($schema, $body['tools'][0]['input_schema'] ?? null);
+        $this->assertSame('Respond by calling the `json` tool.', $body['system'] ?? null);
+    }
+
+    #[Test]
+    public function generate_object_reads_a_json_answer_the_model_gives_as_text_without_calling_the_tool(): void
+    {
+        [, $provider] = $this->fixture(
+            responses: [$this->textOnlyResponse('{"ok": true}')],
+        );
+
+        $result = $provider->generateObject(
+            messages: [['role' => 'user', 'content' => 'hi']],
+            schema: ['type' => 'object'],
+        );
+
+        $this->assertSame(['ok' => true], $result);
+    }
+
+    #[Test]
+    public function generate_object_throws_provider_exception_when_the_json_tool_is_not_called(): void
+    {
+        [, $provider] = $this->fixture(
+            responses: [$this->textOnlyResponse('Here it comes.')],
+        );
+
+        $this->expectException(ProviderException::class);
+        $this->expectExceptionMessage('anthropic provider error: response did not call the `json` tool (model: claude-sonnet-5, request: msg_test, response: Here it comes.)');
+
+        $provider->generateObject(
+            messages: [['role' => 'user', 'content' => 'hi']],
+            schema: ['type' => 'object'],
+        );
     }
 
     #[Test]
@@ -360,7 +391,7 @@ final class AnthropicProviderTest extends TestCase
     {
         [, $provider] = $this->fixture(
             responses: [$this->stoppedResponse('max_tokens', [
-                ['type' => 'tool_use', 'id' => 'tool_test', 'name' => 'structured_response', 'input' => ['title' => 'The Ultimate Guide to']],
+                ['type' => 'tool_use', 'id' => 'tool_test', 'name' => 'json', 'input' => ['title' => 'The Ultimate Guide to']],
             ])],
         );
 
