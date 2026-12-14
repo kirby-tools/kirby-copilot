@@ -63,7 +63,7 @@ const { prompt, files, selectedFieldNames, insertOption, predefinePrompt } =
 const editorComponent = ref<InstanceType<typeof PromptEditor>>();
 const licenseStatus = ref<LicenseStatus>();
 
-const modelFields = ref<KirbyFieldProps[]>([...(props.fields ?? [])]);
+const modelFields = ref<KirbyFieldProps[]>([]);
 const fieldsDropdown = ref<{ toggle: () => void }>();
 const placeholderDropdown = ref<InstanceType<typeof ContentDropdown>>();
 const isPlaceholderDropdownOpen = ref(false);
@@ -123,12 +123,8 @@ const filteredPlaceholderFields = computed(() => {
   setConfigTemplates(context.config.promptTemplates ?? []);
   setConfigSkills(context.config.skills ?? []);
 
-  // Fetch view fields for placeholder insertion if not passed as props.
-  if (!props.fields) {
-    modelFields.value = await getModelFields();
-  }
+  modelFields.value = await getModelFields();
 
-  // The dialog can be gone before its fields have loaded.
   if (isUnmounted) return;
 
   if (props.activeField?.path) {
@@ -497,7 +493,7 @@ function getFieldPreview(fieldName: string) {
             <k-picklist-dropdown
               ref="fieldsDropdown"
               :options="
-                modelFields.map((field) => ({
+                (fields ?? []).map((field) => ({
                   value: field.name,
                   text: field.label || field.name,
                 }))

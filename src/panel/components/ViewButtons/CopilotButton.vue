@@ -42,7 +42,7 @@ const {
   isEditable: isContentEditable,
   update: updateContent,
 } = useContent();
-const { getModelFields } = useModelFields();
+const { getWritableFields } = useModelFields();
 
 const isGenerating = ref(false);
 const isHovering = ref(false);
@@ -61,7 +61,7 @@ async function initPromptDialog() {
   const viewPath = panel.view.path;
   const languageCode = panel.language.code;
   const [fields, buttonOptions] = await Promise.all([
-    getModelFields(),
+    getWritableFields(),
     // A view button's props reach the Panel unresolved, so the server resolves
     // the ones carrying a Kirby query.
     hasKirbyQuery(props.userPrompt) || hasKirbyQuery(props.systemPrompt)

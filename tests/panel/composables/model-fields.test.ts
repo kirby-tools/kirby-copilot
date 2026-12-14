@@ -21,8 +21,27 @@ it("getModelFields reads the fields again in another content language", async ()
 
   panel.language.code = "fr";
   panel.api.get.mockResolvedValue({
-    text: field({ type: "textarea", name: "text", disabled: true }),
+    texte: field({ type: "textarea", name: "texte" }),
   });
 
-  expect(await useModelFields().getModelFields()).toEqual([]);
+  expect(
+    (await useModelFields().getModelFields()).map((field) => field.name),
+  ).toEqual(["texte"]);
+});
+
+it("getWritableFields drops a field Kirby disables, which getModelFields keeps", async () => {
+  panel.language.code = "it";
+  panel.api.get.mockResolvedValue({
+    text: field({ type: "textarea", name: "text" }),
+    price: field({ type: "number", name: "price", disabled: true }),
+  });
+  const { getModelFields, getWritableFields } = useModelFields();
+
+  expect((await getModelFields()).map((field) => field.name)).toEqual([
+    "text",
+    "price",
+  ]);
+  expect((await getWritableFields()).map((field) => field.name)).toEqual([
+    "text",
+  ]);
 });
