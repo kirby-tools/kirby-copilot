@@ -57,6 +57,8 @@ async function initPromptDialog() {
 
   if (!ensurePlaygroundApiKey()) return;
 
+  const viewPath = panel.view.path;
+  const languageCode = panel.language.code;
   const fields = await getModelFields();
 
   if (fields.length === 0) {
@@ -76,6 +78,9 @@ async function initPromptDialog() {
           true,
         )
       : props;
+
+  if (panel.view.path !== viewPath || panel.language.code !== languageCode)
+    return;
 
   const promptContext = await openPromptDialog<PromptContext>({
     fields,
