@@ -217,6 +217,65 @@ final class AnthropicProviderTest extends TestCase
     }
 
     #[Test]
+    public function generateObject_rejects_an_additionalProperties_schema_without_sending_a_request(): void
+    {
+        [$mockHandler, $provider] = $this->fixture(
+            responses: [$this->textOnlyResponse('{"labels":{}}')],
+        );
+
+        try {
+            $provider->generateObject(
+                messages: [['role' => 'user', 'content' => 'hi']],
+                schema: [
+                    'type' => 'object',
+                    'properties' => [
+                        'labels' => ['type' => 'object', 'additionalProperties' => ['type' => 'string']],
+                    ],
+                ],
+            );
+            $this->fail('Expected ProviderException');
+        } catch (ProviderException $e) {
+            $this->assertStringStartsWith('anthropic provider error: schema not supported: "#/properties/labels" is a map', $e->getMessage());
+            $this->assertCount(1, $mockHandler);
+        }
+    }
+
+    #[Test]
+    public function generateObject_rejects_additionalProperties_true_without_properties(): void
+    {
+        [, $provider] = $this->fixture(
+            responses: [$this->textOnlyResponse('{}')],
+        );
+
+        $this->expectException(ProviderException::class);
+        $this->expectExceptionMessage('schema not supported: "#" is a map');
+
+        $provider->generateObject(
+            messages: [['role' => 'user', 'content' => 'hi']],
+            schema: ['type' => 'object', 'additionalProperties' => true],
+        );
+    }
+
+    #[Test]
+    public function generateObject_closes_additionalProperties_true_next_to_properties(): void
+    {
+        [, $provider] = $this->fixture(
+            responses: [$this->textOnlyResponse('{"title":"Hello"}')],
+        );
+
+        $provider->generateObject(
+            messages: [['role' => 'user', 'content' => 'hi']],
+            schema: [
+                'type' => 'object',
+                'properties' => ['title' => ['type' => 'string']],
+                'additionalProperties' => true,
+            ],
+        );
+
+        $this->assertFalse($this->lastRequestBody()['output_config']['format']['schema']['additionalProperties'] ?? null);
+    }
+
+    #[Test]
     public function generateObject_sends_the_reasoning_effort(): void
     {
         [, $provider] = $this->fixture(

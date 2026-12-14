@@ -49,7 +49,7 @@ final class AnthropicProvider implements Provider
             ...$this->config->options,
             'outputConfig' => [
                 ...$this->outputConfig(),
-                'format' => ['type' => 'json_schema', 'schema' => self::sanitizeSchema($schema)],
+                'format' => ['type' => 'json_schema', 'schema' => $this->sanitizeSchema($schema)],
             ],
         ];
 
@@ -190,7 +190,7 @@ final class AnthropicProvider implements Provider
      * Moves the constraint keywords Anthropic's structured output rejects into
      * the description and closes objects, after the AI SDK's Anthropic provider.
      */
-    private static function sanitizeSchema(array $schema): array
+    private function sanitizeSchema(array $schema, string $path = '#'): array
     {
         $constraints = [];
 
@@ -212,6 +212,15 @@ final class AnthropicProvider implements Provider
             $schema['description'] = isset($schema['description']) ? $schema['description'] . "\n" . $text : $text;
         }
 
+        $additionalProperties = $schema['additionalProperties'] ?? null;
+
+        if (is_array($additionalProperties) || ($additionalProperties === true && !isset($schema['properties']))) {
+            $this->fail(
+                reason: 'schema not supported: "' . $path . '" is a map, but structured output returns only the keys listed in `properties` – list them there or use an array of key-value objects',
+                httpCode: 400,
+            );
+        }
+
         if (($schema['type'] ?? null) === 'object' || isset($schema['properties'])) {
             $schema['additionalProperties'] = false;
         }
@@ -222,13 +231,19 @@ final class AnthropicProvider implements Provider
         }
 
         foreach (['properties', '$defs', 'definitions', 'anyOf', 'allOf'] as $key) {
-            if (isset($schema[$key]) && is_array($schema[$key])) {
-                $schema[$key] = array_map(fn ($definition) => is_array($definition) ? self::sanitizeSchema($definition) : $definition, $schema[$key]);
+            if (!isset($schema[$key]) || !is_array($schema[$key])) {
+                continue;
+            }
+
+            foreach ($schema[$key] as $name => $definition) {
+                if (is_array($definition)) {
+                    $schema[$key][$name] = $this->sanitizeSchema($definition, $path . '/' . $key . '/' . $name);
+                }
             }
         }
 
         if (isset($schema['items']) && is_array($schema['items'])) {
-            $schema['items'] = self::sanitizeSchema($schema['items']);
+            $schema['items'] = $this->sanitizeSchema($schema['items'], $path . '/items');
         }
 
         return $schema;
