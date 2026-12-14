@@ -110,7 +110,7 @@ class OpenAIProvider implements Provider
 
         if ($reason !== null) {
             $this->fail(
-                reason: $reason . ': finish reason ' . $choice->finishReason,
+                reason: $reason,
                 responseExcerpt: $content,
                 responseId: $response->id,
             );

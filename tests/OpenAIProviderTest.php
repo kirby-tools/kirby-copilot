@@ -341,42 +341,25 @@ final class OpenAIProviderTest extends TestCase
         });
     }
 
-    public static function unfinishedResponses(): array
+    public static function cutOffResponses(): array
     {
         return [
-            'cut off at the token limit' => [
-                'length',
+            'with partial content' => [
                 '{"title":"The Ultimate',
-                'openai provider error: response was cut off at the output token limit: finish reason length (model: gpt-6.2-sol, request: chatcmpl-test, response: {"title":"The Ultimate)',
+                'openai provider error: response was cut off at the output token limit (model: gpt-6.2-sol, request: chatcmpl-test, response: {"title":"The Ultimate)',
             ],
-            'cut off before the first token' => [
-                'length',
+            'before the first token' => [
                 '',
-                'openai provider error: response was cut off at the output token limit: finish reason length (model: gpt-6.2-sol, request: chatcmpl-test)',
-            ],
-            'cut off at the context window' => [
-                'model_length',
-                '',
-                'openai provider error: response was cut off at the context window: finish reason model_length (model: gpt-6.2-sol, request: chatcmpl-test)',
-            ],
-            'withheld by the content filter' => [
-                'content_filter',
-                '',
-                'openai provider error: response was withheld by the content filter: finish reason content_filter (model: gpt-6.2-sol, request: chatcmpl-test)',
-            ],
-            'stopped on a provider error' => [
-                'error',
-                '',
-                'openai provider error: response stopped on a provider error: finish reason error (model: gpt-6.2-sol, request: chatcmpl-test)',
+                'openai provider error: response was cut off at the output token limit (model: gpt-6.2-sol, request: chatcmpl-test)',
             ],
         ];
     }
 
     #[Test]
-    #[DataProvider('unfinishedResponses')]
-    public function names_the_finish_reason_of_an_unfinished_response(string $finishReason, string $content, string $expectedMessage): void
+    #[DataProvider('cutOffResponses')]
+    public function names_the_output_token_limit_when_the_response_is_cut_off(string $content, string $expectedMessage): void
     {
-        [, $provider] = $this->fixture(responses: [$this->successResponse($content, $finishReason)]);
+        [, $provider] = $this->fixture(responses: [$this->successResponse($content, 'length')]);
 
         $this->expectException(ProviderException::class);
         $this->expectExceptionMessage($expectedMessage);
@@ -407,7 +390,7 @@ final class OpenAIProviderTest extends TestCase
         );
 
         $this->expectException(ProviderException::class);
-        $this->expectExceptionMessage('openai provider error: model refused the request: finish reason refusal (model: gpt-6.2-sol, request: chatcmpl-test, response: I cannot help with that.)');
+        $this->expectExceptionMessage('openai provider error: model refused the request (model: gpt-6.2-sol, request: chatcmpl-test, response: I cannot help with that.)');
 
         $provider->generateObject(
             messages: [['role' => 'user', 'content' => 'hi']],

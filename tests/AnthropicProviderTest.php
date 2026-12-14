@@ -131,7 +131,7 @@ final class AnthropicProviderTest extends TestCase
         );
     }
 
-    private function stoppedResponse(string $stopReason, string|null $text = null, array|null $stopDetails = null): Response
+    private function stoppedResponse(string $stopReason, string|null $text = null): Response
     {
         return new Response(
             status: 200,
@@ -143,7 +143,6 @@ final class AnthropicProviderTest extends TestCase
                 'content' => $text !== null ? [['type' => 'text', 'text' => $text]] : [],
                 'model' => ProviderName::Anthropic->defaultModel(),
                 'stop_reason' => $stopReason,
-                'stop_details' => $stopDetails,
                 'usage' => ['input_tokens' => 0, 'output_tokens' => 0],
             ]),
         );
@@ -433,7 +432,7 @@ final class AnthropicProviderTest extends TestCase
         );
 
         $this->expectException(ProviderException::class);
-        $this->expectExceptionMessage('anthropic provider error: response was cut off at the output token limit: stop reason max_tokens (model: claude-sonnet-5-5, request: msg_test, response: {"title":"The Ultimate Guide to)');
+        $this->expectExceptionMessage('anthropic provider error: response was cut off at the output token limit (model: claude-sonnet-5-5, request: msg_test, response: {"title":"The Ultimate Guide to)');
 
         $provider->generateObject(
             messages: [['role' => 'user', 'content' => 'hi']],
@@ -442,14 +441,14 @@ final class AnthropicProviderTest extends TestCase
     }
 
     #[Test]
-    public function generateText_names_the_refusal_and_its_category(): void
+    public function generateText_names_the_refusal(): void
     {
         [, $provider] = $this->fixture(
-            responses: [$this->stoppedResponse('refusal', stopDetails: ['type' => 'refusal', 'category' => 'cyber', 'explanation' => null])],
+            responses: [$this->stoppedResponse('refusal')],
         );
 
         $this->expectException(ProviderException::class);
-        $this->expectExceptionMessage('anthropic provider error: model refused the request: stop reason refusal, category cyber (model: claude-sonnet-5-5, request: msg_test)');
+        $this->expectExceptionMessage('anthropic provider error: model refused the request (model: claude-sonnet-5-5, request: msg_test)');
 
         $provider->generateText(messages: [['role' => 'user', 'content' => 'hi']]);
     }

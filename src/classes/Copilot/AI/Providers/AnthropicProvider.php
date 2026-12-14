@@ -177,10 +177,8 @@ final class AnthropicProvider implements Provider
             return;
         }
 
-        $category = $message->stopDetails?->category;
-
         $this->fail(
-            reason: $reason . ': stop reason ' . $message->stopReason . ($category !== null ? ', category ' . $category : ''),
+            reason: $reason,
             responseExcerpt: $content,
             responseId: $message->id,
         );
