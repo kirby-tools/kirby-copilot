@@ -6,6 +6,7 @@ namespace JohannSchopplich\Copilot\AI\Providers;
 
 use Anthropic\Client as AnthropicClient;
 use Anthropic\Core\Exceptions\APIException;
+use Anthropic\Messages\Message;
 use Anthropic\Messages\TextBlock;
 use Anthropic\Messages\ToolUseBlock;
 use Anthropic\RequestOptions;
@@ -65,6 +66,8 @@ final class AnthropicProvider implements Provider
             );
         }
 
+        $this->assertComplete($message, $this->firstTextBlock($message->content));
+
         foreach ($message->content as $block) {
             if ($block instanceof ToolUseBlock) {
                 return $block->input;
@@ -108,6 +111,9 @@ final class AnthropicProvider implements Provider
             }
         }
 
+        $text = implode('', $textParts);
+        $this->assertComplete($message, $text);
+
         if ($textParts === []) {
             $this->fail(
                 reason: 'response did not contain a text block',
@@ -115,7 +121,7 @@ final class AnthropicProvider implements Provider
             );
         }
 
-        return implode('', $textParts);
+        return $text;
     }
 
     /**
@@ -139,6 +145,26 @@ final class AnthropicProvider implements Provider
             $chatMessages,
             $systemParts !== [] ? implode("\n\n", $systemParts) : null,
         ];
+    }
+
+    private function assertComplete(Message $message, string|null $content): void
+    {
+        $reason = match ($message->stopReason) {
+            'max_tokens' => 'response was cut off at the output token limit',
+            'model_context_window_exceeded' => 'response was cut off at the context window',
+            'refusal' => 'model refused the request',
+            default => null,
+        };
+
+        if ($reason === null) {
+            return;
+        }
+
+        $this->fail(
+            reason: $reason,
+            responseExcerpt: $content,
+            responseId: $message->id,
+        );
     }
 
     private function client(): AnthropicClient

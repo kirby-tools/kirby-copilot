@@ -127,6 +127,26 @@ final class AnthropicProviderTest extends TestCase
         );
     }
 
+    /**
+     * @param list<array<string, mixed>> $content
+     */
+    private function stoppedResponse(string $stopReason, array $content = []): Response
+    {
+        return new Response(
+            status: 200,
+            headers: ['Content-Type' => 'application/json'],
+            body: json_encode([
+                'id' => 'msg_test',
+                'type' => 'message',
+                'role' => 'assistant',
+                'content' => $content,
+                'model' => ProviderName::Anthropic->defaultModel(),
+                'stop_reason' => $stopReason,
+                'usage' => ['input_tokens' => 0, 'output_tokens' => 0],
+            ]),
+        );
+    }
+
     private function errorResponse(int $status): Response
     {
         return new Response(
@@ -333,6 +353,37 @@ final class AnthropicProviderTest extends TestCase
         );
 
         $this->assertSame('hello world', $result);
+    }
+
+    #[Test]
+    public function generate_object_names_the_output_token_limit_when_the_response_is_cut_off(): void
+    {
+        [, $provider] = $this->fixture(
+            responses: [$this->stoppedResponse('max_tokens', [
+                ['type' => 'tool_use', 'id' => 'tool_test', 'name' => 'structured_response', 'input' => ['title' => 'The Ultimate Guide to']],
+            ])],
+        );
+
+        $this->expectException(ProviderException::class);
+        $this->expectExceptionMessage('anthropic provider error: response was cut off at the output token limit (model: claude-sonnet-5, request: msg_test)');
+
+        $provider->generateObject(
+            messages: [['role' => 'user', 'content' => 'hi']],
+            schema: ['type' => 'object'],
+        );
+    }
+
+    #[Test]
+    public function generate_text_names_the_refusal(): void
+    {
+        [, $provider] = $this->fixture(
+            responses: [$this->stoppedResponse('refusal')],
+        );
+
+        $this->expectException(ProviderException::class);
+        $this->expectExceptionMessage('anthropic provider error: model refused the request (model: claude-sonnet-5, request: msg_test)');
+
+        $provider->generateText(messages: [['role' => 'user', 'content' => 'hi']]);
     }
 
     #[Test]

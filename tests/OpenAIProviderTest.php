@@ -54,14 +54,15 @@ final class OpenAIProviderTest extends TestCase
         return [$client, $provider];
     }
 
-    private function successResponse(string $content = '{}'): CreateResponse
+    private function successResponse(string $content = '{}', string $finishReason = 'stop'): CreateResponse
     {
         return CreateResponse::fake([
+            'id' => 'chatcmpl-test',
             'choices' => [
                 [
                     'index' => 0,
                     'message' => ['role' => 'assistant', 'content' => $content],
-                    'finish_reason' => 'stop',
+                    'finish_reason' => $finishReason,
                 ],
             ],
         ]);
@@ -573,6 +574,35 @@ final class OpenAIProviderTest extends TestCase
         } catch (ProviderException) {
             $client->assertSent(Chat::class, 1);
         }
+    }
+
+    public static function cutOffResponses(): array
+    {
+        return [
+            'with partial content' => [
+                '{"title":"The Ultimate',
+                'openai provider error: response was cut off at the output token limit (model: gpt-5.6-terra, request: chatcmpl-test, response: {"title":"The Ultimate)',
+            ],
+            'before the first token' => [
+                '',
+                'openai provider error: response was cut off at the output token limit (model: gpt-5.6-terra, request: chatcmpl-test)',
+            ],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('cutOffResponses')]
+    public function names_the_output_token_limit_when_the_response_is_cut_off(string $content, string $expectedMessage): void
+    {
+        [, $provider] = $this->fixture(responses: [$this->successResponse($content, 'length')]);
+
+        $this->expectException(ProviderException::class);
+        $this->expectExceptionMessage($expectedMessage);
+
+        $provider->generateObject(
+            messages: [['role' => 'user', 'content' => 'hi']],
+            schema: ['type' => 'object'],
+        );
     }
 
     #[Test]

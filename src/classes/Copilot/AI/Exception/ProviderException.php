@@ -25,6 +25,7 @@ final class ProviderException extends Exception
         Throwable|null $previous = null,
     ) {
         $excerpt = $responseExcerpt !== null ? self::shorten($responseExcerpt) : null;
+        $excerpt = $excerpt !== '' ? $excerpt : null;
 
         $context = [];
         if ($model !== null) {
