@@ -20,7 +20,7 @@ export function createWriterRangeSink({
   let from = insertMode === 'replace' ? selection.from : selection.to
   let to = selection.to
   const baseSlice = doc.slice(from, to)
-  const prefix = insertMode === 'append' && !selection.empty ? ' ' : ''
+  const prefix = insertMode === 'append' && /\S/.test(doc.textBetween(from - 1, from)) ? ' ' : ''
   let isRendering = false
 
   // Follows the response format `rich-text`: paragraphs split by blank lines,
@@ -46,8 +46,7 @@ export function createWriterRangeSink({
       const editorModule = await loadEditorModule()
       const slice = result === undefined ? baseSlice : toSlice(String(result), editorModule)
       const transaction = editor.view.state.tr.replaceRange(from, to, slice)
-      // Parsing collapses a leading space, so the one that sets a result apart
-      // from the selection goes in on its own.
+      // Parsing collapses a leading space, so the prefix goes in on its own.
       if (prefix && result !== undefined) transaction.insertText(prefix, from)
       // ProseMirror may widen the replaced range to whole nodes.
       from = transaction.mapping.map(from, -1)
@@ -85,7 +84,7 @@ export function createTextareaRangeSink({
   const from = insertMode === 'replace' ? selection.start : selection.end
   let to = selection.end
   const baseText = input.value.slice(from, to)
-  const prefix = insertMode === 'append' && selection.start !== selection.end ? ' ' : ''
+  const prefix = insertMode === 'append' && /\S/.test(input.value.charAt(from - 1)) ? ' ' : ''
 
   return {
     render(result) {
