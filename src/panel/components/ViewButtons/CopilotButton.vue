@@ -65,7 +65,10 @@ async function initPromptDialog() {
     // A view button's props reach the Panel unresolved, so the server resolves
     // the ones carrying a Kirby query.
     hasKirbyQuery(props.userPrompt) || hasKirbyQuery(props.systemPrompt)
-      ? panel.api.get<{ userPrompt?: string; systemPrompt?: string }>(
+      ? panel.api.get<{
+          userPrompt: string | null;
+          systemPrompt: string | null;
+        }>(
           PLUGIN_BUTTON_OPTIONS_API_ROUTE,
           { path: viewPath },
           undefined,
@@ -80,12 +83,17 @@ async function initPromptDialog() {
     return;
   }
 
+  // The route answers `null` for a prop the blueprint doesn't set, like one
+  // from `panel.viewButtons`, which the button then uses as written.
+  const userPrompt = buttonOptions.userPrompt ?? props.userPrompt;
+  const systemPrompt = buttonOptions.systemPrompt ?? props.systemPrompt;
+
   if (panel.view.path !== viewPath || panel.language.code !== languageCode)
     return;
 
   const promptContext = await openPromptDialog<PromptContext>({
     fields,
-    userPrompt: buttonOptions.userPrompt,
+    userPrompt,
   });
   if (!promptContext) return;
 
@@ -122,7 +130,7 @@ async function initPromptDialog() {
     activeRun = runStructuredGeneration({
       streamOptions: {
         userPrompt: prompt,
-        systemPrompt: buttonOptions.systemPrompt,
+        systemPrompt,
         output: Output.object({ schema: z.object(fieldsSchema) }),
         files,
         logLevel: props.logLevel,
