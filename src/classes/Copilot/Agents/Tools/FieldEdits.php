@@ -334,6 +334,7 @@ final class FieldEdits
         $settings = self::content($edit);
         self::refuseUnknownNames($settings, $field['settings'] ?? [], 'The layout rows');
         $this->refuseSharedFields($settings, $field['settings'] ?? []);
+        $settings = $this->digest->mapFields($field['settings'] ?? [], $settings, FieldInput::paragraph(...));
 
         $form = $kirbyField->attrsForm();
         $form->fill(input: $form->defaults());
