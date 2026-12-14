@@ -56,6 +56,19 @@ describe("keepAgentWrites", () => {
     expect(requests.map(({ method }) => method)).toEqual(["save"]);
     expect(panel.view.timestamp).toBeGreaterThan(VIEW_LOADED_AT);
   });
+
+  it("reloads Kirby's preview view instead of publishing after an agent wrote since it loaded", async () => {
+    const { panel, requests } = createPanel({
+      writtenAt: VIEW_LOADED_AT + 1,
+      viewPath: "pages/notes/preview/changes",
+    });
+
+    await expect(panel.content.publish()).rejects.toThrow(
+      "johannschopplich.copilot.agents.reloaded.instead",
+    );
+
+    expect(requests.map(({ method }) => method)).toEqual(["save"]);
+  });
 });
 
 describe("whenAgentsEnabled", () => {
@@ -98,7 +111,13 @@ async function flushPromises() {
   await new Promise((resolve) => setTimeout(resolve));
 }
 
-function createPanel({ writtenAt }: { writtenAt: number | null }) {
+function createPanel({
+  writtenAt,
+  viewPath = "pages/notes",
+}: {
+  writtenAt: number | null;
+  viewPath?: string;
+}) {
   const requests: { method: string; values: Record<string, unknown> }[] = [];
   const server = {
     latest: { title: "Hello", text: "" },
@@ -110,13 +129,18 @@ function createPanel({ writtenAt }: { writtenAt: number | null }) {
   });
 
   const panel = reactive({
-    api: { get: async () => ({ writtenAt }) },
+    api: {
+      async get(_: string, { model }: { model: string }) {
+        if (model !== "/pages/notes") throw new Error("Not found");
+        return { writtenAt };
+      },
+    },
     view: {
-      path: "pages/notes",
+      path: viewPath,
       timestamp: VIEW_LOADED_AT,
-      props: { versions: loadVersions() },
+      props: { api: "/pages/notes", versions: loadVersions() },
       async reload() {
-        panel.view.props = { versions: loadVersions() };
+        panel.view.props = { api: "/pages/notes", versions: loadVersions() };
         panel.view.timestamp = VIEW_LOADED_AT + 2;
       },
     },

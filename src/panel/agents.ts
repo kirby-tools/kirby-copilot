@@ -149,7 +149,11 @@ async function reloadIfWritten(panel: Panel) {
 async function hasAgentWritten(panel: Panel) {
   const { writtenAt } = await panel.api.get<{ writtenAt: number | null }>(
     PLUGIN_AGENTS_LAST_WRITE_API_ROUTE,
-    { model: panel.view.path, language: panel.language.code ?? undefined },
+    {
+      // Kirby's preview view has a path of its own, but the model view's props.
+      model: panel.view.props.api as string,
+      language: panel.language.code ?? undefined,
+    },
     undefined,
     true,
   );
