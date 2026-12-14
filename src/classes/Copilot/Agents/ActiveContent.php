@@ -7,10 +7,13 @@ namespace JohannSchopplich\Copilot\Agents;
 use Dom\HTMLDocument;
 use DOMDocument;
 use Generator;
+use JohannSchopplich\Copilot\FieldDigest;
+use JohannSchopplich\KirbyTools\FieldNormalizer;
 use Kirby\Cms\App;
 use Kirby\Form\Field;
 use Kirby\Form\Field\BlocksField;
 use Kirby\Form\Field\EntriesField;
+use Kirby\Form\Field\LayoutField;
 use Kirby\Form\FieldClass;
 use Kirby\Form\Fields;
 use Kirby\Form\Form;
@@ -158,7 +161,9 @@ final class ActiveContent
     {
         $urls = [];
         $place = $parentName === null ? "`{$field->name()}`" : "`{$field->name()}` in `{$parentName}`";
-        $isUrlField = in_array($field->type(), ['url', 'link'], true) || ($field instanceof EntriesField && $field->field()['type'] === 'url');
+        $isUrlField = in_array(FieldNormalizer::resolveBaseType($field->type()), ['url', 'link'], true) ||
+            in_array(FieldDigest::coreType($field->type()), ['url', 'link'], true) ||
+            ($field instanceof EntriesField && $field->field()['type'] === 'url');
 
         foreach ($isUrlField ? (array)$value : [] as $url) {
             $scheme = is_string($url) ? self::scriptScheme(html_entity_decode($url, ENT_QUOTES | ENT_HTML5, 'UTF-8')) : null;
@@ -190,26 +195,28 @@ final class ActiveContent
             return;
         }
 
-        switch ($field->type()) {
-            case 'blocks':
-                yield from self::blockForms($field, $value);
-                break;
-            case 'layout':
-                foreach ($value as $layout) {
-                    yield $field->attrsForm()->fill($layout['attrs'] ?? []);
+        // A plugin's field type extends these under a name of its own: a
+        // class extends Kirby's, a definition names Kirby's in `extends`.
+        if ($field instanceof LayoutField) {
+            foreach ($value as $layout) {
+                yield $field->attrsForm()->fill($layout['attrs'] ?? []);
 
-                    foreach ($layout['columns'] ?? [] as $column) {
-                        yield from self::blockForms($field, $column['blocks'] ?? []);
+                foreach ($layout['columns'] ?? [] as $column) {
+                    yield from self::blockForms($field, $column['blocks'] ?? []);
+                }
+            }
+        } elseif ($field instanceof BlocksField) {
+            yield from self::blockForms($field, $value);
+        } elseif ($field instanceof Field) {
+            switch (FieldNormalizer::resolveBaseType($field->type())) {
+                case 'structure':
+                    foreach ($value as $row) {
+                        yield $field->form()->fill(input: $row);
                     }
-                }
-                break;
-            case 'structure':
-                foreach ($value as $row) {
-                    yield $field->form()->fill(input: $row);
-                }
-                break;
-            case 'object':
-                yield $field->form($value);
+                    break;
+                case 'object':
+                    yield $field->form($value);
+            }
         }
     }
 

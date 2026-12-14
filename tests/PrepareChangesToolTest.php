@@ -145,6 +145,39 @@ final class PrepareChangesToolTest extends McpToolTestCase
     }
 
     #[Test]
+    #[TestWith([['type' => 'weblink'], 'javascript:alert(1)', '`home`'], 'extending the url field')]
+    #[TestWith([['type' => 'outlink'], 'javascript:alert(1)', '`home`'], 'mapped onto url')]
+    #[TestWith([['type' => 'maskedlink'], 'javascript:alert(1)', '`home`'], 'extending the url field, mapped onto text')]
+    #[TestWith([['type' => 'url'], 'javascript:alert(1)', '`home`'], 'core url mapped onto text')]
+    #[TestWith([['type' => 'linklist', 'fields' => ['url' => ['type' => 'url']]], [['url' => 'javascript:alert(1)']], '`url` in `home`'], 'extending the structure field')]
+    #[TestWith([['type' => 'contact', 'fields' => ['url' => ['type' => 'url']]], ['url' => 'javascript:alert(1)'], '`url` in `home`'], 'extending the object field')]
+    #[TestWith([['type' => 'grid', 'fieldsets' => ['button' => ['fields' => ['link' => ['type' => 'link']]]]], [['columns' => [['width' => '1/1', 'blocks' => [['type' => 'button', 'content' => ['link' => 'javascript:alert(1)']]]]]]], '`link` in `home`'], 'extending the layout field class')]
+    public function refuses_a_script_url_in_a_field_of_a_plugin_type(array $field, mixed $value, string $place): void
+    {
+        App::plugin('test/links', extends: [
+            'fields' => [
+                'weblink' => ['extends' => 'url'],
+                'maskedlink' => ['extends' => 'url'],
+                'outlink' => [],
+                'linklist' => ['extends' => 'structure'],
+                'contact' => ['extends' => 'object'],
+                'grid' => GridField::class
+            ],
+            'johannschopplich.copilot' => ['fieldTypes' => ['outlink' => 'url', 'maskedlink' => 'text', 'url' => 'text', 'grid' => 'layout']]
+        ]);
+        $props = $this->props(['blueprints' => ['pages/note' => ['fields' => ['home' => $field]]]]);
+
+        $result = $this->callTool('prepare_changes', [
+            'model' => 'notes/first',
+            'etag' => $this->read(props: $props)['etag'],
+            'fields' => ['home' => $value]
+        ], $props);
+
+        $this->assertTrue($result['isError']);
+        $this->assertStringStartsWith("{$place} contains a `javascript:` URL", $result['content'][0]['text']);
+    }
+
+    #[Test]
     public function writes_a_field_whose_plugin_maps_its_type_onto_a_core_type(): void
     {
         App::plugin('test/rating', extends: [
