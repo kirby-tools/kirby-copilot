@@ -33,7 +33,10 @@ return [
                     return null;
                 }
 
-                return PanelFields::forModel($this->model())[strtolower($this->field)] ?? $this->field;
+                $name = strtolower($this->field);
+                $props = PanelFields::forModel($this->model())[$name] ?? null;
+
+                return $props === null ? $this->field : PanelFields::normalize([$name => $props])[$name];
             },
             'isFieldTranslatable' => function () {
                 // TODO: Drop K4 compat in v4 – use `Blueprint::field()` once Kirby 5 is the floor; Kirby 4 matches the case.

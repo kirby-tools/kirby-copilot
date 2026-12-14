@@ -2,6 +2,7 @@
 
 declare(strict_types = 1);
 
+use Kirby\Cms\App;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\Attributes\Test;
@@ -45,5 +46,25 @@ final class CopilotSectionTest extends ApiRouteTestCase
         ]);
 
         $this->assertTrue($kirby->page('test')->blueprint()->section('copilot')->isFieldTranslatable());
+    }
+
+    #[Test]
+    public function resolves_a_plugin_field_to_the_core_type_its_plugin_maps_it_onto(): void
+    {
+        App::plugin('test/rating', extends: [
+            'fields' => ['rating' => []],
+            'johannschopplich.copilot' => ['fieldTypes' => ['rating' => 'number']]
+        ]);
+        $kirby = self::bootApp([
+            'blueprints' => ['pages/default' => ['sections' => [
+                'copilot' => ['type' => 'copilot', 'field' => 'stars'],
+                'content' => ['type' => 'fields', 'fields' => ['stars' => ['type' => 'rating']]]
+            ]]],
+            'site' => ['children' => [['slug' => 'test']]]
+        ]);
+
+        $field = $kirby->page('test')->blueprint()->section('copilot')->field();
+
+        $this->assertSame('number', $field['type']);
     }
 }
