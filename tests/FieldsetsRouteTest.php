@@ -53,6 +53,31 @@ final class FieldsetsRouteTest extends ApiRouteTestCase
     }
 
     #[Test]
+    public function lists_the_block_types_of_a_nested_blocks_field_as_kirby_resolves_them(): void
+    {
+        $result = $this->callFieldsetsRoute([
+            'blocks/test-nested' => [
+                'fields' => [
+                    'default' => ['type' => 'blocks'],
+                    'none' => ['type' => 'blocks', 'fieldsets' => 'none'],
+                    'grouped' => ['type' => 'blocks', 'fieldsets' => [
+                        'text' => ['label' => 'Text', 'type' => 'group', 'fieldsets' => ['heading', 'text']],
+                        'media' => ['label' => 'Media', 'type' => 'group', 'fieldsets' => ['image']],
+                    ]],
+                ],
+            ],
+        ]);
+
+        $fields = $this->findBlock($result, 'test-nested')['fields'];
+        $this->assertSame(
+            ['code', 'gallery', 'heading', 'image', 'line', 'list', 'markdown', 'quote', 'text', 'video'],
+            $fields['default']['fieldsets']
+        );
+        $this->assertSame([], $fields['none']['fieldsets']);
+        $this->assertSame(['heading', 'text', 'image'], $fields['grouped']['fieldsets']);
+    }
+
+    #[Test]
     public function translates_i18n_labels(): void
     {
         $result = $this->callFieldsetsRoute([

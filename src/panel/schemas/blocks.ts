@@ -42,13 +42,17 @@ export function generateBlockSchema(
     .describe(schemaDescription);
 }
 
-export function generateKirbyBlocksSchema(fieldsets: KirbyFieldset[]) {
+export function generateKirbyBlocksSchema(
+  fieldsets: KirbyFieldset[],
+  /** Every type a nested blocks field may allow. */
+  nestedFieldsets = fieldsets,
+) {
   if (!Array.isArray(fieldsets) || fieldsets.length === 0) {
     throw new Error("Invalid fieldsets configuration");
   }
 
   const context: SchemaContext = {
-    fieldsets,
+    fieldsets: nestedFieldsets,
     // Context is omitted to prevent infinite recursion (self-referential blocks)
     // and to keep the generated JSON schema small for AI structured output.
     generateBlockSchema: (fieldset) => generateBlockSchema(fieldset),

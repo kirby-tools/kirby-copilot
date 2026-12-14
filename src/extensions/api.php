@@ -6,6 +6,7 @@ use JohannSchopplich\Copilot\Agents\Consent;
 use JohannSchopplich\Copilot\Agents\McpGuard;
 use JohannSchopplich\Copilot\AI\CurlProxyTransport;
 use JohannSchopplich\Copilot\AI\Proxy;
+use JohannSchopplich\Copilot\FieldDigest;
 use JohannSchopplich\Copilot\PanelContext;
 use JohannSchopplich\Copilot\PanelFields;
 use JohannSchopplich\Copilot\ViewButtonOptions;
@@ -13,6 +14,7 @@ use JohannSchopplich\Licensing\LicensePanel;
 use JohannSchopplich\Licensing\Licenses;
 use Kirby\Cms\App;
 use Kirby\Cms\Blueprint;
+use Kirby\Cms\Fieldsets;
 use Kirby\Cms\Find;
 use Kirby\Cms\Language;
 use Kirby\Exception\InvalidArgumentException;
@@ -78,7 +80,7 @@ return [
             'method' => 'GET',
             'action' => function () use ($kirby) {
                 // Use `Blueprint::extend()` + `Blueprint::fieldsProps()` instead of
-                // `Fieldsets::factory()`, which internally evaluates computed field
+                // `Fieldset::toArray()`, whose form evaluates computed field
                 // properties (e.g. query-based options) and crashes without a model.
 
                 $blockBlueprints = [];
@@ -157,6 +159,12 @@ return [
 
                                 if (isset($field['fields']) && is_array($field['fields'])) {
                                     $field['fields'] = $normalizeFieldProps($field['fields']);
+                                }
+
+                                // A blueprint may leave the block types to Kirby's default or group them.
+                                if (isset($field['type']) && FieldDigest::coreType($field['type']) === 'blocks') {
+                                    $fieldsets = $field['fieldsets'] ?? null;
+                                    $field['fieldsets'] = Fieldsets::factory(is_string($fieldsets) ? [] : $fieldsets)->keys();
                                 }
                             }
 

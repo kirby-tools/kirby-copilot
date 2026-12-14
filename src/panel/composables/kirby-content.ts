@@ -81,7 +81,10 @@ async function resolveFieldsets(
 export function useBlocks() {
   async function getZodSchema(fieldConfig: KirbyBlocksFieldProps) {
     const { generateKirbyBlocksSchema } = await loadAISDK();
-    return generateKirbyBlocksSchema(await resolveFieldsets(fieldConfig));
+    return generateKirbyBlocksSchema(
+      await resolveFieldsets(fieldConfig),
+      await resolveFieldsets(),
+    );
   }
 
   return {
@@ -95,6 +98,7 @@ export function useLayouts() {
     return generateKirbyLayoutsSchema(
       await resolveFieldsets(fieldConfig),
       fieldConfig,
+      await resolveFieldsets(),
     );
   }
 

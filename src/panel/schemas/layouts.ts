@@ -8,6 +8,8 @@ import { generateBlockSchema } from "./blocks";
 export function generateKirbyLayoutsSchema(
   fieldsets: KirbyFieldset[],
   fieldConfig: Partial<KirbyLayoutFieldProps> = {},
+  /** Every type a nested blocks field may allow. */
+  nestedFieldsets = fieldsets,
 ) {
   if (!fieldsets || fieldsets.length === 0) {
     throw new Error("No fieldsets available for layout schema generation");
@@ -17,7 +19,7 @@ export function generateKirbyLayoutsSchema(
   const layoutWidths = extractLayoutWidths(layouts);
 
   const context: SchemaContext = {
-    fieldsets,
+    fieldsets: nestedFieldsets,
     // Context is omitted to prevent infinite recursion (self-referential blocks)
     // and to keep the generated JSON schema small for AI structured output.
     generateBlockSchema: (fieldset) => generateBlockSchema(fieldset),

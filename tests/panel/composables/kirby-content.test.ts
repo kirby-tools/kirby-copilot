@@ -33,7 +33,9 @@ const heading = fieldset({
 const accordion = fieldset({
   type: "accordion",
   name: "Accordion",
-  fields: { body: field({ type: "blocks", name: "body" }) },
+  fields: {
+    body: field({ type: "blocks", name: "body", fieldsets: ["note"] }),
+  },
 });
 
 vi.stubGlobal("window", {
@@ -66,6 +68,23 @@ it("getZodSchema leaves out a block type Kirby disables", async () => {
   expect(() =>
     schema.parse({ type: "heading", content: { text: "Hi" } }),
   ).toThrow();
+});
+
+it("getZodSchema gives a blocks field in a block the block types its outer field does not allow", async () => {
+  const schema = await useBlocks().getZodSchema(
+    field({
+      type: "blocks",
+      name: "sections",
+      fieldsets: ["accordion"],
+    }) as unknown as KirbyBlocksFieldProps,
+  );
+  const accordionWith = (type: string) => ({
+    type: "accordion",
+    content: { body: [{ type, content: { text: "Hi" } }] },
+  });
+
+  expect(() => schema.parse(accordionWith("note"))).not.toThrow();
+  expect(() => schema.parse(accordionWith("heading"))).toThrow();
 });
 
 it("getBlockSchemaContext gives a blocks field in a structure row its block types", async () => {
