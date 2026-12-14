@@ -73,6 +73,13 @@ vi.mock("../../../src/panel/utils/ai", () => ({
       createAnthropic: mockCreateAnthropic,
       createGoogle: mockCreateGoogle,
       createMistral: mockCreateMistral,
+      wrapLanguageModel: ({
+        model,
+        middleware,
+      }: {
+        model: object;
+        middleware: unknown;
+      }) => ({ ...model, middleware }),
     }),
 }));
 

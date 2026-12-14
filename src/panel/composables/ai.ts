@@ -30,6 +30,7 @@ import {
 } from "../utils/content";
 import { CopilotError } from "../utils/error";
 import { createHtmlChunking } from "../utils/html-chunking";
+import { jsonToolMiddleware } from "../utils/json-tool";
 import { parseGatewayPrefix } from "../utils/models";
 import { watchForProxyError } from "../utils/proxy";
 import { resolvePlaceholders } from "../utils/template";
@@ -232,7 +233,7 @@ export async function resolveLanguageModel({
 
   // Support for OpenAI-compatible gateways that don't support `/v1/responses`,
   // e.g. Cloudflare AI Gateway.
-  const model =
+  const providerModel =
     provider === "openai" && providerConfig.api === "chat"
       ? (api as OpenAIProvider).chat(modelId)
       : api.languageModel(modelId);
@@ -244,6 +245,14 @@ export async function resolveLanguageModel({
   const providerOptions = isObject(providerConfig.options)
     ? { [provider]: providerConfig.options }
     : undefined;
+  const { wrapLanguageModel } = await loadAISDK();
+  const model =
+    provider === "anthropic"
+      ? wrapLanguageModel({
+          model: providerModel,
+          middleware: jsonToolMiddleware,
+        })
+      : providerModel;
 
   return {
     model,
