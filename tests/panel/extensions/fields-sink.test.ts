@@ -152,6 +152,21 @@ it('gives the blocks in a row of a structure field their IDs', async () => {
   expect(row.body[0]!.id).toBeTypeOf('string')
 })
 
+it('gives the blocks of a field that joins again after a change by hand new IDs', async () => {
+  const output = () => ({ body: [{ type: 'text', content: { text: 'Hi' } }] })
+  content.value = { ...content.value, body: [] }
+  selectedFieldNames.value = ['body']
+  const result = await run(output())
+  const [generated] = content.value.body as [KirbyBlock]
+  content.value = { ...content.value, body: [{ ...generated, content: { text: 'Mine' } }] }
+  selectedFieldNames.value = ['body']
+
+  await run(output(), result)
+
+  const blocks = content.value.body as KirbyBlock[]
+  expect(new Set(blocks.map((block) => block.id)).size).toBe(2)
+})
+
 it('describes a block type once when two selected blocks fields allow it', async () => {
   const text = field({ type: 'text', name: 'text', label: 'Text' })
   const blocksSink = createFieldsSink({

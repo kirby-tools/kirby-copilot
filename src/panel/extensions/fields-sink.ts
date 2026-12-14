@@ -111,7 +111,12 @@ export function createFieldsSink({
           continue
         }
 
-        const value = normalizeValue(field, fieldResult!.value)
+        // A field that joins again holds the blocks of its earlier join.
+        const value = normalizeValue(
+          field,
+          fieldResult!.value,
+          `${field.name}#${joinCounts[field.name]}`,
+        )
 
         fieldsContent[field.name] =
           field.type === 'layout' || field.type === 'blocks'
