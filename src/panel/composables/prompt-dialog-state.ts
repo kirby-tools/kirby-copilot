@@ -4,14 +4,26 @@ import { createGlobalState } from "./state";
 
 export const usePromptDialogState = createGlobalState(() => {
   const prompt = ref("");
+  // A predefined prompt is no draft of the editor.
+  let predefinedPrompt = "";
   const files = ref<File[]>([]);
   const selectedFieldNames = ref<string[]>([]);
   const insertOption = ref<NonNullable<PromptContext["insertMode"]>>("replace");
 
   function reset(initialPrompt = "") {
-    prompt.value = initialPrompt;
+    predefinePrompt(initialPrompt);
     files.value = [];
     resetSelection();
+  }
+
+  function predefinePrompt(text: string) {
+    predefinedPrompt = text;
+    prompt.value = text;
+  }
+
+  function dropUntouchedPredefinedPrompt() {
+    if (prompt.value === predefinedPrompt) prompt.value = "";
+    predefinedPrompt = "";
   }
 
   function resetSelection() {
@@ -26,5 +38,7 @@ export const usePromptDialogState = createGlobalState(() => {
     insertOption,
     reset,
     resetSelection,
+    predefinePrompt,
+    dropUntouchedPredefinedPrompt,
   };
 });
