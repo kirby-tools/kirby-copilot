@@ -15,11 +15,14 @@ use JohannSchopplich\Copilot\AI\Exception\ProviderException;
 use JohannSchopplich\Copilot\AI\ProviderConfig;
 use JohannSchopplich\Copilot\AI\ProviderName;
 use JohannSchopplich\Copilot\AI\Providers\AnthropicProvider;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class AnthropicProviderTest extends TestCase
 {
+    private const SCHEMA = ['type' => 'object', 'properties' => ['ok' => ['type' => 'boolean']]];
+
     /** @var list<array{request: \Psr\Http\Message\RequestInterface, response: mixed, error: mixed, options: array<string, mixed>}> */
     private array $sentRequests = [];
 
@@ -150,15 +153,15 @@ final class AnthropicProviderTest extends TestCase
     public function generateObject_returns_the_decoded_json_text(): void
     {
         [, $provider] = $this->fixture(
-            responses: [$this->textOnlyResponse('{"greeting":"hello"}')],
+            responses: [$this->textOnlyResponse('{"ok":true}')],
         );
 
         $result = $provider->generateObject(
             messages: [['role' => 'user', 'content' => 'hi']],
-            schema: ['type' => 'object'],
+            schema: self::SCHEMA,
         );
 
-        $this->assertSame(['greeting' => 'hello'], $result);
+        $this->assertSame(['ok' => true], $result);
     }
 
     #[Test]
@@ -173,7 +176,7 @@ final class AnthropicProviderTest extends TestCase
                 ['role' => 'system', 'content' => 'You are a helpful assistant.'],
                 ['role' => 'user', 'content' => 'hi'],
             ],
-            schema: ['type' => 'object'],
+            schema: self::SCHEMA,
         );
 
         $body = $this->lastRequestBody();
@@ -240,8 +243,17 @@ final class AnthropicProviderTest extends TestCase
         }
     }
 
+    public static function objectsWithoutProperties(): array
+    {
+        return [
+            'additionalProperties true' => [['additionalProperties' => true]],
+            'no additionalProperties'   => [['type' => 'object']],
+        ];
+    }
+
     #[Test]
-    public function generateObject_rejects_additionalProperties_true_without_properties(): void
+    #[DataProvider('objectsWithoutProperties')]
+    public function generateObject_rejects_an_object_without_properties(array $schema): void
     {
         [, $provider] = $this->fixture(
             responses: [$this->textOnlyResponse('{}')],
@@ -252,12 +264,21 @@ final class AnthropicProviderTest extends TestCase
 
         $provider->generateObject(
             messages: [['role' => 'user', 'content' => 'hi']],
-            schema: ['type' => 'object', 'additionalProperties' => true],
+            schema: $schema,
         );
     }
 
+    public static function openAdditionalProperties(): array
+    {
+        return [
+            'true'            => [true],
+            'an empty schema' => [[]],
+        ];
+    }
+
     #[Test]
-    public function generateObject_closes_additionalProperties_true_next_to_properties(): void
+    #[DataProvider('openAdditionalProperties')]
+    public function generateObject_closes_open_additionalProperties_next_to_properties(bool|array $additionalProperties): void
     {
         [, $provider] = $this->fixture(
             responses: [$this->textOnlyResponse('{"title":"Hello"}')],
@@ -268,7 +289,7 @@ final class AnthropicProviderTest extends TestCase
             schema: [
                 'type' => 'object',
                 'properties' => ['title' => ['type' => 'string']],
-                'additionalProperties' => true,
+                'additionalProperties' => $additionalProperties,
             ],
         );
 
@@ -285,7 +306,7 @@ final class AnthropicProviderTest extends TestCase
 
         $provider->generateObject(
             messages: [['role' => 'user', 'content' => 'hi']],
-            schema: ['type' => 'object'],
+            schema: self::SCHEMA,
         );
 
         $this->assertSame('medium', $this->lastRequestBody()['output_config']['effort'] ?? null);
@@ -327,7 +348,7 @@ final class AnthropicProviderTest extends TestCase
 
         $provider->generateObject(
             messages: [['role' => 'user', 'content' => 'hi']],
-            schema: ['type' => 'object'],
+            schema: self::SCHEMA,
         );
 
         $body = $this->lastRequestBody();
@@ -348,7 +369,7 @@ final class AnthropicProviderTest extends TestCase
         try {
             $provider->generateObject(
                 messages: [['role' => 'user', 'content' => 'hi']],
-                schema: ['type' => 'object'],
+                schema: self::SCHEMA,
             );
             $this->fail('Expected ProviderException');
         } catch (ProviderException $e) {
@@ -367,7 +388,7 @@ final class AnthropicProviderTest extends TestCase
 
         $provider->generateObject(
             messages: [['role' => 'user', 'content' => 'hi']],
-            schema: ['type' => 'object'],
+            schema: self::SCHEMA,
         );
 
         $this->assertSame('claude-opus-5', $this->lastRequestBody()['model'] ?? null);
@@ -383,7 +404,7 @@ final class AnthropicProviderTest extends TestCase
 
         $provider->generateObject(
             messages: [['role' => 'user', 'content' => 'hi']],
-            schema: ['type' => 'object'],
+            schema: self::SCHEMA,
         );
 
         $body = $this->lastRequestBody();
@@ -416,7 +437,7 @@ final class AnthropicProviderTest extends TestCase
 
         $provider->generateObject(
             messages: [['role' => 'user', 'content' => 'hi']],
-            schema: ['type' => 'object'],
+            schema: self::SCHEMA,
         );
     }
 

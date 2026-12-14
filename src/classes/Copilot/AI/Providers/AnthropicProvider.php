@@ -213,8 +213,12 @@ final class AnthropicProvider implements Provider
         }
 
         $additionalProperties = $schema['additionalProperties'] ?? null;
+        $isPropertylessObject = !isset($schema['properties']) &&
+            $additionalProperties !== false &&
+            (($schema['type'] ?? null) === 'object' || $additionalProperties !== null);
 
-        if (is_array($additionalProperties) || ($additionalProperties === true && !isset($schema['properties']))) {
+        // An empty `additionalProperties` schema allows any value, like `true`.
+        if ((is_array($additionalProperties) && $additionalProperties !== []) || $isPropertylessObject) {
             $this->fail(
                 reason: 'schema not supported: "' . $path . '" is a map, but structured output returns only the keys listed in `properties` – list them there or use an array of key-value objects',
                 httpCode: 400,
