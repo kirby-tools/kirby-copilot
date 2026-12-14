@@ -105,6 +105,7 @@ tabs:
               medium: Medium (default)
               high: High
               xhigh: Extra high
+              max: Maximum
             help: Controls the depth of reasoning applied during content generation. The effort is translated to each provider's native reasoning controls automatically – models without reasoning support ignore the setting.
 
       - width: 1/3
