@@ -97,6 +97,17 @@ final class ResolverTest extends ApiRouteTestCase
     }
 
     #[Test]
+    public function forProvider_falls_back_to_the_default_base_url_for_an_empty_baseUrl(): void
+    {
+        $resolver = new Resolver(
+            defaultProvider: ProviderName::Mistral,
+            providers: ['mistral' => ['baseUrl' => '']],
+        );
+
+        $this->assertSame(ProviderName::Mistral->defaultBaseUrl(), $resolver->forProvider(ProviderName::Mistral)->baseUrl);
+    }
+
+    #[Test]
     public function forProvider_returns_each_provider_its_own_config(): void
     {
         $resolver = new Resolver(
