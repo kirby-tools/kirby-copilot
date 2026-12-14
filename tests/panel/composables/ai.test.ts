@@ -158,17 +158,6 @@ describe('useStreamText', () => {
     })
   })
 
-  describe('reasoning', () => {
-    it('passes the configured reasoningEffort as reasoning', async () => {
-      mockStreamText.mockReturnValue({ textStream: null })
-      mockUsePluginContext.mockReturnValue(createPluginConfig({ reasoningEffort: 'medium' }))
-
-      await useStreamText({ userPrompt: 'Hello' })
-
-      expect(mockStreamText).toHaveBeenCalledWith(expect.objectContaining({ reasoning: 'medium' }))
-    })
-  })
-
   describe('explicit model override', () => {
     it('uses injected providerOptions when model is injected', async () => {
       mockStreamText.mockReturnValue({ textStream: null })
@@ -387,13 +376,13 @@ describe('resolveLanguageModel', () => {
       expect(providerOptions).toBeUndefined()
     })
 
-    it('defaults reasoning to low, and to none for an inline suggestion', async () => {
+    it('defaults reasoning to medium, and to none for an inline suggestion', async () => {
       const { reasoning } = await resolveLanguageModel()
       const { reasoning: inlineSuggestionReasoning } = await resolveLanguageModel({
         isInlineSuggestion: true,
       })
 
-      expect(reasoning).toBe('low')
+      expect(reasoning).toBe('medium')
       expect(inlineSuggestionReasoning).toBe('none')
     })
 

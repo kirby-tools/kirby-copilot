@@ -22,7 +22,7 @@ Anthropicmodel: claude-sonnet-5
 
 ----
 
-Reasoningeffort: low
+Reasoningeffort: medium
 
 ----
 
