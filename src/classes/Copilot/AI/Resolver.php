@@ -34,19 +34,8 @@ final readonly class Resolver
             );
         }
 
-        $providerName = strtolower((string)$config['provider']);
-        $defaultProvider = ProviderName::tryFrom($providerName);
-
-        if ($defaultProvider === null) {
-            // TODO: Drop K4 compat in v4 – use named arg `message:` once Kirby 5 is the floor.
-            throw new InvalidArgumentException(
-                'Unknown provider "' . $providerName . '" – set "johannschopplich.copilot.provider" to one of: ' .
-                implode(', ', array_column(ProviderName::cases(), 'value'))
-            );
-        }
-
         return new self(
-            defaultProvider: $defaultProvider,
+            defaultProvider: ProviderName::fromOption($config['provider']),
             providers: ProviderName::normalizeProviders($config['providers'] ?? null),
         );
     }
