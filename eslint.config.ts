@@ -4,16 +4,30 @@ const editorAssetMessage =
   "The editor ships in the `editor` asset, reach it through `loadEditorModule()`.";
 
 const lazyAssetSources = [
+  "src/panel/schemas/**",
   "src/panel/components/PromptEditor/editor.ts",
   "src/panel/components/PromptEditor/plugins/**",
 ];
 
 const lazyAssetImports = {
+  paths: [
+    {
+      name: "zod",
+      message: "zod ships in the `ai` asset, reach it through `loadAISDK()`.",
+      allowTypeImports: true,
+    },
+  ],
   patterns: [
     {
       regex: "^prosemirror-",
       message:
         "ProseMirror ships in the `editor` asset, reach it through `loadEditorModule()`.",
+      allowTypeImports: true,
+    },
+    {
+      group: ["**/schemas/*"],
+      message:
+        "The schemas ship in the `ai` asset, reach them through `loadAISDK()`.",
       allowTypeImports: true,
     },
     {

@@ -5,10 +5,10 @@ import type {
   KirbyLayoutFieldProps,
 } from "kirby-types";
 import type { PropType } from "vue";
+import type { z } from "zod";
 import type { LogLevel } from "../../constants";
 import type { PromptContext } from "../../types";
 import { ref, useContent, usePanel } from "kirbyuse";
-import { z } from "zod";
 import {
   ensurePlaygroundApiKey,
   runStructuredGeneration,
@@ -17,7 +17,6 @@ import {
   useModelFields,
 } from "../../composables";
 import { PLUGIN_BUTTON_OPTIONS_API_ROUTE } from "../../constants";
-import { fieldToZodSchema } from "../../schemas/fields";
 import { loadAISDK, openPromptDialog } from "../../utils";
 
 const props = defineProps({
@@ -100,6 +99,7 @@ async function initPromptDialog() {
   try {
     const { getZodSchema: getBlocksZodSchema } = useBlocks();
     const { getZodSchema: getLayoutZodSchema } = useLayouts();
+    const { fieldToZodSchema, Output, z } = await loadAISDK();
 
     const fieldsSchema: Record<string, z.ZodType> = {};
 
@@ -114,8 +114,6 @@ async function initPromptDialog() {
     }
 
     const _currentContent = { ...currentContent.value };
-
-    const { Output } = await loadAISDK();
 
     activeRun = runStructuredGeneration({
       streamOptions: {

@@ -1,11 +1,8 @@
 import { loadPluginModule } from "kirbyuse";
 import { usePluginContext } from "../composables/plugin";
 
-export type AISDKModule = typeof import("@ai-sdk/anthropic") &
-  typeof import("@ai-sdk/google") &
-  typeof import("@ai-sdk/mistral") &
-  typeof import("@ai-sdk/openai") &
-  typeof import("ai");
+/** The AI SDK and the zod schema builders, which stay out of the Panel bundle until a run needs them. */
+export type AISDKModule = typeof import("../../assets/ai");
 
 let sdk: AISDKModule | undefined;
 

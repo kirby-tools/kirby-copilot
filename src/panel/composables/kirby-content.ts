@@ -6,8 +6,7 @@ import type {
 } from "kirby-types";
 import type { KirbyFieldset } from "../types";
 import { PLUGIN_FIELDSETS_API_ROUTE } from "../constants";
-import { generateKirbyBlocksSchema } from "../schemas/blocks";
-import { generateKirbyLayoutsSchema } from "../schemas/layouts";
+import { loadAISDK } from "../utils/ai";
 import { usePluginContext } from "./plugin";
 
 let fieldsets: KirbyFieldset[] | undefined;
@@ -62,6 +61,7 @@ export function useBlocks() {
       );
     }
 
+    const { generateKirbyBlocksSchema } = await loadAISDK();
     return generateKirbyBlocksSchema(currentFieldsets);
   }
 
@@ -96,6 +96,7 @@ export function useLayouts() {
       );
     }
 
+    const { generateKirbyLayoutsSchema } = await loadAISDK();
     return generateKirbyLayoutsSchema(currentFieldsets, fieldConfig);
   }
 

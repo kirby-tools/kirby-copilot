@@ -231,3 +231,13 @@ export const DEFAULT_PROMPT_TEMPLATES: Record<
     },
   ],
 };
+
+/**
+ * - UI elements without content: gap, headline, info, line
+ * - Reference types the model cannot resolve: files, pages, users
+ * - Fields the editor never sees: hidden
+ */
+export const EXCLUDED_FIELD_TYPES = new Set(
+  /// keep-sorted
+  ["files", "gap", "headline", "hidden", "info", "line", "pages", "users"],
+);

@@ -18,6 +18,10 @@ vi.stubGlobal("window", {
   panel: { api: { get: vi.fn(async () => [note, heading]) } },
 });
 
+vi.mock("../../../src/panel/utils/ai", () => ({
+  loadAISDK: () => import("../../../src/assets/ai"),
+}));
+
 vi.mock("../../../src/panel/composables/plugin", () => ({
   usePluginContext: async () => ({ config: {} }),
 }));

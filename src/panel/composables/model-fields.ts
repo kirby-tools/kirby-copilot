@@ -1,7 +1,9 @@
 import type { KirbyFieldProps } from "kirby-types";
 import { usePanel } from "kirbyuse";
-import { PLUGIN_MODEL_FIELDS_API_ROUTE } from "../constants";
-import { EXCLUDED_FIELD_TYPES } from "../schemas/fields";
+import {
+  EXCLUDED_FIELD_TYPES,
+  PLUGIN_MODEL_FIELDS_API_ROUTE,
+} from "../constants";
 
 const modelFieldsCache = new Map<string, KirbyFieldProps[]>();
 

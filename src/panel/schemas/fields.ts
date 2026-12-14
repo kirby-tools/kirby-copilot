@@ -14,17 +14,7 @@ import type {
 import type { SchemaBuilder, SchemaContext } from "./types";
 import { z } from "zod";
 import fieldHints from "../../field-hints.json";
-
-/**
- * Field types excluded from AI generation:
- * - UI elements without content: gap, headline, info, line
- * - Reference types the model cannot resolve: files, pages, users
- * - Fields the editor never sees: hidden
- */
-export const EXCLUDED_FIELD_TYPES = new Set(
-  /// keep-sorted
-  ["files", "gap", "headline", "hidden", "info", "line", "pages", "users"],
-);
+import { EXCLUDED_FIELD_TYPES } from "../constants";
 
 const FIELD_TYPE_TO_SCHEMA: Record<string, SchemaBuilder> = {
   text: (field) =>
