@@ -1,5 +1,29 @@
 import antfu from "@antfu/eslint-config";
 
+const editorAssetMessage =
+  "The editor ships in the `editor` asset, reach it through `loadEditorModule()`.";
+
+const lazyAssetSources = [
+  "src/panel/components/PromptEditor/editor.ts",
+  "src/panel/components/PromptEditor/plugins/**",
+];
+
+const lazyAssetImports = {
+  patterns: [
+    {
+      regex: "^prosemirror-",
+      message:
+        "ProseMirror ships in the `editor` asset, reach it through `loadEditorModule()`.",
+      allowTypeImports: true,
+    },
+    {
+      group: ["**/PromptEditor/editor", "**/PromptEditor/plugins/*"],
+      message: editorAssetMessage,
+      allowTypeImports: true,
+    },
+  ],
+};
+
 export default antfu({
   stylistic: false,
   unocss: true,
@@ -13,14 +37,43 @@ export default antfu({
     vueVersion: 2,
   },
   ignores: ["**/vendor/**", "assets/**", "index.js"],
-}).append({
-  files: ["**/*.vue"],
-  rules: {
-    // Ignore rules clashing with Prettier.
-    "vue/html-closing-bracket-newline": "off",
-    "vue/html-indent": "off",
-    "vue/html-self-closing": "off",
-    "vue/multiline-html-element-content-newline": "off",
-    "vue/singleline-html-element-content-newline": "off",
+}).append(
+  {
+    files: ["**/*.vue"],
+    rules: {
+      // Ignore rules clashing with Prettier.
+      "vue/html-closing-bracket-newline": "off",
+      "vue/html-indent": "off",
+      "vue/html-self-closing": "off",
+      "vue/multiline-html-element-content-newline": "off",
+      "vue/singleline-html-element-content-newline": "off",
+    },
   },
-});
+  {
+    files: ["src/panel/**"],
+    ignores: lazyAssetSources,
+    rules: {
+      "ts/no-restricted-imports": ["error", lazyAssetImports],
+    },
+  },
+  {
+    files: ["src/panel/components/PromptEditor/**"],
+    ignores: lazyAssetSources,
+    rules: {
+      "ts/no-restricted-imports": [
+        "error",
+        {
+          ...lazyAssetImports,
+          patterns: [
+            ...lazyAssetImports.patterns,
+            {
+              group: ["./editor", "./plugins/*"],
+              message: editorAssetMessage,
+              allowTypeImports: true,
+            },
+          ],
+        },
+      ],
+    },
+  },
+);

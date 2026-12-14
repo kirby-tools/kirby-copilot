@@ -1,6 +1,7 @@
 import type { WriterMarkContext, WriterMarkExtension } from "kirby-types";
 import type { EditorState, Transaction } from "prosemirror-state";
-import { DOMParser } from "prosemirror-model";
+import type { EditorModule } from "../../utils/editor";
+import { loadEditorModule } from "../../utils/editor";
 import { streamTextToField } from "../shared";
 
 interface CopilotMark extends WriterMarkExtension {
@@ -9,11 +10,12 @@ interface CopilotMark extends WriterMarkExtension {
     text: string,
     cursorPosition: number,
     context: WriterMarkContext,
+    editorModule: EditorModule,
   ) => {
     tr: Transaction;
     newPosition: number;
   };
-  _openPromptDialog: (context: WriterMarkContext) => void;
+  _openPromptDialog: (context: WriterMarkContext) => Promise<void>;
 }
 
 export const copilot: CopilotMark = {
@@ -47,6 +49,7 @@ export const copilot: CopilotMark = {
     text: string,
     cursorPosition: number,
     context: WriterMarkContext,
+    { DOMParser }: EditorModule,
   ) {
     const position = cursorPosition;
 
@@ -97,7 +100,9 @@ export const copilot: CopilotMark = {
     return { tr, newPosition: position + text.length };
   },
 
-  _openPromptDialog(this: CopilotMark, context: WriterMarkContext) {
+  async _openPromptDialog(this: CopilotMark, context: WriterMarkContext) {
+    // Loaded up front, so each streamed chunk inserts synchronously.
+    const editorModule = await loadEditorModule();
     const { state } = this.editor!;
     const { from, to } = state.selection;
 
@@ -133,6 +138,7 @@ export const copilot: CopilotMark = {
         text,
         cursorPosition,
         context,
+        editorModule,
       );
 
       cursorPosition = newPosition;
@@ -157,6 +163,7 @@ export const copilot: CopilotMark = {
         text,
         cursorPosition,
         context,
+        editorModule,
       );
       cursorPosition = newPosition;
       view.dispatch(newTr);

@@ -1,21 +1,11 @@
 <script setup lang="ts">
+import type { EditorView } from "prosemirror-view";
+import type { EditorModule } from "../../utils/editor";
 import type { SkillSuggestState } from "./plugins/skill-suggest";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "kirbyuse";
-import { EditorState, TextSelection } from "prosemirror-state";
-import { EditorView } from "prosemirror-view";
 import { generateRandomId } from "utilful";
 import { filterSkills, useSkills } from "../../composables/skills";
-import {
-  createDocFromText,
-  createEditorPlugins,
-  createPlaceholderPlugin,
-  getPlainText,
-} from "./editor";
-import {
-  commitSkillSuggestion,
-  computeDropdownPosition,
-  setSkillSuggestSelectedIndex,
-} from "./plugins/skill-suggest";
+import { loadEditorModule } from "../../utils/editor";
 import SkillSuggestDropdown from "./SkillSuggestDropdown.vue";
 
 const props = defineProps({
@@ -40,10 +30,14 @@ const emit = defineEmits<{
 }>();
 
 const editor = ref<HTMLDivElement>();
-let view: EditorView | undefined;
+let loadedEditor:
+  | {
+      module: EditorModule;
+      view: EditorView;
+      placeholder: ReturnType<EditorModule["createPlaceholderPlugin"]>;
+    }
+  | undefined;
 let updatingFromProp = false;
-
-const placeholder = createPlaceholderPlugin(props.placeholder);
 
 const listboxId = `k-copilot-skill-suggest-${generateRandomId(8)}`;
 
@@ -57,8 +51,21 @@ const filteredSkills = computed(() =>
     : [],
 );
 
-onMounted(() => {
+onMounted(async () => {
+  const module = await loadEditorModule();
+  // The composer may close while the asset loads.
   if (!editor.value) return;
+
+  const {
+    createDocFromText,
+    createEditorPlugins,
+    createPlaceholderPlugin,
+    EditorState,
+    EditorView,
+    getPlainText,
+    TextSelection,
+  } = module;
+  const placeholder = createPlaceholderPlugin(props.placeholder);
 
   const doc = createDocFromText(props.value);
   const state = EditorState.create({
@@ -80,10 +87,10 @@ onMounted(() => {
     }),
   });
 
-  view = new EditorView(editor.value, {
+  const view = new EditorView(editor.value, {
     state,
     dispatchTransaction(tr) {
-      if (!view) return;
+      if (!loadedEditor) return;
       const newState = view.state.apply(tr);
       view.updateState(newState);
 
@@ -92,6 +99,8 @@ onMounted(() => {
       }
     },
   });
+
+  loadedEditor = { module, view, placeholder };
 
   view.dom.addEventListener("focus", onEditorFocus);
   view.dom.addEventListener("blur", onEditorBlur);
@@ -105,17 +114,19 @@ onMounted(() => {
 onBeforeUnmount(() => {
   window.removeEventListener("scroll", onViewportChange, true);
   window.removeEventListener("resize", onViewportChange);
-  view?.dom.removeEventListener("focus", onEditorFocus);
-  view?.dom.removeEventListener("blur", onEditorBlur);
-  view?.destroy();
-  view = undefined;
+  loadedEditor?.view.dom.removeEventListener("focus", onEditorFocus);
+  loadedEditor?.view.dom.removeEventListener("blur", onEditorBlur);
+  loadedEditor?.view.destroy();
+  loadedEditor = undefined;
 });
 
 // Sync external value changes into ProseMirror.
 watch(
   () => props.value,
   (newValue) => {
-    if (!view) return;
+    if (!loadedEditor) return;
+    const { module, view } = loadedEditor;
+    const { createDocFromText, getPlainText, TextSelection } = module;
     const currentText = getPlainText(view.state);
     if (currentText === newValue) return;
 
@@ -134,20 +145,23 @@ watch(
 watch(
   () => props.placeholder,
   (newText) => {
-    if (!view) return;
-    placeholder.setPlaceholder(newText);
-    view.dispatch(view.state.tr);
+    if (!loadedEditor) return;
+    loadedEditor.placeholder.setPlaceholder(newText);
+    loadedEditor.view.dispatch(loadedEditor.view.state.tr);
   },
 );
 
 // Skills load asynchronously – repaint token decorations when they arrive.
-watch(skills, () => view?.dispatch(view.state.tr));
+watch(skills, () => loadedEditor?.view.dispatch(loadedEditor.view.state.tr));
 
 function onViewportChange() {
-  if (!view || !suggestState.value.isOpen) return;
+  if (!loadedEditor || !suggestState.value.isOpen) return;
   suggestState.value = {
     ...suggestState.value,
-    ...computeDropdownPosition(view, suggestState.value.from),
+    ...loadedEditor.module.computeDropdownPosition(
+      loadedEditor.view,
+      suggestState.value.from,
+    ),
   };
 }
 
@@ -165,24 +179,22 @@ function onSuggestStateChange(next: SkillSuggestState) {
 }
 
 function onSuggestCommit(index: number) {
-  if (!view) return;
   const skill = filteredSkills.value[index];
-  if (!skill) return;
-  commitSkillSuggestion(view, skill.id);
+  if (!loadedEditor || !skill) return;
+  loadedEditor.module.commitSkillSuggestion(loadedEditor.view, skill.id);
 }
 
 function onDropdownSelect(id: string) {
-  if (!view) return;
-  commitSkillSuggestion(view, id);
+  loadedEditor?.module.commitSkillSuggestion(loadedEditor.view, id);
 }
 
 function onDropdownHover(index: number) {
-  if (!view) return;
-  setSkillSuggestSelectedIndex(view, index);
+  loadedEditor?.module.setSkillSuggestSelectedIndex(loadedEditor.view, index);
 }
 
 function insertAtCursor(textToInsert: string) {
-  if (!view) return;
+  if (!loadedEditor) return;
+  const { view } = loadedEditor;
   const { from, to } = view.state.selection;
   const tr = view.state.tr.insertText(textToInsert, from, to).scrollIntoView();
   view.dispatch(tr);
@@ -190,15 +202,17 @@ function insertAtCursor(textToInsert: string) {
 }
 
 function getCursorOffset(): number {
-  if (!view) return 0;
+  if (!loadedEditor) return 0;
+  const { view } = loadedEditor;
   const { head } = view.state.selection;
   return view.state.doc.textBetween(0, head, "\n").length;
 }
 
 function focus() {
-  if (!view) return;
+  if (!loadedEditor) return;
+  const { module, view } = loadedEditor;
   const { doc } = view.state;
-  const tr = view.state.tr.setSelection(TextSelection.atEnd(doc));
+  const tr = view.state.tr.setSelection(module.TextSelection.atEnd(doc));
   view.dispatch(tr);
   view.focus();
 }
