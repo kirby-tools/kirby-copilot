@@ -729,6 +729,12 @@ final class PrepareChangesToolTest extends McpToolTestCase
     }
 
     #[Test]
+    public function tells_an_open_user_view_that_no_agent_wrote(): void
+    {
+        $this->assertNull($this->lastWrite('users/ada', props: $this->props()));
+    }
+
+    #[Test]
     public function tells_only_the_view_of_the_language_an_agent_wrote(): void
     {
         $props = $this->multilang();

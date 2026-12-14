@@ -9,15 +9,15 @@ export function useModelFields() {
   const panel = usePanel();
 
   async function getModelFields() {
-    const { path: id } = panel.view;
+    const { path } = panel.view;
 
-    if (modelFieldsCache.has(id)) {
-      return modelFieldsCache.get(id)!;
+    if (modelFieldsCache.has(path)) {
+      return modelFieldsCache.get(path)!;
     }
 
     const fields = await panel.api.get<Record<string, KirbyFieldProps>>(
       PLUGIN_MODEL_FIELDS_API_ROUTE,
-      { id },
+      { path },
       undefined,
       // Avoid showing Panel loading indicator.
       true,
@@ -30,7 +30,7 @@ export function useModelFields() {
         !field.hidden,
     );
 
-    modelFieldsCache.set(id, filteredFields);
+    modelFieldsCache.set(path, filteredFields);
     return filteredFields;
   }
 

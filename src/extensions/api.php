@@ -10,7 +10,6 @@ use JohannSchopplich\Copilot\PanelContext;
 use JohannSchopplich\Copilot\PanelFields;
 use JohannSchopplich\Copilot\ViewButtonOptions;
 use JohannSchopplich\KirbyTools\FieldResolver;
-use JohannSchopplich\KirbyTools\ModelResolver;
 use JohannSchopplich\Licensing\LicensePanel;
 use JohannSchopplich\Licensing\Licenses;
 use Kirby\Cms\App;
@@ -18,7 +17,6 @@ use Kirby\Cms\Blueprint;
 use Kirby\Cms\Find;
 use Kirby\Cms\Language;
 use Kirby\Exception\InvalidArgumentException;
-use Kirby\Exception\NotFoundException;
 use Kirby\Toolkit\I18n;
 use Kirby\Toolkit\Str;
 
@@ -186,19 +184,7 @@ return [
             'pattern' => '__copilot__/model-fields',
             'method' => 'GET',
             'action' => function () use ($kirby) {
-                $id = $kirby->request()->query()->get('id');
-
-                if (!is_string($id) || $id === '') {
-                    // TODO: Drop K4 compat in v4 – use named arg `message:` once Kirby 5 is the floor.
-                    throw new InvalidArgumentException('Missing "id" query parameter');
-                }
-
-                $model = ModelResolver::resolveFromPath($id);
-
-                if ($model === null) {
-                    // TODO: Drop K4 compat in v4 – use named arg `message:` once Kirby 5 is the floor.
-                    throw new NotFoundException('No model found for id: ' . $id);
-                }
+                $model = Find::parent((string)$kirby->request()->query()->get('path'));
 
                 return PanelFields::normalize(FieldResolver::resolveModelFields($model));
             }
@@ -250,8 +236,7 @@ return [
                 'method' => 'GET',
                 'action' => function () use ($kirby) {
                     $query = $kirby->request()->query();
-                    $path = $query->get('model') ?? '';
-                    $model = ModelResolver::resolveFromPath($path) ?? throw new NotFoundException(message: 'No model found for path: ' . $path);
+                    $model = Find::parent((string)$query->get('model'));
                     $code = $query->get('language');
 
                     return [
