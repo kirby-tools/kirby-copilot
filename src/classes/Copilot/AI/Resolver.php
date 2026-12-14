@@ -15,6 +15,7 @@ final readonly class Resolver
     public function __construct(
         public ProviderName $defaultProvider,
         public array $providers,
+        public string|null $reasoningEffort = null,
     ) {
     }
 
@@ -22,10 +23,14 @@ final readonly class Resolver
     {
         $kirby = App::instance();
         $config = $kirby->option('johannschopplich.copilot', []);
+        $reasoningEffort = $config['reasoningEffort'] ?? null;
 
         return new self(
             defaultProvider: ProviderName::fromOption($config['provider'] ?? null),
             providers: ProviderName::normalizeProviders($config['providers'] ?? null),
+            // Sent as set, without the Panel's default or the AI SDK's mapping,
+            // so a value the model rejects fails with the provider's own error.
+            reasoningEffort: is_string($reasoningEffort) && $reasoningEffort !== 'provider-default' ? $reasoningEffort : null,
         );
     }
 
@@ -60,6 +65,7 @@ final readonly class Resolver
             // Zero, which a mistyped value casts to, would reach Guzzle as no
             // timeout at all.
             timeout: $timeout > 0 ? $timeout : ProviderConfig::DEFAULT_TIMEOUT,
+            reasoningEffort: $this->reasoningEffort,
         );
     }
 }

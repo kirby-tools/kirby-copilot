@@ -25,6 +25,26 @@ final class ResolverTest extends ApiRouteTestCase
         $this->assertSame(ProviderName::Google, $resolver->defaultProvider);
     }
 
+    public static function reasoningEffortOptions(): array
+    {
+        return [
+            'null'             => [null, null],
+            'a level'          => ['high', 'high'],
+            'provider-default' => ['provider-default', null],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('reasoningEffortOptions')]
+    public function fromKirbyOptions_resolves_the_reasoningEffort_option(string|null $option, string|null $expected): void
+    {
+        self::bootApp(['options' => ['johannschopplich.copilot' => ['reasoningEffort' => $option]]]);
+
+        $resolver = Resolver::fromKirbyOptions();
+
+        $this->assertSame($expected, $resolver->forProvider(ProviderName::OpenAI)->reasoningEffort);
+    }
+
     #[Test]
     public function fromKirbyOptions_throws_for_an_unknown_provider(): void
     {

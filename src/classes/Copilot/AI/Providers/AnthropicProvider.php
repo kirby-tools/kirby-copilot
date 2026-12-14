@@ -47,7 +47,7 @@ final class AnthropicProvider implements Provider
             'system' => $system,
             ...$this->config->options,
             'outputConfig' => [
-                ...($this->config->options['outputConfig'] ?? []),
+                ...$this->outputConfig(),
                 'format' => ['type' => 'json_schema', 'schema' => self::sanitizeSchema($schema)],
             ],
         ];
@@ -87,6 +87,11 @@ final class AnthropicProvider implements Provider
             'system' => $system,
             ...$this->config->options,
         ];
+        $outputConfig = $this->outputConfig();
+
+        if ($outputConfig !== []) {
+            $request['outputConfig'] = $outputConfig;
+        }
 
         try {
             $message = $this->client()->messages->create(...$request);
@@ -136,6 +141,17 @@ final class AnthropicProvider implements Provider
         return [
             $chatMessages,
             $systemParts !== [] ? implode("\n\n", $systemParts) : null,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function outputConfig(): array
+    {
+        return [
+            ...($this->config->reasoningEffort !== null ? ['effort' => $this->config->reasoningEffort] : []),
+            ...($this->config->options['outputConfig'] ?? []),
         ];
     }
 

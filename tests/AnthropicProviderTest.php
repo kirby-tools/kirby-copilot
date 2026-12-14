@@ -32,6 +32,7 @@ final class AnthropicProviderTest extends TestCase
         array $responses,
         array $options = [],
         string|null $model = null,
+        string|null $reasoningEffort = null,
     ): array {
         $mockHandler = new MockHandler($responses);
         $stack = HandlerStack::create($mockHandler);
@@ -45,7 +46,7 @@ final class AnthropicProviderTest extends TestCase
         );
 
         $provider = new AnthropicProvider(
-            config: new ProviderConfig(apiKey: 'sk-ant-test', model: $model, options: $options),
+            config: new ProviderConfig(apiKey: 'sk-ant-test', model: $model, options: $options, reasoningEffort: $reasoningEffort),
             client: $client,
         );
 
@@ -198,11 +199,53 @@ final class AnthropicProviderTest extends TestCase
     }
 
     #[Test]
-    public function generateObject_keeps_the_output_format_next_to_an_outputConfig_option(): void
+    public function generateObject_sends_the_reasoning_effort(): void
+    {
+        [, $provider] = $this->fixture(
+            responses: [$this->textOnlyResponse('{"ok":true}')],
+            reasoningEffort: 'medium',
+        );
+
+        $provider->generateObject(
+            messages: [['role' => 'user', 'content' => 'hi']],
+            schema: ['type' => 'object'],
+        );
+
+        $this->assertSame('medium', $this->lastRequestBody()['output_config']['effort'] ?? null);
+    }
+
+    #[Test]
+    public function generateText_sends_no_output_config_without_a_reasoning_effort(): void
+    {
+        [, $provider] = $this->fixture(
+            responses: [$this->textOnlyResponse('hello')],
+        );
+
+        $provider->generateText(messages: [['role' => 'user', 'content' => 'hi']]);
+
+        $this->assertArrayNotHasKey('output_config', $this->lastRequestBody());
+    }
+
+    #[Test]
+    public function generateText_sends_the_reasoning_effort(): void
+    {
+        [, $provider] = $this->fixture(
+            responses: [$this->textOnlyResponse('hello')],
+            reasoningEffort: 'high',
+        );
+
+        $provider->generateText(messages: [['role' => 'user', 'content' => 'hi']]);
+
+        $this->assertSame(['effort' => 'high'], $this->lastRequestBody()['output_config'] ?? null);
+    }
+
+    #[Test]
+    public function generateObject_lets_an_outputConfig_effort_override_the_reasoning_effort_and_keeps_the_output_format(): void
     {
         [, $provider] = $this->fixture(
             responses: [$this->textOnlyResponse('{"ok":true}')],
             options: ['outputConfig' => ['effort' => 'low']],
+            reasoningEffort: 'high',
         );
 
         $provider->generateObject(

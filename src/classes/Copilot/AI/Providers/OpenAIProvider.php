@@ -53,6 +53,7 @@ class OpenAIProvider implements Provider
                     'schema' => $schema,
                 ],
             ],
+            ...$this->reasoningEffortParameter(),
             ...$this->config->options,
         ];
 
@@ -77,12 +78,20 @@ class OpenAIProvider implements Provider
         $request = [
             'model' => $this->model(),
             'messages' => $messages,
+            ...$this->reasoningEffortParameter(),
             ...$this->config->options,
         ];
 
         $response = $this->withRetry(fn () => $this->client()->chat()->create($request));
 
         return $this->textContent($response);
+    }
+
+    private function reasoningEffortParameter(): array
+    {
+        return $this->config->reasoningEffort !== null
+            ? ['reasoning_effort' => $this->config->reasoningEffort]
+            : [];
     }
 
     /**
@@ -140,7 +149,7 @@ class OpenAIProvider implements Provider
         return $this->client ?? OpenAI::factory()
             ->withApiKey($this->apiKey())
             ->withBaseUri($this->baseUrl())
-            ->withHttpClient(new ErrorBodyNormalizer($this->config->httpClient()))
+            ->withHttpClient(new ResponseBodyNormalizer($this->config->httpClient()))
             ->make();
     }
 

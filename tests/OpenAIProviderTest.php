@@ -9,10 +9,10 @@ use GuzzleHttp\Psr7\Response;
 use JohannSchopplich\Copilot\AI\Exception\ProviderException;
 use JohannSchopplich\Copilot\AI\ProviderConfig;
 use JohannSchopplich\Copilot\AI\ProviderName;
-use JohannSchopplich\Copilot\AI\Providers\ErrorBodyNormalizer;
 use JohannSchopplich\Copilot\AI\Providers\GeminiProvider;
 use JohannSchopplich\Copilot\AI\Providers\MistralProvider;
 use JohannSchopplich\Copilot\AI\Providers\OpenAIProvider;
+use JohannSchopplich\Copilot\AI\Providers\ResponseBodyNormalizer;
 use OpenAI\Client as OpenAIClient;
 use OpenAI\Exceptions\ErrorException;
 use OpenAI\Resources\Chat;
@@ -38,11 +38,12 @@ final class OpenAIProviderTest extends TestCase
         array|null $responses = null,
         Closure|null $sleep = null,
         array $options = [],
+        string|null $reasoningEffort = null,
     ): array {
         $client = new ClientFake($responses ?? [$this->successResponse($content)]);
 
         $provider = new $providerClass(
-            config: new ProviderConfig(apiKey: 'sk-test', model: $model, options: $options),
+            config: new ProviderConfig(apiKey: 'sk-test', model: $model, options: $options, reasoningEffort: $reasoningEffort),
             client: $client,
             sleep: $sleep,
         );
@@ -81,7 +82,7 @@ final class OpenAIProviderTest extends TestCase
 
         return OpenAI::factory()
             ->withApiKey('sk-test')
-            ->withHttpClient(new ErrorBodyNormalizer(
+            ->withHttpClient(new ResponseBodyNormalizer(
                 new GuzzleClient(['handler' => HandlerStack::create($handler)]),
             ))
             ->make();
@@ -337,6 +338,112 @@ final class OpenAIProviderTest extends TestCase
             return $method === 'create' &&
                 ($parameters['reasoning_effort'] ?? null) === 'low';
         });
+    }
+
+    #[Test]
+    public function sends_no_reasoning_effort_without_one(): void
+    {
+        [$client, $provider] = $this->fixture();
+
+        $provider->generateText(messages: [['role' => 'user', 'content' => 'hi']]);
+
+        $client->assertSent(Chat::class, function (string $method, array $parameters): bool {
+            return !array_key_exists('reasoning_effort', $parameters);
+        });
+    }
+
+    #[Test]
+    public function sends_the_reasoning_effort(): void
+    {
+        [$client, $provider] = $this->fixture(reasoningEffort: 'high');
+
+        $provider->generateText(messages: [['role' => 'user', 'content' => 'hi']]);
+
+        $client->assertSent(Chat::class, function (string $method, array $parameters): bool {
+            return ($parameters['reasoning_effort'] ?? null) === 'high';
+        });
+    }
+
+    #[Test]
+    public function a_reasoning_effort_option_overrides_the_reasoning_effort(): void
+    {
+        [$client, $provider] = $this->fixture(
+            options: ['reasoning_effort' => 'low'],
+            reasoningEffort: 'high',
+        );
+
+        $provider->generateObject(
+            messages: [['role' => 'user', 'content' => 'hi']],
+            schema: ['type' => 'object'],
+        );
+
+        $client->assertSent(Chat::class, function (string $method, array $parameters): bool {
+            return ($parameters['reasoning_effort'] ?? null) === 'low';
+        });
+    }
+
+    #[Test]
+    public function joins_the_text_chunks_of_a_mistral_reasoning_response(): void
+    {
+        $provider = new MistralProvider(
+            config: new ProviderConfig(apiKey: 'sk-test'),
+            client: $this->clientAnswering(200, json_encode([
+                'id' => 'chatcmpl-test',
+                'object' => 'chat.completion',
+                'created' => 0,
+                'model' => 'mistral-medium-latest',
+                'choices' => [[
+                    'index' => 0,
+                    'message' => [
+                        'role' => 'assistant',
+                        'content' => [
+                            ['type' => 'thinking', 'thinking' => [['type' => 'text', 'text' => 'The user wants a greeting.']]],
+                            ['type' => 'text', 'text' => '{"greeting":'],
+                            ['type' => 'text', 'text' => '"hello"}'],
+                        ],
+                    ],
+                    'finish_reason' => 'stop',
+                ]],
+                'usage' => ['prompt_tokens' => 1, 'completion_tokens' => 1, 'total_tokens' => 2],
+            ])),
+        );
+
+        $result = $provider->generateObject(
+            messages: [['role' => 'user', 'content' => 'hi']],
+            schema: ['type' => 'object'],
+        );
+
+        $this->assertSame(['greeting' => 'hello'], $result);
+    }
+
+    #[Test]
+    public function fails_a_mistral_reasoning_response_without_a_text_chunk(): void
+    {
+        $provider = new MistralProvider(
+            config: new ProviderConfig(apiKey: 'sk-test'),
+            client: $this->clientAnswering(200, json_encode([
+                'id' => 'chatcmpl-test',
+                'object' => 'chat.completion',
+                'created' => 0,
+                'model' => 'mistral-medium-latest',
+                'choices' => [[
+                    'index' => 0,
+                    'message' => [
+                        'role' => 'assistant',
+                        'content' => [
+                            ['type' => 'thinking', 'thinking' => [['type' => 'text', 'text' => 'The user wants a greeting.']]],
+                        ],
+                    ],
+                    'finish_reason' => 'stop',
+                ]],
+                'usage' => ['prompt_tokens' => 1, 'completion_tokens' => 1, 'total_tokens' => 2],
+            ])),
+        );
+
+        $this->expectException(ProviderException::class);
+        $this->expectExceptionMessage('response did not contain text content');
+
+        $provider->generateText(messages: [['role' => 'user', 'content' => 'hi']]);
     }
 
     /**

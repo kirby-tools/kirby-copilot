@@ -12,6 +12,7 @@ final readonly class ProviderConfig
 
     /**
      * @param array<string, mixed> $options Provider-specific pass-through options merged into the request payload
+     * @param string|null $reasoningEffort The `reasoningEffort` option as set, which an effort in `$options` overrides
      */
     public function __construct(
         public string|null $apiKey = null,
@@ -19,6 +20,7 @@ final readonly class ProviderConfig
         public string|null $baseUrl = null,
         public array $options = [],
         public int $timeout = self::DEFAULT_TIMEOUT,
+        public string|null $reasoningEffort = null,
     ) {
     }
 
