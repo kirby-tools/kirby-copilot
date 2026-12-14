@@ -10,4 +10,4 @@ export interface SchemaContext {
 export type SchemaBuilder = (
   field: KirbyAnyFieldProps,
   context?: SchemaContext,
-) => z.ZodType;
+) => z.ZodType | undefined;

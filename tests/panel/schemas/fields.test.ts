@@ -276,7 +276,7 @@ describe("fieldToZodSchema", () => {
   });
 
   describe("complex fields", () => {
-    it("accepts rows matching `fields` and any row without `fields` for a structure field", () => {
+    it("accepts rows matching `fields` for a structure field", () => {
       const withFields = assertSchema(
         fieldToZodSchema(
           field({
@@ -294,24 +294,13 @@ describe("fieldToZodSchema", () => {
           }),
         ),
       );
-      const withoutFields = assertSchema(
-        fieldToZodSchema(
-          field({
-            type: "structure",
-            label: "Items",
-            name: "items",
-            // Intentionally omit fields to test fallback.
-          }) as any,
-        ),
-      );
 
       expect(() =>
         withFields.parse([{ title: "Item", description: "Desc" }]),
       ).not.toThrow();
-      expect(() => withoutFields.parse([{ custom: "data" }])).not.toThrow();
     });
 
-    it("accepts an object matching `fields` and any object without `fields` for an object field", () => {
+    it("accepts an object matching `fields` for an object field", () => {
       const withFields = assertSchema(
         fieldToZodSchema(
           field({
@@ -329,21 +318,40 @@ describe("fieldToZodSchema", () => {
           }),
         ),
       );
-      const withoutFields = assertSchema(
-        fieldToZodSchema(
-          field({
-            type: "object",
-            label: "Data",
-            name: "data",
-            // Intentionally omit fields to test fallback.
-          }) as any,
-        ),
-      );
 
       expect(() =>
         withFields.parse({ title: "Test", enabled: true }),
       ).not.toThrow();
-      expect(() => withoutFields.parse({ custom: "value" })).not.toThrow();
+    });
+
+    it.each(["structure", "object"])(
+      "leaves out a %s field without `fields`",
+      (type) => {
+        expect(
+          fieldToZodSchema(field({ type, label: "Data", name: "data" }) as any),
+        ).toBeUndefined();
+      },
+    );
+
+    it("leaves out a blocks field without block schemas from a structure row", () => {
+      const schema = assertSchema(
+        fieldToZodSchema(
+          field({
+            type: "structure",
+            label: "Sections",
+            name: "sections",
+            fields: {
+              title: field({ type: "text", label: "Title", name: "title" }),
+              body: field({ type: "blocks", label: "Body", name: "body" }),
+            },
+          }),
+        ),
+      );
+
+      expect(() => schema.parse([{ title: "Intro" }])).not.toThrow();
+      expect(() =>
+        schema.parse([{ title: "Intro", body: [{ type: "text" }] }]),
+      ).toThrow();
     });
 
     it("enforces min and max on an entries field", () => {

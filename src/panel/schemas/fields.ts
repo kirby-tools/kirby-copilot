@@ -119,21 +119,18 @@ const FIELD_TYPE_TO_SCHEMA: Record<string, SchemaBuilder> = {
 
   link: (field) => z.string().describe(`"${field.label}", ${fieldHints.link}`),
 
+  // Without `fields` or block schemas, a field has no shape a provider's
+  // strict mode accepts.
   structure: (field, context) => {
     const objectSchema = createNestedFieldsSchema(
       field as KirbyStructureFieldProps,
       context,
     );
-
-    if (objectSchema) {
-      return z
-        .array(objectSchema)
-        .describe(`"${field.label}", ${fieldHints.structureWithFields}`);
-    }
+    if (!objectSchema) return;
 
     return z
-      .array(z.record(z.string(), z.string()))
-      .describe(`"${field.label}", ${fieldHints.structure}`);
+      .array(objectSchema)
+      .describe(`"${field.label}", ${fieldHints.structureWithFields}`);
   },
 
   object: (field, context) => {
@@ -141,16 +138,11 @@ const FIELD_TYPE_TO_SCHEMA: Record<string, SchemaBuilder> = {
       field as KirbyObjectFieldProps,
       context,
     );
+    if (!objectSchema) return;
 
-    if (objectSchema) {
-      return objectSchema.describe(
-        `"${field.label}", ${fieldHints.objectWithFields}`,
-      );
-    }
-
-    return z
-      .record(z.string(), z.string())
-      .describe(`"${field.label}", ${fieldHints.object}`);
+    return objectSchema.describe(
+      `"${field.label}", ${fieldHints.objectWithFields}`,
+    );
   },
 
   blocks: (field, context) => {
@@ -158,11 +150,7 @@ const FIELD_TYPE_TO_SCHEMA: Record<string, SchemaBuilder> = {
     const availableFieldsets = context?.fieldsets;
     const generateBlockSchema = context?.generateBlockSchema;
 
-    if (!availableFieldsets?.length || !generateBlockSchema) {
-      return z
-        .array(z.record(z.string(), z.unknown()))
-        .describe(`"${field.label}", ${fieldHints.blocks}`);
-    }
+    if (!availableFieldsets?.length || !generateBlockSchema) return;
 
     let nestedFieldsets = availableFieldsets;
     if (_field.fieldsets) {
@@ -179,11 +167,7 @@ const FIELD_TYPE_TO_SCHEMA: Record<string, SchemaBuilder> = {
       .map((fieldset) => generateBlockSchema(fieldset))
       .filter((schema) => schema != null);
 
-    if (blockSchemas.length === 0) {
-      return z
-        .array(z.record(z.string(), z.unknown()))
-        .describe(`"${field.label}", ${fieldHints.blocks}`);
-    }
+    if (blockSchemas.length === 0) return;
 
     const blockUnion =
       blockSchemas.length > 1 ? z.union(blockSchemas) : blockSchemas[0]!;
@@ -203,8 +187,9 @@ const FIELD_TYPE_TO_SCHEMA: Record<string, SchemaBuilder> = {
       label: field.label || "Entry",
     };
 
-    const innerFieldSchemaBuilder = FIELD_TYPE_TO_SCHEMA[innerField.type]!;
-    const innerSchema = innerFieldSchemaBuilder(tempField);
+    const innerSchema = FIELD_TYPE_TO_SCHEMA[innerField.type]!(tempField);
+    if (!innerSchema) return;
+
     let arraySchema = z.array(innerSchema);
 
     if (_field.min != null) arraySchema = arraySchema.min(_field.min);
@@ -219,6 +204,7 @@ const FIELD_TYPE_TO_SCHEMA: Record<string, SchemaBuilder> = {
   },
 };
 
+/** Leaves out a blocks field, itself or nested, without a `context` to build its block schemas. */
 export function fieldToZodSchema(
   field: KirbyFieldProps,
   context?: SchemaContext,
@@ -231,6 +217,7 @@ export function fieldToZodSchema(
   }
 
   let schema = schemaBuilder(field, context);
+  if (!schema) return;
 
   const guidance = [
     field.help && `Help: ${field.help}`,
