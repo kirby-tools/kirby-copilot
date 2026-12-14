@@ -249,6 +249,21 @@ final class OpenAIProviderTest extends TestCase
     }
 
     #[Test]
+    public function reads_a_google_base_url_as_the_native_api_root(): void
+    {
+        $provider = new GeminiProvider(
+            // Refuses the connection, whose error names the URL.
+            config: new ProviderConfig(apiKey: 'sk-test', baseUrl: 'http://127.0.0.1:1/v1beta'),
+            sleep: static fn () => null,
+        );
+
+        $this->expectException(ProviderException::class);
+        $this->expectExceptionMessage('for http://127.0.0.1:1/v1beta/openai/chat/completions');
+
+        $provider->generateText(messages: [['role' => 'user', 'content' => 'hi']]);
+    }
+
+    #[Test]
     public function uses_provider_config_model_when_set(): void
     {
         [$client, $provider] = $this->fixture(model: 'gpt-5.4');

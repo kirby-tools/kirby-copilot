@@ -15,7 +15,13 @@ use JohannSchopplich\Copilot\AI\ProviderName;
  */
 final class GeminiProvider extends OpenAIProvider
 {
-    public const DEFAULT_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta/openai';
+    public const DEFAULT_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta';
+
+    protected function baseUrl(): string
+    {
+        // The `baseUrl` is the root of Gemini's native API, which the Panel calls.
+        return rtrim(parent::baseUrl(), '/') . '/openai';
+    }
 
     protected function providerName(): ProviderName
     {
