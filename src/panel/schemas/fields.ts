@@ -322,12 +322,15 @@ function createNumericSchema(
   );
 }
 
+/** Collects the option values as the text Kirby stores. */
+function resolveOptionValues(field: KirbyOptionsFieldProps): string[] {
+  return (field.options ?? [])
+    .map((option) => (option.value == null ? "" : String(option.value)))
+    .filter(Boolean);
+}
+
 function createSingleSelectionSchema(field: KirbyOptionsFieldProps) {
-  const values = (field.options ?? [])
-    .map((option) => option.value)
-    .filter(
-      (value): value is string => typeof value === "string" && Boolean(value),
-    );
+  const values = resolveOptionValues(field);
 
   if (values.length > 0) {
     return z
@@ -339,11 +342,7 @@ function createSingleSelectionSchema(field: KirbyOptionsFieldProps) {
 }
 
 function createMultipleSelectionSchema(field: KirbyOptionsFieldProps) {
-  const values = (field.options ?? [])
-    .map((option) => option.value)
-    .filter(
-      (value): value is string => typeof value === "string" && Boolean(value),
-    );
+  const values = resolveOptionValues(field);
 
   if (values.length > 0) {
     return z
