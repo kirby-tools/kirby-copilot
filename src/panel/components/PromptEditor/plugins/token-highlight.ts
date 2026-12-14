@@ -3,7 +3,7 @@ import { Plugin } from "prosemirror-state";
 import { Decoration, DecorationSet } from "prosemirror-view";
 import { TEMPLATE_PLACEHOLDER_RE } from "utilful";
 import { createPageRefTokenRegex } from "../../../composables/pages";
-import { createSkillRefTokenRegex } from "../../../composables/skills";
+import { createSkillRefTokenRegex } from "../../../utils/skill-tokens";
 
 interface TokenHighlightPattern {
   className: string | ((match: RegExpMatchArray) => string);
