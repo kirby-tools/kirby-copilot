@@ -242,9 +242,13 @@ export async function resolveLanguageModel({
     : (reasoningEffortOverride ??
       config.reasoningEffort ??
       DEFAULT_REASONING_EFFORT);
-  const providerOptions = isObject(providerConfig.options)
-    ? { [provider]: providerConfig.options }
-    : undefined;
+  const { defaultOptions }: ProviderDefinition = PROVIDER_REGISTRY[provider];
+  const options = {
+    ...defaultOptions,
+    ...(isObject(providerConfig.options) ? providerConfig.options : {}),
+  };
+  const providerOptions =
+    Object.keys(options).length > 0 ? { [provider]: options } : undefined;
   const { wrapLanguageModel } = await loadAISDK();
   const model =
     provider === "anthropic"
