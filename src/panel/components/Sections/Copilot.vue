@@ -149,15 +149,6 @@ watch(isDetailsOpen, (value) => {
 
   if (response.files === "auto" && response.modelFile) {
     modelFile.value = response.modelFile;
-    const { mime, url } = response.modelFile;
-    if (SUPPORTED_IMAGE_MIME_TYPES.includes(mime)) {
-      fetch(url)
-        .then((response) => response.blob())
-        .then((blob) => {
-          const filename = url.split("/").pop() || "file";
-          files.value = [new File([blob], filename, { type: mime })];
-        });
-    }
   }
 
   if (response.storage && field.value?.name) {
@@ -210,12 +201,31 @@ async function generate() {
   if (!field.value) return;
 
   const fieldName = field.value.name.toLowerCase();
-  currentFieldContent.value = currentContent.value[fieldName];
 
   isGenerating.value = true;
   isAbortRequested = false;
 
+  const viewPath = panel.view.path;
+  const languageCode = panel.language.code;
+
   try {
+    let runFiles: File[];
+
+    try {
+      runFiles = [...files.value, ...(await loadModelFiles())];
+    } catch (error) {
+      panel.notification.error(error as Error);
+      return;
+    }
+
+    if (isAbortRequested) return;
+
+    // Another view or content language took over while the image loaded.
+    if (panel.view.path !== viewPath || panel.language.code !== languageCode)
+      return;
+
+    currentFieldContent.value = currentContent.value[fieldName];
+
     const { getZodSchema: getBlocksZodSchema, normalizeBlock } = useBlocks();
     const { getZodSchema: getLayoutZodSchema, normalizeLayout } = useLayouts();
     const { Output } = await loadAISDK();
@@ -235,7 +245,7 @@ async function generate() {
           userPrompt: currentPrompt.value,
           systemPrompt: systemPrompt.value,
           output: Output.array({ element: schema as z.ZodObject }),
-          files: files.value,
+          files: runFiles,
           logLevel: logLevel.value,
         },
         escapeToAbort: true,
@@ -272,7 +282,7 @@ async function generate() {
           userPrompt: currentPrompt.value,
           systemPrompt: systemPrompt.value,
           responseFormat,
-          files: files.value,
+          files: runFiles,
           logLevel: logLevel.value,
         },
         escapeToAbort: true,
@@ -303,6 +313,25 @@ async function generate() {
     isGenerating.value = false;
     activeRun = undefined;
   }
+}
+
+/**
+ * Loads the image a file view attaches with `files: auto`. It is only ever
+ * sent, never shown, so it waits for the run that needs it.
+ */
+async function loadModelFiles(): Promise<File[]> {
+  if (
+    !modelFile.value ||
+    !SUPPORTED_IMAGE_MIME_TYPES.includes(modelFile.value.mime)
+  ) {
+    return [];
+  }
+
+  const { mime, url } = modelFile.value;
+  const response = await fetch(url);
+  const filename = url.split("/").pop() || "file";
+
+  return [new File([await response.blob()], filename, { type: mime })];
 }
 
 function abort() {
