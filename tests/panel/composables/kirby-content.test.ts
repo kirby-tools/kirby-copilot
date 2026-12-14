@@ -1,11 +1,23 @@
-import type { KirbyBlocksFieldProps } from "kirby-types";
-import { expect, it, vi } from "vitest";
+import type {
+  KirbyBlock,
+  KirbyBlocksFieldProps,
+  KirbyLayout,
+} from "kirby-types";
+import { describe, expect, it, vi } from "vitest";
 import {
+  createValueNormalizer,
   getBlockSchemaContext,
   useBlocks,
 } from "../../../src/panel/composables/kirby-content";
 import { fieldToZodSchema } from "../../../src/panel/schemas/fields";
-import { field, fieldset } from "../utils";
+import {
+  blocksField,
+  field,
+  fieldset,
+  layoutField,
+  objectField,
+  structureField,
+} from "../utils";
 
 const note = fieldset({
   type: "note",
@@ -18,8 +30,14 @@ const heading = fieldset({
   fields: { text: field({ type: "text", name: "text" }) },
 });
 
+const accordion = fieldset({
+  type: "accordion",
+  name: "Accordion",
+  fields: { body: field({ type: "blocks", name: "body" }) },
+});
+
 vi.stubGlobal("window", {
-  panel: { api: { get: vi.fn(async () => [note, heading]) } },
+  panel: { api: { get: vi.fn(async () => [note, heading, accordion]) } },
 });
 
 vi.mock("../../../src/panel/utils/ai", () => ({
@@ -68,4 +86,94 @@ it("getBlockSchemaContext gives a blocks field in a structure row its block type
   expect(() =>
     schema.parse([{ body: [{ type: "heading", content: { text: "Hi" } }] }]),
   ).toThrow();
+});
+
+describe("createValueNormalizer", () => {
+  const text = field({ type: "text", name: "text" });
+  const body = blocksField("body", { note: { text } });
+  const partial = (): Partial<KirbyBlock>[] => [
+    { type: "note" },
+    { type: "note" },
+  ];
+
+  it("gives the block at a position the same ID in every partial of a run", async () => {
+    const normalizeValue = await createValueNormalizer();
+
+    const first = normalizeValue(body, partial());
+    const second = normalizeValue(body, partial());
+    const [otherField] = normalizeValue(
+      blocksField("intro", { note: { text } }),
+      partial(),
+    );
+
+    expect(second.map((block) => block.id)).toEqual(
+      first.map((block) => block.id),
+    );
+    expect(first[1]!.id).not.toBe(first[0]!.id);
+    expect(otherField!.id).not.toBe(first[0]!.id);
+  });
+
+  it("gives a layout, its columns, and their blocks the same IDs in every partial of a run", async () => {
+    const normalizeValue = await createValueNormalizer();
+    const layout = layoutField("layout", { note: { text } });
+    const layouts = () =>
+      [
+        { columns: [{ blocks: [{ type: "note" }] }, { blocks: [] }] },
+      ] as unknown as [KirbyLayout];
+
+    const [first] = normalizeValue(layout, layouts());
+    const [second] = normalizeValue(layout, layouts());
+
+    expect(second.id).toBe(first.id);
+    expect(second.columns.map((column) => column.id)).toEqual(
+      first.columns.map((column) => column.id),
+    );
+    expect(second.columns[0]!.blocks[0]!.id).toBe(
+      first.columns[0]!.blocks[0]!.id,
+    );
+    expect(
+      new Set([first.id, ...first.columns.map((column) => column.id)]).size,
+    ).toBe(3);
+  });
+
+  it("starts a new run with new IDs", async () => {
+    const [first] = (await createValueNormalizer())(body, partial());
+    const [second] = (await createValueNormalizer())(body, partial());
+
+    expect(second!.id).not.toBe(first!.id);
+  });
+
+  it("gives the blocks in a row of a structure field and in an object field their IDs", async () => {
+    const normalizeValue = await createValueNormalizer();
+
+    const rows = normalizeValue(structureField("faq", { body }), [
+      { body: partial() },
+      { body: partial() },
+    ]);
+    const object = normalizeValue(objectField("teaser", { body }), {
+      body: partial(),
+    });
+
+    const blocks = [
+      ...rows.flatMap((row) => row.body),
+      ...object.body,
+    ] as KirbyBlock[];
+    expect(new Set(blocks.map((block) => block.id)).size).toBe(6);
+  });
+
+  it("gives the blocks in a block their IDs", async () => {
+    const normalizeValue = await createValueNormalizer();
+    const sections = blocksField("sections", { accordion: { body } });
+
+    const [block] = normalizeValue(sections, [
+      { type: "accordion", content: { body: partial() } },
+      // A partial may end before the content of a block.
+      { type: "accordion" },
+    ] as Partial<KirbyBlock>[]);
+
+    const nestedIds = (block!.content!.body as KirbyBlock[]).map(
+      ({ id }) => id,
+    );
+    expect(new Set([block!.id, ...nestedIds]).size).toBe(3);
+  });
 });

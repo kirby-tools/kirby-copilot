@@ -10,6 +10,7 @@ import type { LogLevel } from "../../constants";
 import type { PromptContext } from "../../types";
 import { ref, useContent, usePanel } from "kirbyuse";
 import {
+  createValueNormalizer,
   ensurePlaygroundApiKey,
   getBlockSchemaContext,
   runStructuredGeneration,
@@ -116,6 +117,7 @@ async function initPromptDialog() {
     }
 
     const _currentContent = { ...currentContent.value };
+    const normalizeValue = await createValueNormalizer();
 
     activeRun = runStructuredGeneration({
       streamOptions: {
@@ -134,6 +136,7 @@ async function initPromptDialog() {
             object: partialOutput as Record<string, unknown>,
             selectedFields,
             currentContent: _currentContent,
+            normalizeValue,
           });
 
           if (Object.keys(updatedContent).length > 0) {
@@ -151,6 +154,7 @@ async function initPromptDialog() {
             object: structuredOutput as Record<string, unknown>,
             selectedFields,
             currentContent: _currentContent,
+            normalizeValue,
           });
 
           return updateContent(finalContent);
@@ -179,14 +183,13 @@ function processFieldValues({
   object,
   selectedFields,
   currentContent,
+  normalizeValue,
 }: {
   object: Record<string, unknown>;
   selectedFields: KirbyFieldProps[];
   currentContent: Record<string, unknown>;
+  normalizeValue: Awaited<ReturnType<typeof createValueNormalizer>>;
 }) {
-  const { normalizeBlock } = useBlocks();
-  const { normalizeLayout } = useLayouts();
-
   const processedContent: Record<string, unknown> = {};
 
   for (const field of selectedFields) {
@@ -201,18 +204,16 @@ function processFieldValues({
     }
 
     const currentFieldContent = currentContent[field.name] as unknown[];
-    const normalizer =
-      field.type === "layout" ? normalizeLayout : normalizeBlock;
 
     if (field.type === "layout" || field.type === "blocks") {
       if (Array.isArray(fieldValue)) {
         processedContent[field.name] = [
           ...currentFieldContent,
-          ...fieldValue.map(normalizer as (item: unknown) => unknown),
+          ...normalizeValue(field, fieldValue),
         ];
       }
     } else {
-      processedContent[field.name] = fieldValue;
+      processedContent[field.name] = normalizeValue(field, fieldValue);
     }
   }
 

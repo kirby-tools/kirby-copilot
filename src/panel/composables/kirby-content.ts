@@ -1,8 +1,11 @@
 import type {
   KirbyBlock,
   KirbyBlocksFieldProps,
+  KirbyFieldProps,
   KirbyLayout,
   KirbyLayoutFieldProps,
+  KirbyObjectFieldProps,
+  KirbyStructureFieldProps,
 } from "kirby-types";
 import type { SchemaContext } from "../schemas/types";
 import type { KirbyFieldset } from "../types";
@@ -83,7 +86,6 @@ export function useBlocks() {
 
   return {
     getZodSchema,
-    normalizeBlock,
   };
 }
 
@@ -96,27 +98,100 @@ export function useLayouts() {
     );
   }
 
-  function normalizeLayout(layout: Partial<KirbyLayout>) {
-    layout.id ??= crypto.randomUUID();
-    layout.attrs ??= [];
-    layout.columns = (layout.columns ?? []).map((column) => {
-      column.id ??= crypto.randomUUID();
-      column.width ??= "1/1";
-      column.blocks = (column.blocks ?? []).map(normalizeBlock);
-      return column;
-    });
-
-    return layout as KirbyLayout;
-  }
-
   return {
     getZodSchema,
-    normalizeLayout,
   };
 }
 
-function normalizeBlock(block: Partial<KirbyBlock>) {
-  block.isHidden ??= false;
-  block.id ??= crypto.randomUUID();
-  return block as KirbyBlock;
+/**
+ * Creates the normalizer of a run, which gives every generated block and
+ * layout of a field value the ID Kirby tells them apart by. Each streamed
+ * partial repeats the items of the one before, and a new ID per partial makes
+ * Kirby mount every block anew.
+ */
+export async function createValueNormalizer() {
+  // The block schemas are built from these fieldsets, so their fields lead to
+  // the blocks a generated block holds.
+  const availableFieldsets = await getFieldsets();
+  const ids = new Map<string, string>();
+
+  function stableId(path: string) {
+    let id = ids.get(path);
+    if (!id) ids.set(path, (id = crypto.randomUUID()));
+    return id;
+  }
+
+  function normalizeBlock(block: Partial<KirbyBlock>, path: string) {
+    block.isHidden ??= false;
+    block.id ??= stableId(path);
+
+    const fields = availableFieldsets.find(
+      (fieldset) => fieldset.type === block.type,
+    )?.fields;
+    if (fields && block.content) normalizeFields(fields, block.content, path);
+
+    return block as KirbyBlock;
+  }
+
+  function normalizeLayout(layout: Partial<KirbyLayout>, path: string) {
+    layout.id ??= stableId(path);
+    layout.attrs ??= [];
+    layout.columns = (layout.columns ?? []).map((column, columnIndex) => {
+      const columnPath = `${path}/${columnIndex}`;
+      column.id ??= stableId(columnPath);
+      column.width ??= "1/1";
+      column.blocks = (column.blocks ?? []).map((block, blockIndex) =>
+        normalizeBlock(block, `${columnPath}/${blockIndex}`),
+      );
+      return column;
+    });
+  }
+
+  function normalizeFields(
+    fields: Record<string, KirbyFieldProps>,
+    content: Record<string, unknown>,
+    path: string,
+  ) {
+    for (const [name, field] of Object.entries(fields)) {
+      normalizeValue(field, content[name], `${path}/${name}`);
+    }
+  }
+
+  function normalizeValue<T>(
+    field: KirbyFieldProps,
+    value: T,
+    path = field.name,
+  ): T {
+    if (value == null) return value;
+
+    if (field.type === "blocks" || field.type === "layout") {
+      for (const [index, item] of (value as unknown[]).entries()) {
+        if (field.type === "layout") {
+          normalizeLayout(item as Partial<KirbyLayout>, `${path}/${index}`);
+        } else {
+          normalizeBlock(item as Partial<KirbyBlock>, `${path}/${index}`);
+        }
+      }
+
+      return value;
+    }
+
+    const { fields } = field as
+      KirbyStructureFieldProps | KirbyObjectFieldProps;
+    if (!fields) return value;
+
+    if (field.type === "structure") {
+      for (const [index, row] of (
+        value as Record<string, unknown>[]
+      ).entries()) {
+        normalizeFields(fields, row, `${path}/${index}`);
+      }
+    } else if (field.type === "object") {
+      normalizeFields(fields, value as Record<string, unknown>, path);
+    }
+
+    return value;
+  }
+
+  return normalizeValue;
 }

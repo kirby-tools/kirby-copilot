@@ -24,6 +24,7 @@ import {
 import { section } from "kirbyuse/props";
 import { isObject } from "utilful";
 import {
+  createValueNormalizer,
   ensurePlaygroundApiKey,
   runStructuredGeneration,
   runTextGeneration,
@@ -226,15 +227,14 @@ async function generate() {
 
     currentFieldContent.value = currentContent.value[fieldName];
 
-    const { getZodSchema: getBlocksZodSchema, normalizeBlock } = useBlocks();
-    const { getZodSchema: getLayoutZodSchema, normalizeLayout } = useLayouts();
+    const { getZodSchema: getBlocksZodSchema } = useBlocks();
+    const { getZodSchema: getLayoutZodSchema } = useLayouts();
     const { Output } = await loadAISDK();
 
     // Handle layouts and blocks by streaming the object.
     if (field.value.type === "layout" || field.value.type === "blocks") {
-      const normalizer = (field.value.type === "layout"
-        ? normalizeLayout
-        : normalizeBlock) as unknown as (item: unknown) => unknown;
+      const structuredField = field.value;
+      const normalizeValue = await createValueNormalizer();
       const schema =
         field.value.type === "layout"
           ? await getLayoutZodSchema(field.value as KirbyLayoutFieldProps)
@@ -257,7 +257,7 @@ async function generate() {
               {
                 [fieldName]: [
                   ...currentFieldContent.value,
-                  ...partialOutput.map(normalizer),
+                  ...normalizeValue(structuredField, partialOutput),
                 ],
               },
               // Disable saving content to storage in Kirby 5.
@@ -268,7 +268,10 @@ async function generate() {
             updateContent({
               [fieldName]: [
                 ...currentFieldContent.value,
-                ...((structuredOutput as unknown[]) ?? []).map(normalizer),
+                ...normalizeValue(
+                  structuredField,
+                  (structuredOutput as unknown[]) ?? [],
+                ),
               ],
             }),
         },
