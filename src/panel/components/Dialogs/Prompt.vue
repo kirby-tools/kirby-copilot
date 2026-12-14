@@ -4,7 +4,7 @@ import type { KirbyFieldProps } from "kirby-types";
 import type { PropType } from "vue";
 import type { ActiveField, PromptContext, PromptTemplate } from "../../types";
 import { LicensingButtonGroup } from "@kirby-tools/licensing/components";
-import { computed, isKirby5, ref, usePanel } from "kirbyuse";
+import { computed, isKirby5, onBeforeUnmount, ref, usePanel } from "kirbyuse";
 import { TEMPLATE_PLACEHOLDER_RE } from "utilful";
 import {
   useGenerationHistory,
@@ -70,6 +70,7 @@ const isPlaceholderDropdownOpen = ref(false);
 const placeholderSearch = ref("");
 const templateDropdown = ref<InstanceType<typeof ContentDropdown>>();
 const historyDropdown = ref<InstanceType<typeof ContentDropdown>>();
+let isUnmounted = false;
 
 const selectionInsertOptions = [
   {
@@ -127,6 +128,9 @@ const filteredPlaceholderFields = computed(() => {
     modelFields.value = await getModelFields();
   }
 
+  // The dialog can be gone before its fields have loaded.
+  if (isUnmounted) return;
+
   if (props.activeField?.path) {
     const fieldDefinition = findFieldDefinition(
       modelFields.value,
@@ -138,6 +142,10 @@ const filteredPlaceholderFields = computed(() => {
     }
   }
 })();
+
+onBeforeUnmount(() => {
+  isUnmounted = true;
+});
 
 function handleEditorSubmit() {
   if (!prompt.value.trim()) return;
