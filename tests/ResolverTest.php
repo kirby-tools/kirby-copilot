@@ -149,6 +149,17 @@ final class ResolverTest extends ApiRouteTestCase
     }
 
     #[Test]
+    public function for_provider_resolves_an_empty_base_url_to_null(): void
+    {
+        $resolver = new Resolver(
+            defaultProvider: ProviderName::Mistral,
+            providers: ['mistral' => ['baseUrl' => '']],
+        );
+
+        $this->assertNull($resolver->forProvider(ProviderName::Mistral)->baseUrl);
+    }
+
+    #[Test]
     public function for_provider_passes_only_unknown_keys_through_as_options(): void
     {
         $resolver = new Resolver(

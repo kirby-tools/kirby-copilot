@@ -54,7 +54,9 @@ final readonly class Resolver
         return new ProviderConfig(
             apiKey: ProviderName::isUsableApiKey($apiKey) ? $apiKey : null,
             model: isset($config['model']) ? (string)$config['model'] : null,
-            baseUrl: isset($config['baseUrl']) ? (string)$config['baseUrl'] : null,
+            // An empty value counts as unset, as in the Panel, so the key never
+            // goes to openai-php's fallback host.
+            baseUrl: is_string($config['baseUrl'] ?? null) && $config['baseUrl'] !== '' ? $config['baseUrl'] : null,
             // `completionModel`, `api` and `options` steer the Panel's AI SDK
             // client, `timeout` steers the HTTP client here. None of them is a
             // vendor request parameter, so all four are dropped rather than
