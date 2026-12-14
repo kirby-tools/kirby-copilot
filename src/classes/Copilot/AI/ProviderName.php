@@ -29,7 +29,7 @@ enum ProviderName: string
     {
         return match ($this) {
             self::OpenAI => 'https://api.openai.com/v1',
-            self::Anthropic => 'https://api.anthropic.com',
+            self::Anthropic => 'https://api.anthropic.com/v1',
             self::Google => 'https://generativelanguage.googleapis.com/v1beta',
             self::Mistral => 'https://api.mistral.ai/v1',
         };

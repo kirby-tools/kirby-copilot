@@ -217,7 +217,9 @@ final class AnthropicProvider implements Provider
     {
         return $this->client ?? new AnthropicClient(
             apiKey: $this->config->requireApiKey(),
-            baseUrl: $this->config->baseUrl,
+            // The `baseUrl` is the versioned root the Panel calls, and the SDK
+            // adds `v1/` to every path itself.
+            baseUrl: (string)preg_replace('#/v1/?$#', '', $this->config->baseUrl),
             requestOptions: RequestOptions::with(transporter: $this->config->httpClient()),
         );
     }
