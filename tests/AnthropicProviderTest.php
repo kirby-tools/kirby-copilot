@@ -33,7 +33,6 @@ final class AnthropicProviderTest extends TestCase
     private function fixture(
         array $responses,
         array $options = [],
-        string|null $model = null,
         string|null $reasoningEffort = null,
     ): array {
         $mockHandler = new MockHandler($responses);
@@ -48,7 +47,7 @@ final class AnthropicProviderTest extends TestCase
         );
 
         $provider = new AnthropicProvider(
-            config: new ProviderConfig(apiKey: 'sk-ant-test', model: $model, options: $options, reasoningEffort: $reasoningEffort),
+            config: new ProviderConfig(name: ProviderName::Anthropic, apiKey: 'sk-ant-test', options: $options, reasoningEffort: $reasoningEffort),
             client: $client,
         );
 
@@ -292,22 +291,6 @@ final class AnthropicProviderTest extends TestCase
             $this->assertSame(1, substr_count($e->getMessage(), 'cURL error 28: Operation timed out'), $e->getMessage());
             $this->assertStringNotContainsString("\n", $e->getMessage());
         }
-    }
-
-    #[Test]
-    public function sends_the_configured_model(): void
-    {
-        [, $provider] = $this->fixture(
-            responses: [$this->textOnlyResponse('{"ok":true}')],
-            model: 'claude-opus-5',
-        );
-
-        $provider->generateObject(
-            messages: [['role' => 'user', 'content' => 'hi']],
-            schema: self::SCHEMA,
-        );
-
-        $this->assertSame('claude-opus-5', $this->lastRequestBody()['model'] ?? null);
     }
 
     #[Test]

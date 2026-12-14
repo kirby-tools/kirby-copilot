@@ -11,21 +11,17 @@ use Anthropic\Messages\TextBlock;
 use Anthropic\RequestOptions;
 use JohannSchopplich\Copilot\AI\Exception\ProviderException;
 use JohannSchopplich\Copilot\AI\ProviderConfig;
-use JohannSchopplich\Copilot\AI\ProviderName;
-use Kirby\Exception\AuthException;
 use Throwable;
 
 /**
  * Anthropic provider backed by the official `anthropic-ai/sdk`.
  *
- * Anthropic's wire format differs from OpenAI's, so this provider does not
- * extend {@see OpenAIProvider}. Retry is handled by the SDK.
+ * Retry is handled by the SDK.
  *
  * @internal
  */
 final class AnthropicProvider implements Provider
 {
-    public const DEFAULT_BASE_URL = 'https://api.anthropic.com';
     public const DEFAULT_MAX_TOKENS = 32000;
 
     private const DESCRIPTION_CONSTRAINT_KEYS = ['minimum', 'maximum', 'exclusiveMinimum', 'exclusiveMaximum', 'multipleOf', 'minLength', 'maxLength', 'pattern', 'minItems', 'maxItems', 'uniqueItems', 'minProperties', 'maxProperties', 'not'];
@@ -79,7 +75,7 @@ final class AnthropicProvider implements Provider
         [$chatMessages, $system] = $this->splitSystemPrompt($messages);
 
         $request = [
-            'model' => $this->model(),
+            'model' => $this->config->model,
             'maxTokens' => self::DEFAULT_MAX_TOKENS,
             'messages' => $chatMessages,
             'system' => $system,
@@ -220,15 +216,10 @@ final class AnthropicProvider implements Provider
     private function client(): AnthropicClient
     {
         return $this->client ?? new AnthropicClient(
-            apiKey: $this->apiKey(),
-            baseUrl: $this->baseUrl(),
+            apiKey: $this->config->requireApiKey(),
+            baseUrl: $this->config->baseUrl,
             requestOptions: RequestOptions::with(transporter: $this->config->httpClient()),
         );
-    }
-
-    private function model(): string
-    {
-        return $this->config->model ?? $this->providerName()->defaultModel();
     }
 
     /**
@@ -242,37 +233,13 @@ final class AnthropicProvider implements Provider
         Throwable|null $previous = null,
     ): never {
         throw new ProviderException(
-            providerName: $this->providerName(),
+            providerName: $this->config->name,
             reason: $reason,
-            model: $this->model(),
+            model: $this->config->model,
             responseId: $responseId,
             responseExcerpt: $responseExcerpt,
             httpCode: $httpCode,
             previous: $previous,
         );
-    }
-
-    private function baseUrl(): string
-    {
-        return $this->config->baseUrl ?? self::DEFAULT_BASE_URL;
-    }
-
-    /**
-     * @throws AuthException When the provider has no API key configured
-     */
-    private function apiKey(): string
-    {
-        if ($this->config->apiKey === null) {
-            throw new AuthException(
-                message: 'Missing API key in "johannschopplich.copilot.providers.' . $this->providerName()->value . '.apiKey"'
-            );
-        }
-
-        return $this->config->apiKey;
-    }
-
-    private function providerName(): ProviderName
-    {
-        return ProviderName::Anthropic;
     }
 }

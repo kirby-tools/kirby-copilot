@@ -6,8 +6,6 @@ namespace JohannSchopplich\Copilot\AI;
 
 use JohannSchopplich\Copilot\AI\Exception\ProviderException;
 use JohannSchopplich\Copilot\AI\Providers\AnthropicProvider;
-use JohannSchopplich\Copilot\AI\Providers\GeminiProvider;
-use JohannSchopplich\Copilot\AI\Providers\MistralProvider;
 use JohannSchopplich\Copilot\AI\Providers\OpenAIProvider;
 use JohannSchopplich\Copilot\AI\Providers\Provider;
 use Kirby\Exception\AuthException;
@@ -70,14 +68,7 @@ final class Client
             return;
         }
 
-        $name = $this->resolver->defaultProvider;
-        $config = $this->resolver->forProvider($name);
-
-        if ($config->apiKey === null) {
-            throw new AuthException(
-                message: 'Missing API key in "johannschopplich.copilot.providers.' . $name->value . '.apiKey"'
-            );
-        }
+        $this->resolver->forProvider($this->resolver->defaultProvider)->requireApiKey();
     }
 
     private function provider(): Provider
@@ -86,14 +77,11 @@ final class Client
             return $this->providerOverride;
         }
 
-        $name = $this->resolver->defaultProvider;
-        $config = $this->resolver->forProvider($name);
+        $config = $this->resolver->forProvider($this->resolver->defaultProvider);
 
-        return match ($name) {
-            ProviderName::OpenAI => new OpenAIProvider($config),
+        return match ($config->name) {
             ProviderName::Anthropic => new AnthropicProvider($config),
-            ProviderName::Google => new GeminiProvider($config),
-            ProviderName::Mistral => new MistralProvider($config),
+            ProviderName::OpenAI, ProviderName::Google, ProviderName::Mistral => new OpenAIProvider($config),
         };
     }
 }

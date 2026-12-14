@@ -9,8 +9,6 @@ use GuzzleHttp\Psr7\Response;
 use JohannSchopplich\Copilot\AI\Exception\ProviderException;
 use JohannSchopplich\Copilot\AI\ProviderConfig;
 use JohannSchopplich\Copilot\AI\ProviderName;
-use JohannSchopplich\Copilot\AI\Providers\GeminiProvider;
-use JohannSchopplich\Copilot\AI\Providers\MistralProvider;
 use JohannSchopplich\Copilot\AI\Providers\OpenAIProvider;
 use JohannSchopplich\Copilot\AI\Providers\ResponseBodyNormalizer;
 use OpenAI\Client as OpenAIClient;
@@ -26,15 +24,12 @@ use PHPUnit\Framework\TestCase;
 final class OpenAIProviderTest extends TestCase
 {
     /**
-     * @param class-string<OpenAIProvider> $providerClass
      * @param list<mixed>|null $responses
      * @param array<string, mixed> $options
      * @return array{0: ClientFake, 1: OpenAIProvider}
      */
     private function fixture(
         string $content = '{}',
-        string|null $model = null,
-        string $providerClass = OpenAIProvider::class,
         array|null $responses = null,
         Closure|null $sleep = null,
         array $options = [],
@@ -42,8 +37,8 @@ final class OpenAIProviderTest extends TestCase
     ): array {
         $client = new ClientFake($responses ?? [$this->successResponse($content)]);
 
-        $provider = new $providerClass(
-            config: new ProviderConfig(apiKey: 'sk-test', model: $model, options: $options, reasoningEffort: $reasoningEffort),
+        $provider = new OpenAIProvider(
+            config: new ProviderConfig(name: ProviderName::OpenAI, apiKey: 'sk-test', options: $options, reasoningEffort: $reasoningEffort),
             client: $client,
             sleep: $sleep,
         );
@@ -94,57 +89,6 @@ final class OpenAIProviderTest extends TestCase
         $response = new Response($statusCode, $retryAfter !== '' ? ['Retry-After' => $retryAfter] : []);
 
         return $statusCode === 429 ? new RateLimitException($response) : new ServerException($response);
-    }
-
-    public static function openAIFamilyProviders(): array
-    {
-        return [
-            'OpenAI' => [
-                OpenAIProvider::class,
-                ProviderName::OpenAI->defaultModel(),
-            ],
-            'Gemini' => [
-                GeminiProvider::class,
-                ProviderName::Google->defaultModel(),
-            ],
-            'Mistral' => [
-                MistralProvider::class,
-                ProviderName::Mistral->defaultModel(),
-            ],
-        ];
-    }
-
-    #[Test]
-    #[DataProvider('openAIFamilyProviders')]
-    public function sends_the_default_model_when_config_model_is_null(
-        string $providerClass,
-        string $expectedModel,
-    ): void {
-        [$client, $provider] = $this->fixture(providerClass: $providerClass);
-
-        $provider->generateObject(
-            messages: [['role' => 'user', 'content' => 'hi']],
-            schema: ['type' => 'object'],
-        );
-
-        $client->assertSent(Chat::class, function (string $method, array $parameters) use ($expectedModel): bool {
-            return $method === 'create' && $parameters['model'] === $expectedModel;
-        });
-    }
-
-    #[Test]
-    public function uses_provider_config_model_when_set(): void
-    {
-        [$client, $provider] = $this->fixture(model: 'gpt-5.4');
-
-        $provider->generateObject(
-            messages: [['role' => 'user', 'content' => 'hi']],
-            schema: ['type' => 'object'],
-        );
-
-        $client->assertSent(Chat::class, function (string $method, array $parameters): bool {
-            return $method === 'create' && $parameters['model'] === 'gpt-5.4';
-        });
     }
 
     /** @return array<string, array{0: int}> */
@@ -340,7 +284,7 @@ final class OpenAIProviderTest extends TestCase
     public function names_a_refusal(): void
     {
         $provider = new OpenAIProvider(
-            config: new ProviderConfig(apiKey: 'sk-test'),
+            config: new ProviderConfig(name: ProviderName::OpenAI, apiKey: 'sk-test'),
             client: $this->clientAnswering(200, json_encode([
                 'id' => 'chatcmpl-test',
                 'object' => 'chat.completion',
@@ -409,8 +353,8 @@ final class OpenAIProviderTest extends TestCase
     #[Test]
     public function joins_the_text_chunks_of_a_mistral_reasoning_response(): void
     {
-        $provider = new MistralProvider(
-            config: new ProviderConfig(apiKey: 'sk-test'),
+        $provider = new OpenAIProvider(
+            config: new ProviderConfig(name: ProviderName::Mistral, apiKey: 'sk-test'),
             client: $this->clientAnswering(200, json_encode([
                 'id' => 'chatcmpl-test',
                 'object' => 'chat.completion',
@@ -443,8 +387,8 @@ final class OpenAIProviderTest extends TestCase
     #[Test]
     public function fails_a_mistral_reasoning_response_without_a_text_chunk(): void
     {
-        $provider = new MistralProvider(
-            config: new ProviderConfig(apiKey: 'sk-test'),
+        $provider = new OpenAIProvider(
+            config: new ProviderConfig(name: ProviderName::Mistral, apiKey: 'sk-test'),
             client: $this->clientAnswering(200, json_encode([
                 'id' => 'chatcmpl-test',
                 'object' => 'chat.completion',
@@ -501,8 +445,8 @@ final class OpenAIProviderTest extends TestCase
         string $body,
         string $expectedReason,
     ): void {
-        $provider = new MistralProvider(
-            config: new ProviderConfig(apiKey: 'sk-test'),
+        $provider = new OpenAIProvider(
+            config: new ProviderConfig(name: ProviderName::Mistral, apiKey: 'sk-test'),
             client: $this->clientAnswering($statusCode, $body),
         );
 

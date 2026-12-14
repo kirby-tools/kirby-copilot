@@ -26,17 +26,26 @@ enum ProviderName: string
     }
 
     /**
-     * Returns the host of the provider's AI SDK default base URL, used for
-     * the proxy target allow-list.
+     * Returns the base URL of the API the PHP providers talk to: Gemini and
+     * Mistral through their OpenAI-compatible endpoints.
+     */
+    public function defaultBaseUrl(): string
+    {
+        return match ($this) {
+            self::OpenAI => 'https://api.openai.com/v1',
+            self::Anthropic => 'https://api.anthropic.com',
+            self::Google => 'https://generativelanguage.googleapis.com/v1beta/openai',
+            self::Mistral => 'https://api.mistral.ai/v1',
+        };
+    }
+
+    /**
+     * Returns the host of the default base URL, which the AI SDK's provider
+     * shares, for the proxy target allow-list.
      */
     public function defaultHost(): string
     {
-        return match ($this) {
-            self::OpenAI => 'api.openai.com',
-            self::Anthropic => 'api.anthropic.com',
-            self::Google => 'generativelanguage.googleapis.com',
-            self::Mistral => 'api.mistral.ai',
-        };
+        return (string)parse_url($this->defaultBaseUrl(), PHP_URL_HOST);
     }
 
     /**

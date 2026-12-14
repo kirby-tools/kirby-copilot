@@ -4,7 +4,6 @@ declare(strict_types = 1);
 
 namespace JohannSchopplich\Copilot\AI;
 
-use Closure;
 use Kirby\Cms\App;
 
 final readonly class Resolver
@@ -38,14 +37,12 @@ final readonly class Resolver
     {
         $config = $this->providers[$name->value] ?? [];
 
-        $apiKey = $config['apiKey'] ?? null;
-        if ($apiKey instanceof Closure) {
-            $apiKey = $apiKey(App::instance());
-        }
+        $apiKey = ProviderName::resolveApiKey($config['apiKey'] ?? null, App::instance());
 
         $timeout = (int)($config['timeout'] ?? 0);
 
         return new ProviderConfig(
+            name: $name,
             apiKey: ProviderName::isUsableApiKey($apiKey) ? $apiKey : null,
             model: isset($config['model']) ? (string)$config['model'] : null,
             baseUrl: isset($config['baseUrl']) ? (string)$config['baseUrl'] : null,

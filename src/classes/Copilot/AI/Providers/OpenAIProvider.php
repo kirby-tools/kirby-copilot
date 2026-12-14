@@ -7,8 +7,6 @@ namespace JohannSchopplich\Copilot\AI\Providers;
 use Closure;
 use JohannSchopplich\Copilot\AI\Exception\ProviderException;
 use JohannSchopplich\Copilot\AI\ProviderConfig;
-use JohannSchopplich\Copilot\AI\ProviderName;
-use Kirby\Exception\AuthException;
 use OpenAI;
 use OpenAI\Contracts\ClientContract;
 use OpenAI\Exceptions\ErrorException;
@@ -21,30 +19,28 @@ use Psr\Http\Message\ResponseInterface;
 use Throwable;
 
 /**
- * OpenAI provider backed by `openai-php/client`.
- *
- * Doubles as the transport for any OpenAI-compatible endpoint
- * (Mistral, Gemini's `/v1beta/openai/`, OpenRouter, Azure, Ollama, …).
+ * Provider for OpenAI, Gemini, and Mistral through `openai-php/client`, as
+ * all three serve OpenAI's Chat Completions API. A custom `baseUrl` points it
+ * at any other compatible endpoint (OpenRouter, Azure, Ollama, …).
  *
  * @internal
  */
-class OpenAIProvider implements Provider
+final class OpenAIProvider implements Provider
 {
-    public const DEFAULT_BASE_URL = 'https://api.openai.com/v1';
     private const MAX_RETRIES = 3;
     private const MAX_RETRY_DELAY = 60;
 
     public function __construct(
-        protected readonly ProviderConfig $config,
-        protected readonly ClientContract|null $client = null,
-        protected readonly Closure|null $sleep = null,
+        private readonly ProviderConfig $config,
+        private readonly ClientContract|null $client = null,
+        private readonly Closure|null $sleep = null,
     ) {
     }
 
     public function generateObject(array $messages, array $schema): array
     {
         $request = [
-            'model' => $this->model(),
+            'model' => $this->config->model,
             'messages' => $messages,
             'response_format' => [
                 'type' => 'json_schema',
@@ -77,7 +73,7 @@ class OpenAIProvider implements Provider
     public function generateText(array $messages): string
     {
         $request = [
-            'model' => $this->model(),
+            'model' => $this->config->model,
             'messages' => $messages,
             ...$this->reasoningEffortParameter(),
             ...$this->config->options,
@@ -132,7 +128,7 @@ class OpenAIProvider implements Provider
      * @param Closure(): T $operation
      * @return T
      */
-    protected function withRetry(Closure $operation): mixed
+    private function withRetry(Closure $operation): mixed
     {
         $sleep = $this->sleep ?? \sleep(...);
 
@@ -161,24 +157,19 @@ class OpenAIProvider implements Provider
         }
     }
 
-    protected function client(): ClientContract
+    private function client(): ClientContract
     {
         return $this->client ?? OpenAI::factory()
-            ->withApiKey($this->apiKey())
-            ->withBaseUri($this->baseUrl())
+            ->withApiKey($this->config->requireApiKey())
+            ->withBaseUri($this->config->baseUrl)
             ->withHttpClient(new ResponseBodyNormalizer($this->config->httpClient()))
             ->make();
-    }
-
-    protected function model(): string
-    {
-        return $this->config->model ?? $this->providerName()->defaultModel();
     }
 
     /**
      * @throws ProviderException Always; this is the single exit for provider failures.
      */
-    protected function fail(
+    private function fail(
         string $reason,
         string|null $responseExcerpt = null,
         string|null $responseId = null,
@@ -186,9 +177,9 @@ class OpenAIProvider implements Provider
         Throwable|null $previous = null,
     ): never {
         throw new ProviderException(
-            providerName: $this->providerName(),
+            providerName: $this->config->name,
             reason: $reason,
-            model: $this->model(),
+            model: $this->config->model,
             responseId: $responseId,
             responseExcerpt: $responseExcerpt,
             httpCode: $httpCode,
@@ -196,14 +187,14 @@ class OpenAIProvider implements Provider
         );
     }
 
-    protected function isRetriable(Throwable $e): bool
+    private function isRetriable(Throwable $e): bool
     {
         return $e instanceof RateLimitException ||
             $e instanceof ServerException ||
             $e instanceof TransporterException;
     }
 
-    protected function responseOf(Throwable $e): ResponseInterface|null
+    private function responseOf(Throwable $e): ResponseInterface|null
     {
         return match (true) {
             $e instanceof ErrorException,
@@ -214,7 +205,7 @@ class OpenAIProvider implements Provider
         };
     }
 
-    protected function retryDelay(Throwable $e, int $attempt): int
+    private function retryDelay(Throwable $e, int $attempt): int
     {
         $header = $this->responseOf($e)?->getHeaderLine('Retry-After') ?? '';
 
@@ -227,29 +218,5 @@ class OpenAIProvider implements Provider
         }
 
         return 2 ** $attempt;
-    }
-
-    protected function baseUrl(): string
-    {
-        return $this->config->baseUrl ?? static::DEFAULT_BASE_URL;
-    }
-
-    /**
-     * @throws AuthException When the provider has no API key configured
-     */
-    protected function apiKey(): string
-    {
-        if ($this->config->apiKey === null) {
-            throw new AuthException(
-                message: 'Missing API key in "johannschopplich.copilot.providers.' . $this->providerName()->value . '.apiKey"'
-            );
-        }
-
-        return $this->config->apiKey;
-    }
-
-    protected function providerName(): ProviderName
-    {
-        return ProviderName::OpenAI;
     }
 }
