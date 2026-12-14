@@ -59,25 +59,25 @@ async function initPromptDialog() {
 
   const viewPath = panel.view.path;
   const languageCode = panel.language.code;
-  const fields = await getModelFields();
+  const [fields, buttonOptions] = await Promise.all([
+    getModelFields(),
+    // A view button's props reach the Panel unresolved, so the server resolves
+    // the ones carrying a Kirby query.
+    hasKirbyQuery(props.userPrompt) || hasKirbyQuery(props.systemPrompt)
+      ? panel.api.get<{ userPrompt?: string; systemPrompt?: string }>(
+          PLUGIN_BUTTON_OPTIONS_API_ROUTE,
+          { path: viewPath },
+          undefined,
+          // Avoid showing Panel loading indicator.
+          true,
+        )
+      : props,
+  ]);
 
   if (fields.length === 0) {
     panel.notification.info(panel.t("johannschopplich.copilot.fields.empty"));
     return;
   }
-
-  // A view button's props reach the Panel unresolved, so the server resolves
-  // the ones carrying a Kirby query.
-  const buttonOptions: { userPrompt?: string; systemPrompt?: string } =
-    hasKirbyQuery(props.userPrompt) || hasKirbyQuery(props.systemPrompt)
-      ? await panel.api.get(
-          PLUGIN_BUTTON_OPTIONS_API_ROUTE,
-          { path: panel.view.path },
-          undefined,
-          // Avoid showing Panel loading indicator.
-          true,
-        )
-      : props;
 
   if (panel.view.path !== viewPath || panel.language.code !== languageCode)
     return;
