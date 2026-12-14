@@ -10,10 +10,11 @@ use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\ResponseInterface;
 
 /**
- * PSR-18 client that reshapes the Mistral bodies `openai-php/client` cannot
- * read: it parses a failed `{"object": "error", …}` or `{"detail": …}` as a
- * completion, and it types a message's content as a string, where Mistral
- * sends a list of thinking and text chunks for a reasoning run.
+ * PSR-18 client that reshapes the bodies `openai-php/client` cannot read: the
+ * SDK parses Mistral's failed `{"object": "error", …}` or `{"detail": …}` as a
+ * completion, types a message's content as a string, where Mistral sends a
+ * list of thinking and text chunks for a reasoning run, and drops a message's
+ * `refusal`.
  *
  * @internal
  */
@@ -35,7 +36,7 @@ final readonly class ResponseBodyNormalizer implements ClientInterface
         }
 
         $normalizedData = $response->getStatusCode() < 400
-            ? $this->flattenContentChunks($data)
+            ? $this->normalizeChoices($data)
             : $this->wrapError($data, $body);
 
         return $response->withBody(Utils::streamFor(
@@ -43,9 +44,18 @@ final readonly class ResponseBodyNormalizer implements ClientInterface
         ));
     }
 
-    private function flattenContentChunks(array $data): array
+    private function normalizeChoices(array $data): array
     {
         foreach ($data['choices'] ?? [] as $index => $choice) {
+            $refusal = $choice['message']['refusal'] ?? null;
+
+            // OpenAI never sends the `refusal` finish reason, so it is free to flag a refusal.
+            if (is_string($refusal) && $refusal !== '') {
+                $data['choices'][$index]['message']['content'] = $refusal;
+                $data['choices'][$index]['finish_reason'] = 'refusal';
+                continue;
+            }
+
             $content = $choice['message']['content'] ?? null;
 
             if (!is_array($content)) {

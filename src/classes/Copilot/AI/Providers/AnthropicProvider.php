@@ -6,6 +6,7 @@ namespace JohannSchopplich\Copilot\AI\Providers;
 
 use Anthropic\Client as AnthropicClient;
 use Anthropic\Core\Exceptions\APIException;
+use Anthropic\Messages\Message;
 use Anthropic\Messages\TextBlock;
 use Anthropic\RequestOptions;
 use JohannSchopplich\Copilot\AI\Exception\ProviderException;
@@ -63,6 +64,7 @@ final class AnthropicProvider implements Provider
         }
 
         $content = $this->firstTextBlock($message->content);
+        $this->assertComplete($message, $content);
         $decoded = json_decode($content ?? '', associative: true);
 
         if (!is_array($decoded) || ($decoded !== [] && array_is_list($decoded))) {
@@ -111,6 +113,9 @@ final class AnthropicProvider implements Provider
             }
         }
 
+        $text = implode('', $textParts);
+        $this->assertComplete($message, $text);
+
         if ($textParts === []) {
             $this->fail(
                 reason: 'response did not contain a text block',
@@ -118,7 +123,7 @@ final class AnthropicProvider implements Provider
             );
         }
 
-        return implode('', $textParts);
+        return $text;
     }
 
     /**
@@ -153,6 +158,32 @@ final class AnthropicProvider implements Provider
             ...($this->config->reasoningEffort !== null ? ['effort' => $this->config->reasoningEffort] : []),
             ...($this->config->options['outputConfig'] ?? []),
         ];
+    }
+
+    /**
+     * Keeps a cut-off or refused response from surfacing as malformed JSON or
+     * passing as complete text.
+     */
+    private function assertComplete(Message $message, string|null $content): void
+    {
+        $reason = match ($message->stopReason) {
+            'max_tokens' => 'response was cut off at the output token limit',
+            'model_context_window_exceeded' => 'response was cut off at the context window',
+            'refusal' => 'model refused the request',
+            default => null,
+        };
+
+        if ($reason === null) {
+            return;
+        }
+
+        $category = $message->stopDetails?->category;
+
+        $this->fail(
+            reason: $reason . ': stop reason ' . $message->stopReason . ($category !== null ? ', category ' . $category : ''),
+            responseExcerpt: $content,
+            responseId: $message->id,
+        );
     }
 
     /**

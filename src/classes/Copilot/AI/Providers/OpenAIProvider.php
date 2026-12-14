@@ -94,12 +94,27 @@ class OpenAIProvider implements Provider
             : [];
     }
 
-    /**
-     * @throws ProviderException When the response carries no text content
-     */
     private function textContent(CreateResponse $response): string
     {
-        $content = $response->choices[0]->message->content;
+        $choice = $response->choices[0];
+        $content = $choice->message->content;
+
+        $reason = match ($choice->finishReason) {
+            'length' => 'response was cut off at the output token limit',
+            'model_length' => 'response was cut off at the context window',
+            'content_filter' => 'response was withheld by the content filter',
+            'refusal' => 'model refused the request',
+            'error' => 'response stopped on a provider error',
+            default => null,
+        };
+
+        if ($reason !== null) {
+            $this->fail(
+                reason: $reason . ': finish reason ' . $choice->finishReason,
+                responseExcerpt: $content,
+                responseId: $response->id,
+            );
+        }
 
         if (!is_string($content)) {
             $this->fail(

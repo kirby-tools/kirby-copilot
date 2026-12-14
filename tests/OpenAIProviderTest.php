@@ -51,14 +51,15 @@ final class OpenAIProviderTest extends TestCase
         return [$client, $provider];
     }
 
-    private function successResponse(string $content = '{}'): CreateResponse
+    private function successResponse(string $content = '{}', string $finishReason = 'stop'): CreateResponse
     {
         return CreateResponse::fake([
+            'id' => 'chatcmpl-test',
             'choices' => [
                 [
                     'index' => 0,
                     'message' => ['role' => 'assistant', 'content' => $content],
-                    'finish_reason' => 'stop',
+                    'finish_reason' => $finishReason,
                 ],
             ],
         ]);
@@ -338,6 +339,80 @@ final class OpenAIProviderTest extends TestCase
             return $method === 'create' &&
                 ($parameters['reasoning_effort'] ?? null) === 'low';
         });
+    }
+
+    public static function unfinishedResponses(): array
+    {
+        return [
+            'cut off at the token limit' => [
+                'length',
+                '{"title":"The Ultimate',
+                'openai provider error: response was cut off at the output token limit: finish reason length (model: gpt-6.2-sol, request: chatcmpl-test, response: {"title":"The Ultimate)',
+            ],
+            'cut off before the first token' => [
+                'length',
+                '',
+                'openai provider error: response was cut off at the output token limit: finish reason length (model: gpt-6.2-sol, request: chatcmpl-test)',
+            ],
+            'cut off at the context window' => [
+                'model_length',
+                '',
+                'openai provider error: response was cut off at the context window: finish reason model_length (model: gpt-6.2-sol, request: chatcmpl-test)',
+            ],
+            'withheld by the content filter' => [
+                'content_filter',
+                '',
+                'openai provider error: response was withheld by the content filter: finish reason content_filter (model: gpt-6.2-sol, request: chatcmpl-test)',
+            ],
+            'stopped on a provider error' => [
+                'error',
+                '',
+                'openai provider error: response stopped on a provider error: finish reason error (model: gpt-6.2-sol, request: chatcmpl-test)',
+            ],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('unfinishedResponses')]
+    public function names_the_finish_reason_of_an_unfinished_response(string $finishReason, string $content, string $expectedMessage): void
+    {
+        [, $provider] = $this->fixture(responses: [$this->successResponse($content, $finishReason)]);
+
+        $this->expectException(ProviderException::class);
+        $this->expectExceptionMessage($expectedMessage);
+
+        $provider->generateObject(
+            messages: [['role' => 'user', 'content' => 'hi']],
+            schema: ['type' => 'object'],
+        );
+    }
+
+    #[Test]
+    public function names_a_refusal(): void
+    {
+        $provider = new OpenAIProvider(
+            config: new ProviderConfig(apiKey: 'sk-test'),
+            client: $this->clientAnswering(200, json_encode([
+                'id' => 'chatcmpl-test',
+                'object' => 'chat.completion',
+                'created' => 0,
+                'model' => 'gpt-6.2-sol',
+                'choices' => [[
+                    'index' => 0,
+                    'message' => ['role' => 'assistant', 'content' => null, 'refusal' => 'I cannot help with that.'],
+                    'finish_reason' => 'stop',
+                ]],
+                'usage' => ['prompt_tokens' => 1, 'completion_tokens' => 1, 'total_tokens' => 2],
+            ])),
+        );
+
+        $this->expectException(ProviderException::class);
+        $this->expectExceptionMessage('openai provider error: model refused the request: finish reason refusal (model: gpt-6.2-sol, request: chatcmpl-test, response: I cannot help with that.)');
+
+        $provider->generateObject(
+            messages: [['role' => 'user', 'content' => 'hi']],
+            schema: ['type' => 'object'],
+        );
     }
 
     #[Test]
