@@ -25,16 +25,12 @@ enum ProviderName: string
         };
     }
 
-    /**
-     * Returns the base URL of the API the PHP providers talk to: Gemini and
-     * Mistral through their OpenAI-compatible endpoints.
-     */
     public function defaultBaseUrl(): string
     {
         return match ($this) {
             self::OpenAI => 'https://api.openai.com/v1',
             self::Anthropic => 'https://api.anthropic.com',
-            self::Google => 'https://generativelanguage.googleapis.com/v1beta/openai',
+            self::Google => 'https://generativelanguage.googleapis.com/v1beta',
             self::Mistral => 'https://api.mistral.ai/v1',
         };
     }

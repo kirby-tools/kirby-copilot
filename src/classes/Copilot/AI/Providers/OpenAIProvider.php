@@ -7,6 +7,7 @@ namespace JohannSchopplich\Copilot\AI\Providers;
 use Closure;
 use JohannSchopplich\Copilot\AI\Exception\ProviderException;
 use JohannSchopplich\Copilot\AI\ProviderConfig;
+use JohannSchopplich\Copilot\AI\ProviderName;
 use OpenAI;
 use OpenAI\Contracts\ClientContract;
 use OpenAI\Exceptions\ErrorException;
@@ -20,8 +21,9 @@ use Throwable;
 
 /**
  * Provider for OpenAI, Gemini, and Mistral through `openai-php/client`, as
- * all three serve OpenAI's Chat Completions API. A custom `baseUrl` points it
- * at any other compatible endpoint (OpenRouter, Azure, Ollama, …).
+ * all three serve OpenAI's Chat Completions API. A custom `baseUrl` for
+ * `openai` or `mistral` points it at any other compatible endpoint
+ * (OpenRouter, Azure, Ollama, …).
  *
  * @internal
  */
@@ -159,9 +161,14 @@ final class OpenAIProvider implements Provider
 
     private function client(): ClientContract
     {
+        // Gemini's `baseUrl` is the root of its native API, which the Panel calls.
+        $baseUrl = $this->config->name === ProviderName::Google
+            ? rtrim($this->config->baseUrl, '/') . '/openai'
+            : $this->config->baseUrl;
+
         return $this->client ?? OpenAI::factory()
             ->withApiKey($this->config->requireApiKey())
-            ->withBaseUri($this->config->baseUrl)
+            ->withBaseUri($baseUrl)
             ->withHttpClient(new ResponseBodyNormalizer($this->config->httpClient()))
             ->make();
     }
