@@ -17,6 +17,7 @@ use OpenAI\Exceptions\ServerException;
 use OpenAI\Exceptions\TransporterException;
 use OpenAI\Exceptions\UnserializableResponse;
 use OpenAI\Responses\Chat\CreateResponse;
+use Psr\Http\Message\ResponseInterface;
 use Throwable;
 
 /**
@@ -146,10 +147,11 @@ class OpenAIProvider implements Provider
                 | UnserializableResponse $e
             ) {
                 if (!$this->isRetriable($e) || $attempt >= self::MAX_RETRIES) {
+                    $response = $this->responseOf($e);
                     $this->fail(
                         reason: 'request failed: ' . $e->getMessage(),
-                        responseExcerpt: $this->responseBodyOf($e),
-                        httpCode: $this->statusOf($e),
+                        responseExcerpt: $response !== null ? (string)$response->getBody() : null,
+                        httpCode: $response?->getStatusCode(),
                         previous: $e,
                     );
                 }
@@ -196,73 +198,35 @@ class OpenAIProvider implements Provider
 
     protected function isRetriable(Throwable $e): bool
     {
-        return match (true) {
-            $e instanceof RateLimitException,
-            $e instanceof ServerException,
-            $e instanceof TransporterException => true,
-            $e instanceof ErrorException => $e->getStatusCode() === 429 || $e->getStatusCode() >= 500,
-            default => false,
-        };
+        return $e instanceof RateLimitException ||
+            $e instanceof ServerException ||
+            $e instanceof TransporterException;
     }
 
-    protected function statusOf(Throwable $e): int|null
+    protected function responseOf(Throwable $e): ResponseInterface|null
     {
         return match (true) {
-            $e instanceof ErrorException => $e->getStatusCode(),
-            $e instanceof RateLimitException => 429,
-            $e instanceof ServerException,
-            $e instanceof UnserializableResponse => $e->response->getStatusCode(),
-            default => null,
-        };
-    }
-
-    protected function responseBodyOf(Throwable $e): string|null
-    {
-        $response = match (true) {
             $e instanceof ErrorException,
             $e instanceof RateLimitException,
             $e instanceof ServerException,
             $e instanceof UnserializableResponse => $e->response,
             default => null,
         };
-
-        return $response !== null ? (string)$response->getBody() : null;
     }
 
     protected function retryDelay(Throwable $e, int $attempt): int
     {
-        $response = match (true) {
-            $e instanceof ErrorException,
-            $e instanceof RateLimitException,
-            $e instanceof ServerException,
-            $e instanceof UnserializableResponse => $e->response,
-            default => null,
-        };
+        $header = $this->responseOf($e)?->getHeaderLine('Retry-After') ?? '';
 
-        $header = $response?->getHeaderLine('Retry-After') ?? '';
-
-        if ($header !== '') {
-            // RFC 9110 allows both a delay in seconds and an HTTP date.
-            $seconds = is_numeric($header)
-                ? (int)$header
-                : $this->secondsUntilHttpDate($header);
-
-            if ($seconds !== null) {
-                // Capped because `sleep()` does not count against
-                // `max_execution_time`, floored because a `0` or an expired
-                // date would otherwise retry straight back into the limit.
-                return max(1, min(self::MAX_RETRY_DELAY, $seconds));
-            }
+        // None of the built-in providers sends the HTTP-date form.
+        if (is_numeric($header)) {
+            // Capped because `sleep()` does not count against
+            // `max_execution_time`, floored because a `0` would otherwise
+            // retry straight back into the limit.
+            return max(1, min(self::MAX_RETRY_DELAY, (int)$header));
         }
 
         return 2 ** $attempt;
-    }
-
-    private function secondsUntilHttpDate(string $httpDate): int|null
-    {
-        $timestamp = strtotime($httpDate);
-
-        return $timestamp === false ? null : $timestamp - time();
     }
 
     protected function baseUrl(): string

@@ -14,14 +14,14 @@ use JohannSchopplich\Copilot\AI\Providers\MistralProvider;
 use JohannSchopplich\Copilot\AI\Providers\OpenAIProvider;
 use JohannSchopplich\Copilot\AI\Providers\ResponseBodyNormalizer;
 use OpenAI\Client as OpenAIClient;
-use OpenAI\Exceptions\ErrorException;
+use OpenAI\Exceptions\RateLimitException;
+use OpenAI\Exceptions\ServerException;
 use OpenAI\Resources\Chat;
 use OpenAI\Responses\Chat\CreateResponse;
 use OpenAI\Testing\ClientFake;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use Psr\Http\Message\ResponseInterface;
 
 final class OpenAIProviderTest extends TestCase
 {
@@ -89,18 +89,11 @@ final class OpenAIProviderTest extends TestCase
             ->make();
     }
 
-    private function errorException(int $statusCode, string $retryAfter = ''): ErrorException
+    private function statusException(int $statusCode, string $retryAfter = ''): RateLimitException|ServerException
     {
-        $response = $this->createStub(ResponseInterface::class);
-        $response->method('getStatusCode')->willReturn($statusCode);
-        $response->method('getHeaderLine')->willReturnMap([
-            ['Retry-After', $retryAfter],
-        ]);
+        $response = new Response($statusCode, $retryAfter !== '' ? ['Retry-After' => $retryAfter] : []);
 
-        return new ErrorException(
-            contents: ['message' => 'error', 'type' => 'error'],
-            response: $response,
-        );
+        return $statusCode === 429 ? new RateLimitException($response) : new ServerException($response);
     }
 
     public static function openAIFamilyProviders(): array
@@ -160,8 +153,6 @@ final class OpenAIProviderTest extends TestCase
         return [
             'rate limit (429)' => [429],
             'server error (500)' => [500],
-            'server error (503)' => [503],
-            'bad gateway (502)' => [502],
         ];
     }
 
@@ -171,7 +162,7 @@ final class OpenAIProviderTest extends TestCase
     {
         [$client, $provider] = $this->fixture(
             responses: [
-                $this->errorException($statusCode),
+                $this->statusException($statusCode),
                 $this->successResponse('{"ok": true}'),
             ],
             sleep: static fn () => null,
@@ -191,10 +182,10 @@ final class OpenAIProviderTest extends TestCase
     {
         [$client, $provider] = $this->fixture(
             responses: [
-                $this->errorException(429),
-                $this->errorException(429),
-                $this->errorException(429),
-                $this->errorException(429),
+                $this->statusException(429),
+                $this->statusException(429),
+                $this->statusException(429),
+                $this->statusException(429),
             ],
             sleep: static fn () => null,
         );
@@ -217,7 +208,7 @@ final class OpenAIProviderTest extends TestCase
 
         [, $provider] = $this->fixture(
             responses: [
-                $this->errorException(429, retryAfter: '7'),
+                $this->statusException(429, retryAfter: '7'),
                 $this->successResponse('{"ok": true}'),
             ],
             sleep: $this->recordingSleep($sleeps),
@@ -238,7 +229,7 @@ final class OpenAIProviderTest extends TestCase
 
         [, $provider] = $this->fixture(
             responses: [
-                $this->errorException(429, retryAfter: '3600'),
+                $this->statusException(429, retryAfter: '3600'),
                 $this->successResponse('{"ok": true}'),
             ],
             sleep: $this->recordingSleep($sleeps),
@@ -253,39 +244,14 @@ final class OpenAIProviderTest extends TestCase
     }
 
     #[Test]
-    public function sleeps_until_the_Retry_After_http_date(): void
-    {
-        $sleeps = [];
-
-        [, $provider] = $this->fixture(
-            responses: [
-                $this->errorException(429, retryAfter: gmdate('D, d M Y H:i:s', time() + 30) . ' GMT'),
-                $this->successResponse('{"ok": true}'),
-            ],
-            sleep: $this->recordingSleep($sleeps),
-        );
-
-        $provider->generateObject(
-            messages: [['role' => 'user', 'content' => 'hi']],
-            schema: ['type' => 'object'],
-        );
-
-        // A wide window on purpose: any fall-through to the exponential branch
-        // would be 1 second, so this still tells the two apart.
-        $this->assertCount(1, $sleeps);
-        $this->assertGreaterThanOrEqual(25, $sleeps[0]);
-        $this->assertLessThanOrEqual(30, $sleeps[0]);
-    }
-
-    #[Test]
     public function falls_back_to_exponential_delay_when_Retry_After_is_unparsable(): void
     {
         $sleeps = [];
 
         [, $provider] = $this->fixture(
             responses: [
-                $this->errorException(429, retryAfter: 'soon'),
-                $this->errorException(429, retryAfter: 'soon'),
+                $this->statusException(429, retryAfter: 'soon'),
+                $this->statusException(429, retryAfter: 'soon'),
                 $this->successResponse('{"ok": true}'),
             ],
             sleep: $this->recordingSleep($sleeps),

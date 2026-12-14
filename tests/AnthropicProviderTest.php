@@ -289,7 +289,7 @@ final class AnthropicProviderTest extends TestCase
             );
             $this->fail('Expected ProviderException');
         } catch (ProviderException $e) {
-            $this->assertStringContainsString('cURL error 28: Operation timed out', $e->getMessage());
+            $this->assertSame(1, substr_count($e->getMessage(), 'cURL error 28: Operation timed out'), $e->getMessage());
             $this->assertStringNotContainsString("\n", $e->getMessage());
         }
     }

@@ -24,7 +24,7 @@ final class ProviderException extends Exception
         int|null $httpCode = null,
         Throwable|null $previous = null,
     ) {
-        $excerpt = $responseExcerpt !== null ? self::shorten($responseExcerpt) : null;
+        $excerpt = $responseExcerpt !== null ? Str::short(self::singleLine($responseExcerpt), 200) : null;
         $excerpt = $excerpt !== '' ? $excerpt : null;
 
         $context = [];
@@ -38,7 +38,7 @@ final class ProviderException extends Exception
             $context[] = 'response: ' . $excerpt;
         }
 
-        $message = $providerName->value . ' provider error: ' . $reason;
+        $message = $providerName->value . ' provider error: ' . self::singleLine($reason);
         if ($context !== []) {
             $message .= ' (' . implode(', ', $context) . ')';
         }
@@ -56,10 +56,8 @@ final class ProviderException extends Exception
         );
     }
 
-    private static function shorten(string $value): string
+    private static function singleLine(string $value): string
     {
-        $singleLine = trim((string)preg_replace('/\s+/', ' ', $value));
-
-        return Str::short($singleLine, 200);
+        return trim((string)preg_replace('/\s+/', ' ', $value));
     }
 }
