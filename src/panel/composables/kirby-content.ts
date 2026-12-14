@@ -4,6 +4,7 @@ import type {
   KirbyLayout,
   KirbyLayoutFieldProps,
 } from "kirby-types";
+import type { SchemaContext } from "../schemas/types";
 import type { KirbyFieldset } from "../types";
 import { PLUGIN_FIELDSETS_API_ROUTE } from "../constants";
 import { loadAISDK } from "../utils/ai";
@@ -36,33 +37,48 @@ function getFieldsets() {
   return pendingPromise;
 }
 
+/** Lets a blocks field nested in another field generate its block types. */
+export async function getBlockSchemaContext(): Promise<SchemaContext> {
+  const { generateBlockSchema } = await loadAISDK();
+  return {
+    fieldsets: await resolveFieldsets(),
+    generateBlockSchema: (fieldset) => generateBlockSchema(fieldset),
+  };
+}
+
+async function resolveFieldsets(
+  fieldConfig?: KirbyBlocksFieldProps | KirbyLayoutFieldProps,
+) {
+  let currentFieldsets = await getFieldsets();
+  const { config } = await usePluginContext();
+
+  const { excludedBlocks } = config;
+  if (Array.isArray(excludedBlocks)) {
+    currentFieldsets = currentFieldsets.filter(
+      (fieldset) => !excludedBlocks.includes(fieldset.type),
+    );
+  }
+
+  if (fieldConfig?.fieldsets) {
+    const fieldsetTypes = Array.isArray(fieldConfig.fieldsets)
+      ? fieldConfig.fieldsets
+      : Object.keys(fieldConfig.fieldsets).filter(
+          // Kirby disables a block type that is not translatable in the content language.
+          (type) => !fieldConfig.fieldsets[type]?.disabled,
+        );
+
+    currentFieldsets = currentFieldsets.filter((fieldset) =>
+      fieldsetTypes.includes(fieldset.type),
+    );
+  }
+
+  return currentFieldsets;
+}
+
 export function useBlocks() {
   async function getZodSchema(fieldConfig: KirbyBlocksFieldProps) {
-    let currentFieldsets = await getFieldsets();
-    const { config } = await usePluginContext();
-
-    const { excludedBlocks } = config;
-    if (Array.isArray(excludedBlocks)) {
-      currentFieldsets = currentFieldsets.filter(
-        (fieldset) => !excludedBlocks.includes(fieldset.type),
-      );
-    }
-
-    if (fieldConfig.fieldsets) {
-      const fieldsetTypes = Array.isArray(fieldConfig.fieldsets)
-        ? fieldConfig.fieldsets
-        : Object.keys(fieldConfig.fieldsets).filter(
-            // Kirby disables a block type that is not translatable in the content language.
-            (type) => !fieldConfig.fieldsets[type]?.disabled,
-          );
-
-      currentFieldsets = currentFieldsets.filter((fieldset) =>
-        fieldsetTypes.includes(fieldset.type),
-      );
-    }
-
     const { generateKirbyBlocksSchema } = await loadAISDK();
-    return generateKirbyBlocksSchema(currentFieldsets);
+    return generateKirbyBlocksSchema(await resolveFieldsets(fieldConfig));
   }
 
   return {
@@ -73,31 +89,11 @@ export function useBlocks() {
 
 export function useLayouts() {
   async function getZodSchema(fieldConfig: KirbyLayoutFieldProps) {
-    let currentFieldsets = await getFieldsets();
-    const { config } = await usePluginContext();
-
-    const { excludedBlocks } = config;
-    if (Array.isArray(excludedBlocks)) {
-      currentFieldsets = currentFieldsets.filter(
-        (fieldset) => !excludedBlocks.includes(fieldset.type),
-      );
-    }
-
-    if (fieldConfig.fieldsets) {
-      const fieldsetTypes = Array.isArray(fieldConfig.fieldsets)
-        ? fieldConfig.fieldsets
-        : Object.keys(fieldConfig.fieldsets).filter(
-            // Kirby disables a block type that is not translatable in the content language.
-            (type) => !fieldConfig.fieldsets[type]?.disabled,
-          );
-
-      currentFieldsets = currentFieldsets.filter((fieldset) =>
-        fieldsetTypes.includes(fieldset.type),
-      );
-    }
-
     const { generateKirbyLayoutsSchema } = await loadAISDK();
-    return generateKirbyLayoutsSchema(currentFieldsets, fieldConfig);
+    return generateKirbyLayoutsSchema(
+      await resolveFieldsets(fieldConfig),
+      fieldConfig,
+    );
   }
 
   function normalizeLayout(layout: Partial<KirbyLayout>) {

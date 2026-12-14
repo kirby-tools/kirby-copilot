@@ -1,6 +1,10 @@
 import type { KirbyBlocksFieldProps } from "kirby-types";
 import { expect, it, vi } from "vitest";
-import { useBlocks } from "../../../src/panel/composables/kirby-content";
+import {
+  getBlockSchemaContext,
+  useBlocks,
+} from "../../../src/panel/composables/kirby-content";
+import { fieldToZodSchema } from "../../../src/panel/schemas/fields";
 import { field, fieldset } from "../utils";
 
 const note = fieldset({
@@ -43,5 +47,25 @@ it("getZodSchema leaves out a block type Kirby disables", async () => {
   ).not.toThrow();
   expect(() =>
     schema.parse({ type: "heading", content: { text: "Hi" } }),
+  ).toThrow();
+});
+
+it("getBlockSchemaContext gives a blocks field in a structure row its block types", async () => {
+  const schema = fieldToZodSchema(
+    field({
+      type: "structure",
+      name: "chapters",
+      fields: {
+        body: field({ type: "blocks", name: "body", fieldsets: ["note"] }),
+      },
+    }) as any,
+    await getBlockSchemaContext(),
+  )!;
+
+  expect(() =>
+    schema.parse([{ body: [{ type: "note", content: { text: "Hi" } }] }]),
+  ).not.toThrow();
+  expect(() =>
+    schema.parse([{ body: [{ type: "heading", content: { text: "Hi" } }] }]),
   ).toThrow();
 });

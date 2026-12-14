@@ -1,6 +1,9 @@
 import { array, object } from "zod";
 
-export { generateKirbyBlocksSchema } from "../panel/schemas/blocks";
+export {
+  generateBlockSchema,
+  generateKirbyBlocksSchema,
+} from "../panel/schemas/blocks";
 export { fieldToZodSchema } from "../panel/schemas/fields";
 export { generateKirbyLayoutsSchema } from "../panel/schemas/layouts";
 export * from "@ai-sdk/anthropic";

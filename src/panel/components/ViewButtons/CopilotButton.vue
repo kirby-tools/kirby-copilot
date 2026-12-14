@@ -11,6 +11,7 @@ import type { PromptContext } from "../../types";
 import { ref, useContent, usePanel } from "kirbyuse";
 import {
   ensurePlaygroundApiKey,
+  getBlockSchemaContext,
   runStructuredGeneration,
   useBlocks,
   useLayouts,
@@ -100,6 +101,7 @@ async function initPromptDialog() {
     const { getZodSchema: getBlocksZodSchema } = useBlocks();
     const { getZodSchema: getLayoutZodSchema } = useLayouts();
     const { fieldToZodSchema, Output, z } = await loadAISDK();
+    const blockSchemaContext = await getBlockSchemaContext();
 
     const fieldsSchema: Record<string, z.ZodType> = {};
 
@@ -109,7 +111,7 @@ async function initPromptDialog() {
           ? z.array(await getLayoutZodSchema(field as KirbyLayoutFieldProps))
           : field.type === "blocks"
             ? z.array(await getBlocksZodSchema(field as KirbyBlocksFieldProps))
-            : fieldToZodSchema(field);
+            : fieldToZodSchema(field, blockSchemaContext);
       if (schema) fieldsSchema[field.name] = schema;
     }
 
