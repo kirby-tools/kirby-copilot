@@ -1,8 +1,9 @@
 import { array, object } from 'zod'
 
 // Named exports keep what the Panel never calls out of the asset.
-export { generateKirbyBlocksSchema } from '../panel/schemas/blocks'
+export { createSchemaContext, generateKirbyBlocksSchema } from '../panel/schemas/blocks'
 export { fieldToZodSchema } from '../panel/schemas/fields'
+export { toReferencedJsonSchema } from '../panel/schemas/json-schema'
 export { generateKirbyLayoutsSchema } from '../panel/schemas/layouts'
 export { createAnthropic } from '@ai-sdk/anthropic'
 export { createGoogle } from '@ai-sdk/google'

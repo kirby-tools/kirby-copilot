@@ -2,10 +2,15 @@ import type { FieldsSink } from '../../../src/panel/extensions/fields-sink'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 import { createFieldsSink } from '../../../src/panel/extensions/fields-sink'
-import { field } from '../utils'
+import { toReferencedJsonSchema } from '../../../src/panel/schemas/json-schema'
+import { blocksField, field } from '../utils'
 
 vi.mock('../../../src/panel/utils/ai', () => ({
   loadAIModule: () => import('../../../src/assets/ai'),
+}))
+
+vi.mock('../../../src/panel/composables/plugin', () => ({
+  usePluginContext: async () => ({ config: {} }),
 }))
 
 const content = ref<Record<string, unknown>>({})
@@ -130,4 +135,19 @@ it('saves a final result and no partial one', async () => {
   await sink.render(result, { isFinal: true })
 
   expect(saves).toEqual([{ title: 'Us' }])
+})
+
+it('describes a block type once when two selected blocks fields allow it', async () => {
+  const text = field({ type: 'text', name: 'text', label: 'Text' })
+  const blocksSink = createFieldsSink({
+    fields: [blocksField('intro', { note: { text } }), blocksField('outro', { note: { text } })],
+    selectedFieldNames: ref(['intro', 'outro']),
+    content: ref({ intro: [], outro: [] }),
+    update: async () => {},
+  })
+
+  const schema = await blocksSink.joinSelectedFields()
+  const jsonSchema = JSON.stringify(await toReferencedJsonSchema(schema!).jsonSchema)
+
+  expect(jsonSchema.split('Kirby block: note').length - 1).toBe(1)
 })

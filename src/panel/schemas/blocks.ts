@@ -4,33 +4,36 @@ import { z } from 'zod'
 import { EXCLUDED_FIELD_TYPES } from '../constants'
 import { fieldToZodSchema } from './fields'
 
-/** Builds the block schemas of a blocks or layout field's fieldsets, leaving out each type no field is left of. */
-export function generateBlockSchemas(
-  fieldsets: Record<string, DescribedFieldset>,
-  { excludedBlocks = [] }: BlockSchemaOptions = {},
-) {
-  const toBlockSchemas = (
-    blockFieldsets: Record<string, DescribedFieldset>,
-    context?: SchemaContext,
-  ) =>
-    // A custom field type mapped to `blocks` carries no fieldsets.
-    Object.values(blockFieldsets ?? {})
-      // Kirby disables a block type that is not translatable in the content language.
-      .filter((fieldset) => !fieldset.disabled && !excludedBlocks.includes(fieldset.type))
-      .map((fieldset) => generateBlockSchema(fieldset, context))
-      .filter((schema) => schema != null)
+/**
+ * Creates the context that gives each block type definition one schema, shared
+ * at any depth, so the JSON schema converted with references holds each type
+ * once instead of once per blocks field.
+ */
+export function createSchemaContext({ excludedBlocks = [] }: BlockSchemaOptions = {}) {
+  // A blueprint can redefine a block type for one blocks field, so the whole
+  // definition is the key, not the type.
+  const blockSchemas = new Map<string, z.ZodType | undefined>()
 
-  return toBlockSchemas(fieldsets, {
-    // A nested block gets no context: that prevents infinite recursion
-    // (self-referential blocks) and keeps the JSON schema small for AI
-    // structured output.
-    generateBlockSchemas: (nestedFieldsets) => toBlockSchemas(nestedFieldsets),
-  })
+  const context: SchemaContext = {
+    generateBlockSchemas: (fieldsets) =>
+      // A custom field type mapped to `blocks` carries no fieldsets.
+      Object.values(fieldsets ?? {})
+        // Kirby disables a block type that is not translatable in the content language.
+        .filter((fieldset) => !fieldset.disabled && !excludedBlocks.includes(fieldset.type))
+        .map((fieldset) => {
+          const key = JSON.stringify(fieldset)
+          if (!blockSchemas.has(key)) blockSchemas.set(key, generateBlockSchema(fieldset, context))
+          return blockSchemas.get(key)
+        })
+        .filter((schema) => schema != null),
+  }
+
+  return context
 }
 
 export function generateKirbyBlocksSchema(
   field: Pick<KirbyBlocksFieldProps, 'fieldsets'>,
-  options?: BlockSchemaOptions,
+  context = createSchemaContext(),
 ) {
   const fieldsets: Record<string, DescribedFieldset> | undefined = field.fieldsets
 
@@ -38,7 +41,7 @@ export function generateKirbyBlocksSchema(
     throw new Error('Invalid fieldsets configuration')
   }
 
-  const blockSchemas = generateBlockSchemas(fieldsets, options)
+  const blockSchemas = context.generateBlockSchemas(fieldsets)
 
   if (blockSchemas.length === 0) {
     throw new Error('No valid block schemas could be generated from the provided fieldsets')
@@ -47,7 +50,7 @@ export function generateKirbyBlocksSchema(
   return z.union(blockSchemas).describe('Union of all Kirby block types')
 }
 
-function generateBlockSchema(fieldset: DescribedFieldset, context?: SchemaContext) {
+function generateBlockSchema(fieldset: DescribedFieldset, context: SchemaContext) {
   const { name, type, description } = fieldset
   const contentSchema: Record<string, z.ZodType> = {}
 

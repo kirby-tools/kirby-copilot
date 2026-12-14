@@ -255,8 +255,8 @@ describe('fieldToZodSchema', () => {
   })
 
   describe('complex fields', () => {
-    it('accepts rows matching `fields` and any row without `fields` for a structure field', () => {
-      const withFields = assertSchema(
+    it('accepts rows matching `fields` for a structure field', () => {
+      const schema = assertSchema(
         fieldToZodSchema(
           field({
             type: 'structure',
@@ -264,32 +264,17 @@ describe('fieldToZodSchema', () => {
             name: 'items',
             fields: {
               title: field({ type: 'text', label: 'Title', name: 'title' }),
-              description: field({
-                type: 'textarea',
-                label: 'Desc',
-                name: 'description',
-              }),
+              description: field({ type: 'textarea', label: 'Desc', name: 'description' }),
             },
           }),
         ),
       )
-      const withoutFields = assertSchema(
-        fieldToZodSchema(
-          field({
-            type: 'structure',
-            label: 'Items',
-            name: 'items',
-            // Intentionally omit fields to test fallback.
-          }) as any,
-        ),
-      )
 
-      expect(() => withFields.parse([{ title: 'Item', description: 'Desc' }])).not.toThrow()
-      expect(() => withoutFields.parse([{ custom: 'data' }])).not.toThrow()
+      expect(() => schema.parse([{ title: 'Item', description: 'Desc' }])).not.toThrow()
     })
 
-    it('accepts an object matching `fields` and any object without `fields` for an object field', () => {
-      const withFields = assertSchema(
+    it('accepts an object matching `fields` for an object field', () => {
+      const schema = assertSchema(
         fieldToZodSchema(
           field({
             type: 'object',
@@ -297,28 +282,17 @@ describe('fieldToZodSchema', () => {
             name: 'settings',
             fields: {
               title: field({ type: 'text', label: 'Title', name: 'title' }),
-              enabled: field({
-                type: 'toggle',
-                label: 'Enabled',
-                name: 'enabled',
-              }),
+              enabled: field({ type: 'toggle', label: 'Enabled', name: 'enabled' }),
             },
           }),
         ),
       )
-      const withoutFields = assertSchema(
-        fieldToZodSchema(
-          field({
-            type: 'object',
-            label: 'Data',
-            name: 'data',
-            // Intentionally omit fields to test fallback.
-          }) as any,
-        ),
-      )
 
-      expect(() => withFields.parse({ title: 'Test', enabled: true })).not.toThrow()
-      expect(() => withoutFields.parse({ custom: 'value' })).not.toThrow()
+      expect(() => schema.parse({ title: 'Test', enabled: true })).not.toThrow()
+    })
+
+    it.each(['structure', 'object'])('leaves out a %s field without `fields`', (type) => {
+      expect(fieldToZodSchema(field({ type, label: 'Data', name: 'data' }) as any)).toBeUndefined()
     })
 
     it('omits a disabled sub-field from structure rows', () => {

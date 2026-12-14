@@ -4,18 +4,30 @@ import type {
   KirbyLayout,
   KirbyLayoutFieldProps,
 } from 'kirby-types'
+import type { SchemaContext } from '../schemas/types'
 import { loadAIModule } from '../utils/ai'
 import { usePluginContext } from './plugin'
 
-export async function getItemSchema(field: KirbyBlocksFieldProps | KirbyLayoutFieldProps) {
-  const { generateKirbyBlocksSchema, generateKirbyLayoutsSchema } = await loadAIModule()
+export async function createConfiguredSchemaContext() {
+  const { createSchemaContext } = await loadAIModule()
   const { excludedBlocks } = (await usePluginContext()).config
+
   // The option reaches the Panel as the site config holds it.
-  const options = { excludedBlocks: Array.isArray(excludedBlocks) ? excludedBlocks : [] }
+  return createSchemaContext({
+    excludedBlocks: Array.isArray(excludedBlocks) ? excludedBlocks : [],
+  })
+}
+
+export async function getItemSchema(
+  field: KirbyBlocksFieldProps | KirbyLayoutFieldProps,
+  context?: SchemaContext,
+) {
+  const { generateKirbyBlocksSchema, generateKirbyLayoutsSchema } = await loadAIModule()
+  context ??= await createConfiguredSchemaContext()
 
   return field.type === 'layout'
-    ? generateKirbyLayoutsSchema(field, options)
-    : generateKirbyBlocksSchema(field, options)
+    ? generateKirbyLayoutsSchema(field, context)
+    : generateKirbyBlocksSchema(field, context)
 }
 
 /**

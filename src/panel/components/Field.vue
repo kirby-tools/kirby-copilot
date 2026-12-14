@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import type { KirbyBlocksFieldProps, KirbyFieldProps, KirbyLayoutFieldProps } from 'kirby-types'
 import type { PropType } from 'vue'
-import type z from 'zod'
 import type { Session, SessionOptions } from '../composables'
 import type { LogLevel } from '../constants'
 import type { CopilotFieldError, PluginConfig } from '../types'
@@ -233,9 +232,13 @@ function createSessionOptions(field: KirbyFieldProps): SessionOptions {
     prepareRun: isStructured
       ? async () => {
           const schema = await getItemSchema(field as KirbyBlocksFieldProps | KirbyLayoutFieldProps)
-          const { Output } = await loadAIModule()
+          const { Output, toReferencedJsonSchema } = await loadAIModule()
 
-          return { output: Output.array({ element: schema as z.ZodObject }) }
+          return {
+            output: Output.array({
+              element: toReferencedJsonSchema(schema),
+            }),
+          }
         }
       : undefined,
     sink: {

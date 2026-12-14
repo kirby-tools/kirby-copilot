@@ -1,12 +1,12 @@
 import type { KirbyLayoutFieldProps } from 'kirby-types'
-import type { BlockSchemaOptions, DescribedFieldset } from './types'
+import type { DescribedFieldset } from './types'
 import { z } from 'zod'
 import fieldHints from '../../field-hints.json'
-import { generateBlockSchemas } from './blocks'
+import { createSchemaContext } from './blocks'
 
 export function generateKirbyLayoutsSchema(
   field: Pick<KirbyLayoutFieldProps, 'fieldsets'> & Partial<Pick<KirbyLayoutFieldProps, 'layouts'>>,
-  options?: BlockSchemaOptions,
+  context = createSchemaContext(),
 ) {
   const fieldsets: Record<string, DescribedFieldset> | undefined = field.fieldsets
 
@@ -14,7 +14,7 @@ export function generateKirbyLayoutsSchema(
     throw new Error('No fieldsets available for layout schema generation')
   }
 
-  const blockSchemas = generateBlockSchemas(fieldsets, options)
+  const blockSchemas = context.generateBlockSchemas(fieldsets)
 
   if (blockSchemas.length === 0) {
     throw new Error('No valid block schemas could be generated from the provided fieldsets')

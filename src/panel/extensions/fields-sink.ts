@@ -2,8 +2,13 @@ import type { KirbyBlocksFieldProps, KirbyFieldProps, KirbyLayoutFieldProps } fr
 import type { Ref } from 'vue'
 import type { z } from 'zod'
 import type { SessionSink } from '../composables'
+import type { SchemaContext } from '../schemas/types'
 import { shallowReactive, watch } from 'vue'
-import { createItemNormalizer, getItemSchema } from '../composables/kirby-content'
+import {
+  createConfiguredSchemaContext,
+  createItemNormalizer,
+  getItemSchema,
+} from '../composables/kirby-content'
 import { loadAIModule } from '../utils/ai'
 
 /** Field values of a result, each with the count of its field's joins when the run wrote it. */
@@ -29,6 +34,8 @@ export function createFieldsSink({
 }): FieldsSink {
   const normalizeItems = createItemNormalizer()
   const schemas: Record<string, z.ZodType | undefined> = {}
+  /** Shared by all fields of the session, so a block type two fields allow gets one schema. */
+  let schemaContext: SchemaContext | undefined
   /** Per field of the session: what it held when it joined. */
   const baseContent = shallowReactive<Record<string, unknown>>({})
   /** Per field of the session: the value the session last saw, serialized. */
@@ -47,14 +54,20 @@ export function createFieldsSink({
   return {
     async joinSelectedFields() {
       const { fieldToZodSchema, z } = await loadAIModule()
+      schemaContext ??= await createConfiguredSchemaContext()
 
       for (const field of fields) {
         if (!selectedFieldNames.value.includes(field.name) || field.name in baseContent) continue
 
         schemas[field.name] ??=
           field.type === 'layout' || field.type === 'blocks'
-            ? z.array(await getItemSchema(field as KirbyBlocksFieldProps | KirbyLayoutFieldProps))
-            : fieldToZodSchema(field)
+            ? z.array(
+                await getItemSchema(
+                  field as KirbyBlocksFieldProps | KirbyLayoutFieldProps,
+                  schemaContext,
+                ),
+              )
+            : fieldToZodSchema(field, schemaContext)
         if (!schemas[field.name]) continue
 
         const fieldContent = content.value[field.name]

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { generateKirbyBlocksSchema } from '../../../src/panel/schemas/blocks'
+import { createSchemaContext, generateKirbyBlocksSchema } from '../../../src/panel/schemas/blocks'
+import { toReferencedJsonSchema } from '../../../src/panel/schemas/json-schema'
 import { field, fieldset, withFieldsets } from '../utils'
 
 describe('generateKirbyBlocksSchema', () => {
@@ -458,23 +459,27 @@ describe('generateKirbyBlocksSchema', () => {
       ).toThrow()
     })
 
-    it('accepts any block in a nested blocks field that carries no fieldsets', () => {
+    it('leaves out a nested blocks field that carries no fieldsets', () => {
       const schema = generateKirbyBlocksSchema(
         withFieldsets([
           fieldset({
             type: 'section',
             name: 'Section',
-            fields: { content: field({ type: 'blocks', label: 'Content', name: 'content' }) },
+            fields: {
+              heading: field({ type: 'text', label: 'Heading', name: 'heading' }),
+              content: field({ type: 'blocks', label: 'Content', name: 'content' }),
+            },
           }),
         ]),
       )
 
+      expect(() => schema.parse({ type: 'section', content: { heading: 'Hi' } })).not.toThrow()
       expect(() =>
-        schema.parse({ type: 'section', content: { content: [{ type: 'anything' }] } }),
-      ).not.toThrow()
+        schema.parse({ type: 'section', content: { heading: 'Hi', content: [] } }),
+      ).toThrow()
     })
 
-    it('validates no block of a blocks field two levels deep', () => {
+    it('validates the blocks of a blocks field two levels deep', () => {
       const schema = generateKirbyBlocksSchema(
         withFieldsets([textBlock, richTextBlock([textBlock, richTextBlock()])]),
       )
@@ -482,8 +487,38 @@ describe('generateKirbyBlocksSchema', () => {
         type: 'rich-text',
         content: { heading: '', content },
       })
+      const text = { type: 'text', content: { content: '<p>Hi</p>' } }
 
-      expect(() => schema.parse(section([section([{ type: 'anything' }])]))).not.toThrow()
+      expect(() => schema.parse(section([section([text])]))).not.toThrow()
+      expect(() => schema.parse(section([section([{ type: 'anything' }])]))).toThrow()
+    })
+
+    it('describes a block type once in the JSON schema, however many blocks fields allow it', async () => {
+      const schema = generateKirbyBlocksSchema(
+        withFieldsets([textBlock, headingBlock, richTextBlock([textBlock, richTextBlock()])]),
+      )
+      const jsonSchema = JSON.stringify(await toReferencedJsonSchema(schema).jsonSchema)
+
+      expect(jsonSchema.split('Kirby block: Heading Block').length - 1).toBe(1)
+    })
+
+    it('keeps a block type that a nested blocks field redefines apart from the original', () => {
+      const shortHeadingBlock = fieldset({
+        type: 'heading',
+        name: 'Heading Block',
+        fields: {
+          text: field({ type: 'text', label: 'Text', name: 'text', maxlength: 5 }),
+        },
+      })
+      const schema = generateKirbyBlocksSchema(
+        withFieldsets([headingBlock, richTextBlock([shortHeadingBlock])]),
+      )
+      const heading = { type: 'heading', content: { text: 'Too long' } }
+
+      expect(() => schema.parse(heading)).not.toThrow()
+      expect(() =>
+        schema.parse({ type: 'rich-text', content: { heading: '', content: [heading] } }),
+      ).toThrow()
     })
   })
 
@@ -559,7 +594,7 @@ describe('generateKirbyBlocksSchema', () => {
     it('leaves out an excluded block type, in a nested blocks field too', () => {
       const schema = generateKirbyBlocksSchema(
         withFieldsets([noteBlock, headingBlock, sectionBlock]),
-        { excludedBlocks: ['heading'] },
+        createSchemaContext({ excludedBlocks: ['heading'] }),
       )
       const note = { type: 'note', content: { text: 'Hi', tone: 'calm' } }
       const heading = { type: 'heading', content: { text: 'Hi' } }

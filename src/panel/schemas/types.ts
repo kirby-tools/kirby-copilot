@@ -9,8 +9,10 @@ export interface BlockSchemaOptions {
 }
 
 export interface SchemaContext {
-  /** Builds the schema of each block type of a blocks field nested in a block. */
   generateBlockSchemas: (fieldsets: Record<string, DescribedFieldset>) => z.ZodType[]
 }
 
-export type SchemaBuilder = (field: KirbyAnyFieldProps, context?: SchemaContext) => z.ZodType
+export type SchemaBuilder = (
+  field: KirbyAnyFieldProps,
+  context?: SchemaContext,
+) => z.ZodType | undefined

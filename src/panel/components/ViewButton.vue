@@ -92,9 +92,9 @@ async function openFieldsComposer() {
             return false
           }
 
-          const { Output } = await loadAIModule()
+          const { Output, toReferencedJsonSchema } = await loadAIModule()
 
-          return { output: Output.object({ schema }) }
+          return { output: Output.object({ schema: toReferencedJsonSchema(schema) }) }
         },
         sink,
       })
