@@ -6,7 +6,6 @@ namespace JohannSchopplich\Copilot\AI;
 
 use Closure;
 use Kirby\Cms\App;
-use Kirby\Exception\InvalidArgumentException;
 
 /**
  * @internal
@@ -27,15 +26,8 @@ final readonly class Resolver
         $kirby = App::instance();
         $config = $kirby->option('johannschopplich.copilot', []);
 
-        if (!isset($config['provider'])) {
-            // TODO: Drop K4 compat in v4 – use named arg `message:` once Kirby 5 is the floor.
-            throw new InvalidArgumentException(
-                'Missing required option "johannschopplich.copilot.provider"'
-            );
-        }
-
         return new self(
-            defaultProvider: ProviderName::fromOption($config['provider']),
+            defaultProvider: ProviderName::fromOption($config['provider'] ?? ProviderName::Google->value),
             providers: ProviderName::normalizeProviders($config['providers'] ?? null),
         );
     }
