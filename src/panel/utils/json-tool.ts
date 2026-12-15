@@ -3,10 +3,11 @@ import type { LanguageModelV4Middleware, LanguageModelV4StreamPart } from '@ai-s
 const JSON_TOOL_NAME = 'json'
 
 /**
- * As a response format, Anthropic refuses the schema of a blocks field with
- * several block types: "The compiled grammar is too large". The AI SDK's own
- * `jsonTool` mode forces the tool call, which Claude Sonnet 5.5 and Claude
- * Opus 5.5 refuse in turn.
+ * As a response format, Anthropic refuses the schema of a blocks field from
+ * about five block types on, shared through `$defs` or not: "The compiled
+ * grammar is too large". Forcing a tool call is no way around it: Claude
+ * Sonnet 5.5 and Claude Opus 5.5 answer a forced `tool_choice` with a 400, and
+ * the AI SDK's `jsonTool` mode falls back to the response format for them.
  */
 export const jsonToolMiddleware: LanguageModelV4Middleware = {
   specificationVersion: 'v4',
