@@ -1,8 +1,8 @@
 <?php return array(
     'root' => array(
         'name' => 'johannschopplich/kirby-copilot',
-        'pretty_version' => '3.15.3',
-        'version' => '3.15.3.0',
+        'pretty_version' => '3.15.4',
+        'version' => '3.15.4.0',
         'reference' => null,
         'type' => 'kirby-plugin',
         'install_path' => __DIR__ . '/../../',
@@ -29,9 +29,9 @@
             'dev_requirement' => false,
         ),
         'guzzlehttp/guzzle' => array(
-            'pretty_version' => '7.17.4',
-            'version' => '7.17.4.0',
-            'reference' => '12219cc5a3dbfa40f1795d1aefc8a610c2be2dc3',
+            'pretty_version' => '7.18.0',
+            'version' => '7.18.0.0',
+            'reference' => 'fbb22db4a1b4619163a68dc1a7e9ff24efac63f0',
             'type' => 'library',
             'install_path' => __DIR__ . '/../guzzlehttp/guzzle',
             'aliases' => array(),
@@ -56,8 +56,8 @@
             'dev_requirement' => false,
         ),
         'johannschopplich/kirby-copilot' => array(
-            'pretty_version' => '3.15.3',
-            'version' => '3.15.3.0',
+            'pretty_version' => '3.15.4',
+            'version' => '3.15.4.0',
             'reference' => null,
             'type' => 'kirby-plugin',
             'install_path' => __DIR__ . '/../../',
@@ -83,9 +83,9 @@
             'dev_requirement' => false,
         ),
         'openai-php/client' => array(
-            'pretty_version' => 'v0.19.2',
-            'version' => '0.19.2.0',
-            'reference' => '12e3513527e22d5657f4f9809796f8fe254fd0a9',
+            'pretty_version' => 'v0.22.0',
+            'version' => '0.22.0.0',
+            'reference' => '23e1da353c02a39be03980ae968fba802cf70555',
             'type' => 'library',
             'install_path' => __DIR__ . '/../openai-php/client',
             'aliases' => array(),
