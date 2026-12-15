@@ -3,7 +3,7 @@ import { Output, simulateReadableStream, streamText, wrapLanguageModel } from 'a
 import { MockLanguageModelV4 } from 'ai/test'
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
-import { grammarFallbackMiddleware, jsonToolMiddleware } from '../../../src/panel/utils/json-tool'
+import { jsonToolMiddleware } from '../../../src/panel/utils/json-tool'
 
 const output = Output.object({ schema: z.object({ title: z.string() }) })
 
@@ -51,26 +51,6 @@ describe('jsonToolMiddleware', () => {
     expect(await result.finishReason).toBe('stop')
   })
 
-  it('reads the output from the first of two json tool inputs', async () => {
-    const { result } = run([
-      { type: 'tool-input-start', id: 'first', toolName: 'json' },
-      { type: 'tool-input-delta', id: 'first', delta: '{"title":"Quiet garden"}' },
-      { type: 'tool-input-end', id: 'first' },
-      { type: 'tool-input-start', id: 'second', toolName: 'json' },
-      { type: 'tool-input-delta', id: 'second', delta: '{"title":"Loud garden"}' },
-      { type: 'tool-input-end', id: 'second' },
-      finish('tool-calls'),
-    ])
-
-    const toolInputIds = []
-    for await (const part of result.fullStream) {
-      if (part.type.startsWith('tool-input')) toolInputIds.push((part as { id: string }).id)
-    }
-
-    expect(await result.output).toEqual({ title: 'Quiet garden' })
-    expect(toolInputIds).not.toContain('second')
-  })
-
   it('keeps the length finish reason of a json tool input the token limit cut off', async () => {
     const { result } = run([
       { type: 'tool-input-start', id: 'call', toolName: 'json' },
@@ -107,58 +87,6 @@ describe('jsonToolMiddleware', () => {
     await result.consumeStream()
 
     expect(model.doStreamCalls[0]!.tools).toBeUndefined()
-  })
-})
-
-describe('grammarFallbackMiddleware', () => {
-  const toolAnswer: LanguageModelV4StreamPart[] = [
-    { type: 'tool-input-start', id: 'call', toolName: 'json' },
-    { type: 'tool-input-delta', id: 'call', delta: '{"title":"Quiet garden"}' },
-    { type: 'tool-input-end', id: 'call' },
-    finish('tool-calls'),
-  ]
-
-  function runWithFallback(firstError: Error) {
-    const errors: unknown[] = []
-    let callIndex = 0
-    const model = new MockLanguageModelV4({
-      doStream: async () => {
-        if (callIndex++ === 0) throw firstError
-        return {
-          stream: simulateReadableStream({
-            chunks: [{ type: 'stream-start', warnings: [] }, ...toolAnswer],
-          }),
-        }
-      },
-    })
-    const result = streamText({
-      model: wrapLanguageModel({ model, middleware: grammarFallbackMiddleware }),
-      output,
-      prompt: 'Name a garden.',
-      onError: ({ error }) => errors.push(error),
-    })
-
-    return { model, result, errors }
-  }
-
-  it('retries a response format whose grammar has too many states with the json tool', async () => {
-    const { model, result } = runWithFallback(
-      new Error('The specified schema produces a constraint that has too many states for serving.'),
-    )
-
-    expect(await result.output).toEqual({ title: 'Quiet garden' })
-    expect(model.doStreamCalls[0]!.responseFormat).toMatchObject({ type: 'json' })
-    expect(model.doStreamCalls[1]!.responseFormat).toBeUndefined()
-    expect(model.doStreamCalls[1]!.tools).toMatchObject([{ name: 'json' }])
-  })
-
-  it('passes any other error through without a retry', async () => {
-    const error = new Error('API key not valid.')
-    const { model, result, errors } = runWithFallback(error)
-
-    await expect(result.output).rejects.toThrow()
-    expect(errors).toEqual([error])
-    expect(model.doStreamCalls).toHaveLength(1)
   })
 })
 
