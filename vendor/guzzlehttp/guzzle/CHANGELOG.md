@@ -3,6 +3,50 @@
 Please refer to [UPGRADING](UPGRADING.md) guide for upgrading to a major version.
 
 
+## 8.8.0 - 2026-12-15
+
+### Added
+
+- Add `proxy_tls` request option to control proxy certificate verification
+
+### Changed
+
+- Close stream handler connections when response creation or `on_headers` fails
+- Keep retried response bodies out of the `sink` during Digest authentication
+- Verify a stream handler TLS proxy against the proxy host name
+- Leave the `sink` untouched when a Digest response fails before its body
+- Wrap stream handler `progress` callback exceptions as the cURL handlers do
+- Reject HTTPS requests through a stream handler TLS proxy before connecting
+- Reject credentials in a stream handler raw transport proxy URL
+- Allow upper-case transport schemes in stream handler proxy URLs
+- Accept a CA directory for the `verify` option on the stream handler
+- Verify a stream handler IPv6 literal host against its bare address
+- Decode `x-gzip` responses in the stream handler
+- Use the system resolver for `force_ip_resolve` in the stream handler
+- Apply `force_ip_resolve` to the proxy connection in the stream handler
+- Report the caller's request on stream handler rejections
+- Allow the raw cURL `CURLOPT_PATH_AS_IS` option on libcurl 7.84.0 or newer
+- Check the libcurl version for `CURLOPT_SSL_OPTIONS` before reading the body
+- Adjusted `guzzlehttp/psr7` version constraint to `^3.6.2`
+
+### Fixed
+
+- Trim trailing whitespace from stream handler reason phrases
+- Reject a port of more than five characters in a stream handler HTTP proxy URL
+- Stop the stream handler mistaking a missing TLS file path for a network error
+- Keep URI credentials out of the request line on the stream handler
+- Send a plus sign in URI credentials unchanged on the stream handler
+
+
+## 8.7.1 - 2026-12-15
+
+### Fixed
+
+- Remove every `Content-Encoding` casing from decoded responses
+- Stop the stream handler writing debug output for an empty `debug` value
+- Fix the stream handler giving up after a refused address without a timeout
+
+
 ## 8.7.0 - 2026-12-10
 
 ### Added

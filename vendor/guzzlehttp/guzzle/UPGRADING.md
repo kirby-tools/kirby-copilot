@@ -71,6 +71,9 @@ spelling is serialized as supplied. IPvFuture literals, zone-bearing values,
 and invalid bracketed text keep their ASCII-case-folded textual identity in
 these Digest and cookie comparisons.
 
+The stream handler verifies the certificate of an IPv6 literal host against the
+address without its brackets, where Guzzle 7 uses the bracketed literal.
+
 #### PSR-7 Header Values
 
 Guzzle 8 uses Guzzle PSR-7 3.x, and several of its behavior changes surface
@@ -738,6 +741,11 @@ responses cannot carry content, so any bytes a misbehaving server sends after
 the header section are never read. The cURL handlers already ignored such bytes
 via libcurl.
 
+#### Stream Handler Content Decoding
+
+The stream handler now decodes `x-gzip` responses, as the cURL handlers do. Set
+`decode_content` to `false` to receive the bytes as sent.
+
 #### HTTP/2 Multiplexing
 
 The `multiplex` request option defaults to `Multiplexing::WAIT`:
@@ -915,8 +923,8 @@ whose scheme it cannot execute: `https://`, SOCKS (`socks4://`, `socks4a://`,
 transport such as `tcp://`, `ssl://`, or `tls://`. Guzzle 7 passed these to
 PHP, which failed later with an "unable to find the socket transport" error.
 The cURL handlers reject a `proxy` URL whose scheme libcurl cannot use as a
-proxy with the same exception. Raw PHP transport values still pass through the
-stream wrapper unchanged.
+proxy with the same exception. Raw PHP transport values without credentials are
+still accepted.
 
 Both handlers also reject a malformed proxy URL (an invalid host, an
 out-of-range port, or leading junk before the scheme) up front with the same
@@ -928,6 +936,10 @@ libcurl's default HTTP proxy port, so `proxy.example.com` resolves to
 `tcp://proxy.example.com:1080`. Guzzle 7 passed a port-less proxy through
 unchanged, which PHP's stream wrapper could not use because it requires an
 explicit port.
+
+The stream handler checks the certificate of a proxy given as an SSL/TLS-family
+transport against the proxy's host name for an "http" request. Guzzle 7 checks
+it against the request's host name.
 
 #### Proxy Tunnels and HTTPS Proxies
 
@@ -970,8 +982,9 @@ rejects carriage returns and line feeds, and adds one canonical proxy
 authorization line after selecting the proxy. That first-class value, including
 an empty one, takes precedence over Basic credentials in proxy URL userinfo;
 multiple values are rejected. Direct and no-proxy-bypassed stream requests omit
-the field in both versions. Configure Basic proxy credentials in the proxy URI
-or use a cURL handler for a first-class proxy authorization field.
+the field in both versions. Configure Basic proxy credentials in an `http://` or
+scheme-less proxy URL, or use a cURL handler for a first-class proxy
+authorization field.
 
 #### Proxy Tunnels Under Shared Connection Caches
 
@@ -1025,6 +1038,10 @@ options for those settings. Allowed raw cURL header-list options, such as
 From Guzzle 8.6, raw `CURLOPT_SSL_OPTIONS` is accepted on libcurl 7.83.1 or
 newer and rejected with a `RequestException` on older libcurl. Guzzle 7 passes
 it through on every libcurl version.
+
+From Guzzle 8.8, raw `CURLOPT_PATH_AS_IS` is accepted on libcurl 7.84.0 or newer
+and rejected with a `RequestException` on older libcurl. Guzzle 7 passes it
+through on every libcurl version.
 
 The cURL handlers also reject stream-only `stream_context` options, but accept
 `read_timeout` without effect. The stream handler rejects cURL-only options it

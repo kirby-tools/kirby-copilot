@@ -310,6 +310,8 @@ final class CurlFactory implements CurlFactoryInterface
         $this->rejectPersistentRequireConnectionReuseConflicts($options);
         self::rejectUnsupportedCurlOptions($options);
         self::rejectConflictingCurlOptions($options);
+        self::assertPathAsIsSupported($request, $options);
+        self::assertSslOptionsSupported($request, $options);
 
         $framing = RequestFraming::analyze($request, $request->getMethod() !== 'HEAD');
         $request = $framing->request;
@@ -337,7 +339,6 @@ final class CurlFactory implements CurlFactoryInterface
             self::assertRequiredMultiplexAuthSupported($conf);
         }
 
-        self::assertSslOptionsSupported($request, $conf);
         self::applyProxyConnectHeaderSuppression($request, $conf);
         self::normalizeCurlHeaderOptions($conf);
         self::applyProxyAuthorizationHeaderHandling($request, $conf, $managedProxyAuthorization);
@@ -648,18 +649,37 @@ final class CurlFactory implements CurlFactoryInterface
         }
     }
 
-    /**
-     * @param array<int|string, mixed> $conf
-     */
+    private static function assertPathAsIsSupported(
+        #[\SensitiveParameter]
+        RequestInterface $request,
+        #[\SensitiveParameter]
+        array $options
+    ): void {
+        if (
+            \defined('CURLOPT_PATH_AS_IS')
+            && isset($options['curl'])
+            && \is_array($options['curl'])
+            && \array_key_exists((int) \constant('CURLOPT_PATH_AS_IS'), $options['curl'])
+            && !CurlVersion::supportsPathAsIsReplay()
+        ) {
+            throw new RequestException('The CURLOPT_PATH_AS_IS cURL option requires libcurl 7.84.0 or newer.', $request);
+        }
+    }
+
     private static function assertSslOptionsSupported(
         #[\SensitiveParameter]
         RequestInterface $request,
         #[\SensitiveParameter]
-        array $conf
+        array $options
     ): void {
         // Rejected rather than isolated on a fresh connection: below 7.83.1
         // libcurl's TLS session cache ignores SSL options as well.
-        if (\array_key_exists(\CURLOPT_SSL_OPTIONS, $conf) && !CurlVersion::supportsSslOptionsReuseMatching()) {
+        if (
+            isset($options['curl'])
+            && \is_array($options['curl'])
+            && \array_key_exists(\CURLOPT_SSL_OPTIONS, $options['curl'])
+            && !CurlVersion::supportsSslOptionsReuseMatching()
+        ) {
             throw new RequestException('The CURLOPT_SSL_OPTIONS cURL option requires libcurl 7.83.1 or newer.', $request);
         }
     }
@@ -839,6 +859,10 @@ final class CurlFactory implements CurlFactoryInterface
         self::addConflictingCurlOption($options, 'CURLOPT_SSL_VERIFYHOST', 'the "verify" request option');
         self::addConflictingCurlOption($options, 'CURLOPT_CAINFO', 'the "verify" request option');
         self::addConflictingCurlOption($options, 'CURLOPT_CAPATH', 'the "verify" request option');
+        self::addConflictingCurlOption($options, 'CURLOPT_PROXY_SSL_VERIFYPEER', 'the "proxy_tls" request option');
+        self::addConflictingCurlOption($options, 'CURLOPT_PROXY_SSL_VERIFYHOST', 'the "proxy_tls" request option');
+        self::addConflictingCurlOption($options, 'CURLOPT_PROXY_CAINFO', 'the "proxy_tls" request option');
+        self::addConflictingCurlOption($options, 'CURLOPT_PROXY_CAPATH', 'the "proxy_tls" request option');
         self::addConflictingCurlOption($options, 'CURLOPT_SSLVERSION', 'the "crypto_method" or "crypto_method_max" request option');
         self::addConflictingCurlOption($options, 'CURLOPT_SSLCERT', 'the "cert" request option');
         self::addConflictingCurlOption($options, 'CURLOPT_SSLCERTPASSWD', 'the "cert" request option');
@@ -892,6 +916,7 @@ final class CurlFactory implements CurlFactoryInterface
         self::addSupportedCurlOption($options, 'CURLOPT_MAXCONNECTS');
         self::addSupportedCurlOption($options, 'CURLOPT_MAXLIFETIME_CONN');
         self::addSupportedCurlOption($options, 'CURLOPT_HTTPPROXYTUNNEL');
+        self::addSupportedCurlOption($options, 'CURLOPT_PATH_AS_IS');
         self::addSupportedCurlOption($options, 'CURLOPT_PREREQFUNCTION');
         self::addSupportedCurlOption($options, 'CURLOPT_PROXYHEADER');
         self::addSupportedCurlOption($options, 'CURLOPT_PROXYUSERPWD');
@@ -2169,10 +2194,11 @@ final class CurlFactory implements CurlFactoryInterface
     /**
      * Collects the first-class Proxy-Authorization request header lines that
      * Guzzle configures in cURL's proxy-only header channel. Empty values use
-     * cURL's semicolon form so they suppress an automatically generated proxy
-     * authorization field without carrying a credential. getHeaderLine() is
-     * deliberately not used: comma-joining multiple credentials would change
-     * their wire representation and connection signature.
+     * cURL's semicolon form so that, on libcurl 7.59.0 or newer, they suppress
+     * an automatically generated proxy authorization field without carrying a
+     * credential. getHeaderLine() is deliberately not used: comma-joining
+     * multiple credentials would change their wire representation and
+     * connection signature.
      *
      * @return list<string>
      */
@@ -3014,6 +3040,7 @@ final class CurlFactory implements CurlFactoryInterface
             $conf[\CURLOPT_NOPROXY] = $proxy->isBypassed() ? '*' : '';
         }
 
+        self::applyProxyTls($easy, $conf);
         self::applyTlsGroups($easy, $conf);
         $this->applyTlsVersionRange($easy, $conf);
 
@@ -3144,6 +3171,56 @@ final class CurlFactory implements CurlFactoryInterface
         if (!empty($options['debug'])) {
             $conf[\CURLOPT_STDERR] = DebugResource::from($options['debug']);
             $conf[\CURLOPT_VERBOSE] = true;
+        }
+    }
+
+    /**
+     * libcurl uses the proxy's TLS options for the connection to an HTTPS proxy
+     * only.
+     *
+     * @param array<int|string, mixed> $conf
+     */
+    private static function applyProxyTls(
+        #[\SensitiveParameter]
+        EasyHandle $easy,
+        #[\SensitiveParameter]
+        array &$conf
+    ): void {
+        $options = $easy->options;
+        if (!isset($options['proxy_tls'])) {
+            return;
+        }
+
+        $proxyTls = ProxyTls::normalize($options['proxy_tls']);
+        $proxy = self::getEffectiveProxy($conf);
+
+        if (!\array_key_exists('verify', $proxyTls) || $proxy === null || self::proxyScheme($proxy) !== 'https') {
+            return;
+        }
+
+        $verify = $proxyTls['verify'];
+
+        // Older libcurl reuses a proxy connection for such a request whatever
+        // its TLS settings.
+        if ($verify !== true && 'https' !== $easy->request->getUri()->getScheme() && !CurlVersion::supportsProxyTlsReuseMatching()) {
+            throw new RequestException('Invalid proxy_tls request option: libcurl 8.5.0 or newer is required for HTTP requests sent through an HTTPS proxy', $easy->request);
+        }
+
+        if ($verify === false) {
+            $conf[(int) \constant('CURLOPT_PROXY_SSL_VERIFYHOST')] = 0;
+            $conf[(int) \constant('CURLOPT_PROXY_SSL_VERIFYPEER')] = false;
+
+            return;
+        }
+
+        $conf[(int) \constant('CURLOPT_PROXY_SSL_VERIFYHOST')] = 2;
+        $conf[(int) \constant('CURLOPT_PROXY_SSL_VERIFYPEER')] = true;
+        if (\is_string($verify)) {
+            if (!\file_exists($verify)) {
+                throw new InvalidArgumentException(\sprintf('SSL CA bundle not found: %s', Psr7\DiagnosticValue::escape($verify)));
+            }
+
+            $conf[(int) \constant(\is_dir($verify) ? 'CURLOPT_PROXY_CAPATH' : 'CURLOPT_PROXY_CAINFO')] = $verify;
         }
     }
 
