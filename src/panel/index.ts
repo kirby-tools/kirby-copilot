@@ -6,7 +6,7 @@ import Field from './components/Field.vue'
 import ApiKeyField from './components/Playground/ApiKeyField.vue'
 import ViewButton from './components/ViewButton.vue'
 import { mountComposerHost } from './composer'
-import { icons } from './config/icons'
+import { icons, playgroundIcons } from './config/icons'
 import { copilot as copilotButton } from './extensions/textarea-buttons/copilot'
 import { copilot as copilotMark } from './extensions/writer-marks/copilot'
 import { copilotSuggestions as copilotSuggestionsMark } from './extensions/writer-marks/copilot-suggestions'
@@ -40,7 +40,7 @@ window.panel.plugin('johannschopplich/copilot', {
   thirdParty: {
     copilot: copilotThirdPartyApi,
   },
-  icons,
+  icons: { ...icons, ...(__PLAYGROUND__ && playgroundIcons) },
   use: {
     guardAgentWrites,
     mountComposerHost,
