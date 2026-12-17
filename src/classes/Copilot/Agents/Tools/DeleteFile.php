@@ -16,7 +16,7 @@ final class DeleteFile
         return new Tool(
             name: 'delete_file',
             title: 'Delete file',
-            description: 'Deletes a file with its content, such as its alt text, and its unsaved changes, for good. Call it only when the user asks. Fields that reference the file keep the reference.',
+            description: 'Deletes a file with its content, such as its alt text, and its unsaved changes, for good. Call it only when the user asks. Fields that reference the file are left with a dead reference.',
             inputSchema: [
                 'type' => 'object',
                 'properties' => [

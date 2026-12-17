@@ -22,7 +22,7 @@ final class CreateDraft
         return new Tool(
             name: 'create_draft',
             title: 'Create draft',
-            description: 'Creates a page as a draft below the site or a page, in the default language; it stays hidden from visitors until change_status makes it public. Read a page with the same template with get_content to see its fields, or create the draft with just a title and read it; send values in the shape get_content returns; fields you leave out get their defaults. Write other languages with prepare_changes afterwards. Refuses values a field doesn\'t take, such as an unknown option, and names its options. Returns the draft, ignored fields with the reason, validation errors, and its etag.',
+            description: 'Creates a page as a draft below the site or a page, in the default language; it stays hidden from visitors until change_status makes it public. Read a page with the same template with get_content to see its fields, or create the draft with just a title and read it; fields you leave out get their defaults. Write other languages with prepare_changes afterwards. A value a field doesn\'t take, such as an unknown option, refuses the whole call. Returns the draft, ignored fields with the reason, validation errors as `warnings`, and its etag.',
             inputSchema: [
                 'type' => 'object',
                 'properties' => [
@@ -30,7 +30,7 @@ final class CreateDraft
                     'template' => ['type' => 'string', 'description' => 'A template the parent allows for new pages. A wrong one fails with the list of allowed templates.'],
                     'title' => ['type' => 'string', 'description' => 'Required, unless the template\'s blueprint makes the title from other fields.'],
                     'slug' => ['type' => 'string', 'description' => 'The URL slug. Defaults to one made from the title, or by the template\'s blueprint.'],
-                    'fields' => ['type' => 'object', 'description' => 'Field values by field name.']
+                    'fields' => ['type' => 'object', 'description' => 'Field values by field name, in the shape get_content returns them.']
                 ],
                 'required' => ['parent', 'template'],
                 'additionalProperties' => false
