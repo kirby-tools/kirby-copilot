@@ -408,12 +408,12 @@ describe("resolveLanguageModel", () => {
       {
         name: "falls back to the defaultCompletionModel without a completionModel",
         openai: undefined,
-        expected: "gpt-5.6-luna",
+        expected: "gpt-6-luna",
       },
       {
         name: "prefixes the defaultCompletionModel with the AI gateway prefix of model",
         openai: { model: "openai/gpt-5.4", hasApiKey: true },
-        expected: "openai/gpt-5.6-luna",
+        expected: "openai/gpt-6-luna",
       },
       {
         name: "prefers completionModel over the AI gateway prefix of model",
@@ -469,8 +469,8 @@ describe("resolveLanguageModel", () => {
 
   describe("provider resolution", () => {
     it.each([
-      ["openai", mockCreateOpenAI, "gpt-5.6-luna"],
-      ["anthropic", mockCreateAnthropic, "claude-sonnet-5"],
+      ["openai", mockCreateOpenAI, "gpt-6-luna"],
+      ["anthropic", mockCreateAnthropic, "claude-haiku-5-5"],
       ["google", mockCreateGoogle, "gemini-3.5-flash-lite"],
       ["mistral", mockCreateMistral, "mistral-small-latest"],
     ] as const)(

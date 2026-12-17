@@ -38,7 +38,7 @@ export interface ProviderDefinition {
 export const PROVIDER_REGISTRY = {
   anthropic: {
     factory: "createAnthropic",
-    defaultCompletionModel: "claude-sonnet-5",
+    defaultCompletionModel: "claude-haiku-5-5",
     playgroundModelField: "anthropicmodel",
   },
   google: {
@@ -55,7 +55,7 @@ export const PROVIDER_REGISTRY = {
   },
   openai: {
     factory: "createOpenAI",
-    defaultCompletionModel: "gpt-5.6-luna",
+    defaultCompletionModel: "gpt-6-luna",
     playgroundModelField: "openaimodel",
   },
 } as const satisfies Record<string, ProviderDefinition>;
