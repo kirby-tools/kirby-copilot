@@ -173,6 +173,7 @@ export const copilot: CopilotMark = {
       responseFormat: "rich-text",
       replaceText,
       appendText,
+      textBefore: state.doc.textBetween(to - 1, to),
     });
   },
 };

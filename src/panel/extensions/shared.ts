@@ -8,10 +8,13 @@ export async function streamTextToField(
   {
     appendText,
     replaceText,
+    textBefore,
     responseFormat = "text",
   }: {
     appendText: (text: string) => void;
     replaceText: (text: string) => void;
+    /** The text right before the place `appendText` writes to. */
+    textBefore: string;
     responseFormat?: OutputFormat;
   },
 ) {
@@ -57,8 +60,9 @@ export async function streamTextToField(
         }
 
         if (isFirstInsertion) {
-          textPart =
-            selection && !textPart.startsWith(" ") ? ` ${textPart}` : textPart;
+          if (/\S$/.test(textBefore) && !textPart.startsWith(" ")) {
+            textPart = ` ${textPart}`;
+          }
           isFirstInsertion = false;
         }
 

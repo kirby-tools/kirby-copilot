@@ -10,10 +10,12 @@ export const copilot: TextareaButton = {
 
   click(this: TextareaToolbarContext) {
     let currentSelection = "";
+    let textBefore = "";
 
     // Extract current selection.
-    this.command("insert", (input: any, selection: string) => {
+    this.command("insert", (input: HTMLTextAreaElement, selection: string) => {
       currentSelection = selection;
+      textBefore = input.value.slice(0, input.selectionEnd);
       return selection;
     });
 
@@ -38,6 +40,7 @@ export const copilot: TextareaButton = {
       responseFormat: "markdown",
       appendText,
       replaceText,
+      textBefore,
     });
   },
 };
