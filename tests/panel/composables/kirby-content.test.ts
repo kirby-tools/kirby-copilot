@@ -20,6 +20,16 @@ describe('getItemSchema', () => {
     expect(() => schema.parse({ type: 'heading', content: { text: 'Hi' } })).toThrow()
     expect(() => schema.parse({ type: 'note', content: { text: 'Hi' } })).not.toThrow()
   })
+
+  it.each([
+    ['blocks', blocksField('body', { note: { text } })],
+    ['layout', layoutField('body', { note: { text } })],
+  ])('describes an item of a %s field with the label and help of the field', async (_, target) => {
+    const schema = await getItemSchema({ ...target, label: 'Notice', help: 'Two blocks at most.' })
+
+    expect(schema.description).toMatch(/^In "Notice", /)
+    expect(schema.description).toContain('Help: Two blocks at most.')
+  })
 })
 
 describe('createValueNormalizer', () => {

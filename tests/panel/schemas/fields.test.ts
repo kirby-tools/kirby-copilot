@@ -1,4 +1,5 @@
 import type { KirbyOption } from 'kirby-types'
+import type { ZodArray, ZodType } from 'zod'
 import { describe, expect, it } from 'vitest'
 import { fieldToZodSchema } from '../../../src/panel/schemas/fields'
 import { assertSchema, field } from '../utils'
@@ -492,6 +493,129 @@ describe('fieldToZodSchema', () => {
 
       expect(schema.description).toBe(
         '"Title", single-line plain text without line breaks or formatting\nMay stay empty.',
+      )
+    })
+
+    it.each([
+      ['hex by default', undefined, 'a hex color, like #c85028'],
+      ['hsl', 'hsl', 'an HSL color, like hsl(15, 67%, 47%)'],
+    ] as const)('asks for the format of a color field: %s', (_, format, hint) => {
+      const schema = assertSchema(
+        fieldToZodSchema(
+          field({ type: 'color', label: 'Accent', name: 'accent', format, required: true }),
+        ),
+      )
+
+      expect(schema.description).toBe(`"Accent", ${hint}`)
+    })
+
+    it('names only the link types a link field takes', () => {
+      const schema = assertSchema(
+        fieldToZodSchema(
+          field({
+            type: 'link',
+            label: 'Order',
+            name: 'order',
+            options: ['url', 'page'],
+            required: true,
+          }),
+        ),
+      )
+
+      expect(schema.description).toBe(
+        '"Order", a link, which must be a URL (https://...) or a page by its UUID (page://...). Any other link is invalid.',
+      )
+    })
+
+    it('takes any other text in a link field with custom links', () => {
+      const schema = assertSchema(
+        fieldToZodSchema(
+          field({
+            type: 'link',
+            label: 'Order',
+            name: 'order',
+            options: ['url', 'custom'],
+            required: true,
+          }),
+        ),
+      )
+
+      expect(schema.description).toBe(
+        '"Order", a link, which must be a URL (https://...) or any other text.',
+      )
+    })
+
+    it('names the option texts of the field inside an entries field', () => {
+      const schema = assertSchema(
+        fieldToZodSchema(
+          field({
+            type: 'entries',
+            label: 'Roasts',
+            name: 'roasts',
+            field: field({
+              type: 'select',
+              name: 'entry',
+              options: [{ value: 'm9', text: 'Light' }] as KirbyOption[],
+            }),
+          }),
+        ),
+      )
+
+      expect((schema as ZodArray<ZodType>).element.description).toBe(
+        '"Roasts", the value of one of the options\nOptions: m9 (Light)',
+      )
+    })
+
+    it.each([
+      [{ headings: [3, 4] }, 'Only these headings: <h3>, <h4>.'],
+      [
+        { headings: [1, 2, 3, 4, 5, 6], nodes: ['bulletList'] },
+        'No headings.\nOnly this list type: <ul>.',
+      ],
+      [{ nodes: false }, 'No headings.\nNo lists.'],
+      [{ marks: false }, 'No inline formatting.'],
+      [
+        { marks: ['bold', 'italic', 'link', 'email', 'clear'] },
+        'Not allowed: <u>, <s>, <code>, <sub>, <sup>.',
+      ],
+      [
+        { marks: { bold: true, italic: false }, nodes: { heading: true, bulletList: {} } },
+        'Not allowed: <em>, <u>, <s>, <code>, <a href="https://...">, <a href="mailto:...">, <sub>, <sup>.\nOnly this list type: <ul>.',
+      ],
+      [{ marks: true, nodes: true }, undefined],
+    ])('names what %o narrows a writer field to', (props, limits) => {
+      const describeWriter = (writerProps: object) =>
+        assertSchema(
+          fieldToZodSchema(
+            field({ type: 'writer', label: 'Text', name: 'text', required: true, ...writerProps }),
+          ),
+        ).description
+
+      expect(describeWriter(props)).toBe([describeWriter({}), limits].filter(Boolean).join('\n'))
+    })
+
+    it('names the text of options whose value differs from it', () => {
+      const describeSelect = (options: Partial<KirbyOption>[]) =>
+        assertSchema(
+          fieldToZodSchema(
+            field({
+              type: 'select',
+              label: 'Roast',
+              name: 'roast',
+              options: options as KirbyOption[],
+              required: true,
+            }),
+          ),
+        ).description
+
+      expect(
+        describeSelect([
+          { value: 'm9', text: 'Light' },
+          { value: 'a7', text: 'Dark' },
+        ]),
+      ).toBe('"Roast", the value of one of the options\nOptions: m9 (Light), a7 (Dark)')
+      expect(describeSelect([{ value: 'light', text: 'Light' }])).toBe(
+        '"Roast", the value of one of the options',
       )
     })
 

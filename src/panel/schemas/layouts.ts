@@ -1,11 +1,12 @@
 import type { KirbyLayoutFieldProps } from 'kirby-types'
 import type { DescribedFieldset } from './types'
 import { z } from 'zod'
-import fieldHints from '../../field-hints.json'
 import { createSchemaContext } from './blocks'
+import { describeItem } from './fields'
 
 export function generateKirbyLayoutsSchema(
-  field: Pick<KirbyLayoutFieldProps, 'fieldsets'> & Partial<Pick<KirbyLayoutFieldProps, 'layouts'>>,
+  field: Pick<KirbyLayoutFieldProps, 'fieldsets'> &
+    Partial<Pick<KirbyLayoutFieldProps, 'label' | 'help' | 'layouts'>>,
   context = createSchemaContext(),
 ) {
   const fieldsets: Record<string, DescribedFieldset> | undefined = field.fieldsets
@@ -27,20 +28,23 @@ export function generateKirbyLayoutsSchema(
     .object({
       width: z
         .enum(extractLayoutWidths(layouts))
-        .describe(`Column width fraction to use, e.g. "1/2"`),
-      blocks: z.array(blockUnion).describe('Array of blocks contained in this column'),
+        .describe('The fraction of the row the column takes'),
+      blocks: z.array(blockUnion),
     })
     .strict()
 
-  const layoutCombinations = layouts.map((layout) => `"${layout}"`).join(', ')
+  const widthCombinations = layouts.map((layout) => layout.join(' + ')).join(', ')
 
   return z
     .object({
-      columns: z.array(columnSchema).min(1).describe('Array of columns in this layout'),
+      columns: z.array(columnSchema).min(1),
     })
     .strict()
     .describe(
-      `${fieldHints.layout}. Available layout combinations: ${layoutCombinations}. Use these exact column width combinations when creating layouts.`,
+      describeItem(
+        field,
+        `a row of columns. Their widths, in order, must be one of these combinations: ${widthCombinations}. Content that fits none takes several rows or shares a column.`,
+      ),
     )
 }
 

@@ -37,7 +37,7 @@ final class FieldDigestTest extends ApiRouteTestCase
         $digest = FieldDigest::for($this->playgroundApp()->page('product'))['fields'];
         $category = self::findField($digest, 'category');
 
-        $this->assertSame('single selection value based on the predefined options', $category['hint']);
+        $this->assertSame('the value of one of the options', $category['hint']);
         $this->assertSame(
             ['value' => 'Electronics', 'text' => 'Electronics'],
             $category['options'][0]
@@ -56,10 +56,10 @@ final class FieldDigestTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function describes_a_link_field_without_its_link_types_as_options(): void
+    public function names_the_link_types_a_link_field_narrows_to(): void
     {
         $page = self::bootApp([
-            'blueprints' => ['pages/default' => ['fields' => ['cta' => ['type' => 'link', 'options' => ['url', 'page']]]]],
+            'blueprints' => ['pages/default' => ['fields' => ['cta' => ['type' => 'link', 'options' => ['url', 'page']], 'source' => ['type' => 'link']]]],
             'site' => ['children' => [['slug' => 'test']]]
         ])->page('test');
 
@@ -70,8 +70,10 @@ final class FieldDigestTest extends ApiRouteTestCase
             'required' => false,
             'translate' => true,
             'disabled' => false,
-            'hint' => 'a link: a page (page://...) or a file (file://...) by its UUID, an external URL (https://...), an email address (mailto:...), a phone number (tel:...), or an anchor (#section)'
+            'hint' => 'a link: a page (page://...) or a file (file://...) by its UUID, an external URL (https://...), an email address (mailto:...), a phone number (tel:...), or an anchor (#section)',
+            'linkTypes' => ['url', 'page']
         ], FieldDigest::for($page)['fields'][0]);
+        $this->assertArrayNotHasKey('linkTypes', FieldDigest::for($page)['fields'][1]);
     }
 
     #[Test]
@@ -81,13 +83,9 @@ final class FieldDigestTest extends ApiRouteTestCase
         $features = self::findField($digest, 'features');
 
         $this->assertSame('structure', $features['type']);
-        $this->assertSame(
-            'repeatable structured data, each containing the defined sub-fields with appropriate content',
-            $features['hint']
-        );
         $this->assertSame(['title', 'description', 'icon'], array_column($features['fields'], 'name'));
         $this->assertSame(
-            'text wrapped in paragraph <p> tags (can contain one or multiple paragraphs), headings (<h1> to <h6>), and bulleted <ul> or numbered <ol> lists. Inline formatting (bold, italic, underline, strike, code, links, email, sub, sup) is allowed.',
+            FieldDigest::hints()['writer'],
             self::findField($features['fields'], 'description')['hint']
         );
     }
@@ -135,7 +133,6 @@ final class FieldDigestTest extends ApiRouteTestCase
     {
         $layout = self::findField(FieldDigest::for($this->playgroundApp()->page('landing'))['fields'], 'layout');
 
-        $this->assertSame('Kirby layout with columns and blocks', $layout['hint']);
         $this->assertSame([['1/1'], ['1/2', '1/2']], array_slice($layout['layouts'], 0, 2));
         $this->assertContains('faq', $layout['fieldsets']);
     }
@@ -343,7 +340,10 @@ final class FieldDigestTest extends ApiRouteTestCase
                         'rating' => ['type' => 'range', 'min' => 1, 'max' => 5],
                         'keywords' => ['type' => 'tags'],
                         'topics' => ['type' => 'checkboxes', 'options' => ['news', 'events']],
-                        'links' => ['type' => 'entries', 'field' => 'url', 'max' => 3]
+                        'topicTags' => ['type' => 'tags', 'options' => ['news', 'events']],
+                        'links' => ['type' => 'entries', 'field' => 'url', 'max' => 3],
+                        'accent' => ['type' => 'color'],
+                        'shade' => ['type' => 'color', 'format' => 'hsl']
                     ]
                 ]
             ],
@@ -351,13 +351,16 @@ final class FieldDigestTest extends ApiRouteTestCase
         ])->page('test');
 
         $this->assertSame([
-            'text with inline formatting only (bold, italic, underline, strike, code, links, email, sub, sup). NO wrapping paragraph <p> tags allowed.',
-            'a date with time in YYYY-MM-DD HH:MM:SS format (ISO 8601)',
-            'a numeric value within the defined range',
-            'multiple selection values',
-            'one or many values based on the predefined options',
-            'a list of values within the defined count range, each matching the defined entry field'
-        ], array_column(FieldDigest::for($page)['fields'], 'hint'));
+            'inlineWriter',
+            'dateWithTime',
+            'number',
+            'multipleSelection',
+            'predefinedMultipleSelection',
+            'openMultipleSelection',
+            'entries',
+            'hexColor',
+            'hslColor'
+        ], array_map(fn (string $hint) => array_search($hint, FieldDigest::hints(), true), array_column(FieldDigest::for($page)['fields'], 'hint')));
     }
 
     #[Test]
@@ -368,7 +371,7 @@ final class FieldDigestTest extends ApiRouteTestCase
             'site' => ['children' => [['slug' => 'test']]]
         ])->page('test');
 
-        $this->assertSame('single selection value based on the predefined options', FieldDigest::for($page)['fields'][0]['hint']);
+        $this->assertSame('the value of one of the options', FieldDigest::for($page)['fields'][0]['hint']);
     }
 
     #[Test]

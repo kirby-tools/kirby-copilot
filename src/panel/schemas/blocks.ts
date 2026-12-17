@@ -2,7 +2,7 @@ import type { KirbyBlocksFieldProps } from 'kirby-types'
 import type { BlockSchemaOptions, DescribedFieldset, SchemaContext } from './types'
 import { z } from 'zod'
 import { EXCLUDED_FIELD_TYPES } from '../constants'
-import { fieldToZodSchema } from './fields'
+import { describeItem, fieldToZodSchema } from './fields'
 
 /**
  * Creates the context that gives each block type definition one schema, shared
@@ -32,7 +32,8 @@ export function createSchemaContext({ excludedBlocks = [] }: BlockSchemaOptions 
 }
 
 export function generateKirbyBlocksSchema(
-  field: Pick<KirbyBlocksFieldProps, 'fieldsets'>,
+  field: Pick<KirbyBlocksFieldProps, 'fieldsets'> &
+    Partial<Pick<KirbyBlocksFieldProps, 'label' | 'help'>>,
   context = createSchemaContext(),
 ) {
   const fieldsets: Record<string, DescribedFieldset> | undefined = field.fieldsets
@@ -47,7 +48,7 @@ export function generateKirbyBlocksSchema(
     throw new Error('No valid block schemas could be generated from the provided fieldsets')
   }
 
-  return z.union(blockSchemas).describe('Union of all Kirby block types')
+  return z.union(blockSchemas).describe(describeItem(field, 'a block'))
 }
 
 function generateBlockSchema(fieldset: DescribedFieldset, context: SchemaContext) {

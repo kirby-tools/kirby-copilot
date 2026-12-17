@@ -1,8 +1,11 @@
 import type {
   KirbyBlocksFieldProps,
+  KirbyColorFieldProps,
   KirbyDateFieldProps,
   KirbyEntriesFieldProps,
   KirbyFieldProps,
+  KirbyLinkFieldProps,
+  KirbyListFieldProps,
   KirbyNumberFieldProps,
   KirbyObjectFieldProps,
   KirbyOptionsFieldProps,
@@ -15,6 +18,35 @@ import type { SchemaBuilder, SchemaContext } from './types'
 import { z } from 'zod'
 import fieldHints from '../../field-hints.json'
 import { EXCLUDED_FIELD_TYPES } from '../constants'
+
+type LinkType = KirbyLinkFieldProps['options'][number]
+
+/** The link types a `link` field takes by default. */
+const LINK_TYPE_FORMATS: Partial<Record<LinkType, string>> = {
+  url: 'a URL (https://...)',
+  page: 'a page by its UUID (page://...)',
+  file: 'a file by its UUID (file://...)',
+  email: 'an email address (mailto:...)',
+  tel: 'a phone number (tel:...)',
+  anchor: 'an anchor (#section)',
+}
+
+const MARK_TAGS: Record<string, string> = {
+  bold: '<strong>',
+  italic: '<em>',
+  underline: '<u>',
+  strike: '<s>',
+  code: '<code>',
+  link: '<a href="https://...">',
+  email: '<a href="mailto:...">',
+  sub: '<sub>',
+  sup: '<sup>',
+}
+
+const LIST_NODES = [
+  { name: 'bulletList', tag: '<ul>' },
+  { name: 'orderedList', tag: '<ol>' },
+]
 
 const FIELD_TYPE_TO_SCHEMA: Record<string, SchemaBuilder> = {
   text: (field) =>
@@ -37,13 +69,13 @@ const FIELD_TYPE_TO_SCHEMA: Record<string, SchemaBuilder> = {
   writer: (field) =>
     createTextSchema(
       field as KirbyWriterFieldProps,
-      `"${field.label}" (WYSIWYG), ${
+      `"${field.label}", ${
         (field as KirbyWriterFieldProps).inline === true
           ? fieldHints.inlineWriter
           : fieldHints.writer
       }`,
     ),
-  list: (field) => z.string().describe(`"${field.label}" (WYSIWYG), ${fieldHints.list}`),
+  list: (field) => z.string().describe(`"${field.label}", ${fieldHints.list}`),
 
   number: (field) => createNumericSchema(field as KirbyNumberFieldProps),
   range: (field) => createNumericSchema(field as KirbyRangeFieldProps),
@@ -70,9 +102,24 @@ const FIELD_TYPE_TO_SCHEMA: Record<string, SchemaBuilder> = {
       ),
   time: (field) => z.string().describe(`"${field.label}", ${fieldHints.time}`),
 
-  color: (field) => z.string().describe(`"${field.label}", ${fieldHints.color}`),
+  color: (field) => {
+    const format = (field as KirbyColorFieldProps).format ?? 'hex'
 
-  link: (field) => z.string().describe(`"${field.label}", ${fieldHints.link}`),
+    return z.string().describe(`"${field.label}", ${fieldHints[`${format}Color`]}`)
+  },
+
+  link: (field) => {
+    const { options = [] } = field as KirbyLinkFieldProps
+    const defaultTypes = Object.keys(LINK_TYPE_FORMATS) as LinkType[]
+    const isNarrowed = options.length > 0 && defaultTypes.some((type) => !options.includes(type))
+    const formats = options.map((type) => LINK_TYPE_FORMATS[type] ?? 'any other text').join(' or ')
+    // A narrowed field never names the other types, which a model would use.
+    const hint = isNarrowed
+      ? `a link, which must be ${formats}.${options.includes('custom') ? '' : ' Any other link is invalid.'}`
+      : fieldHints.link
+
+    return z.string().describe(`"${field.label}", ${hint}`)
+  },
 
   // Without `fields` or block schemas, a field has no shape a provider's strict
   // mode accepts.
@@ -80,14 +127,14 @@ const FIELD_TYPE_TO_SCHEMA: Record<string, SchemaBuilder> = {
     const objectSchema = createNestedFieldsSchema(field as KirbyStructureFieldProps, context)
     if (!objectSchema) return
 
-    return z.array(objectSchema).describe(`"${field.label}", ${fieldHints.structureWithFields}`)
+    return z.array(objectSchema).describe(`"${field.label}", ${fieldHints.structure}`)
   },
 
   object: (field, context) => {
     const objectSchema = createNestedFieldsSchema(field as KirbyObjectFieldProps, context)
     if (!objectSchema) return
 
-    return objectSchema.describe(`"${field.label}", ${fieldHints.objectWithFields}`)
+    return objectSchema.describe(`"${field.label}", ${fieldHints.object}`)
   },
 
   blocks: (field, context) => {
@@ -113,15 +160,14 @@ const FIELD_TYPE_TO_SCHEMA: Record<string, SchemaBuilder> = {
     const innerSchema = FIELD_TYPE_TO_SCHEMA[innerField.type]!(tempField)
     if (!innerSchema) return
 
-    let arraySchema = z.array(innerSchema)
+    let arraySchema = z.array(
+      innerSchema.describe([innerSchema.description, ...describeLimits(tempField)].join('\n')),
+    )
 
     if (_field.min != null) arraySchema = arraySchema.min(_field.min)
     if (_field.max != null) arraySchema = arraySchema.max(_field.max)
 
-    const entriesHint =
-      _field.min != null || _field.max != null ? fieldHints.boundedEntries : fieldHints.entries
-
-    return arraySchema.describe(`"${field.label}", ${entriesHint}`)
+    return arraySchema.describe(`"${field.label}", ${fieldHints.entries}`)
   },
 }
 
@@ -141,6 +187,7 @@ export function fieldToZodSchema(
   if (!schema) return
 
   const guidance = [
+    ...describeLimits(field),
     field.help && `Help: ${field.help}`,
     field.placeholder && `Placeholder: ${field.placeholder}`,
     field.required !== true && field.type !== 'toggle' && 'May stay empty.',
@@ -172,6 +219,98 @@ export function fieldToZodSchema(
   }
 
   return schema
+}
+
+/** Describes one item of a blocks or layout field, whose schema stands without the field's own. */
+export function describeItem(
+  field: Partial<Pick<KirbyFieldProps, 'label' | 'help'>>,
+  hint: string,
+) {
+  return [field.label ? `In "${field.label}", ${hint}` : hint, field.help && `Help: ${field.help}`]
+    .filter(Boolean)
+    .join('\n')
+}
+
+/**
+ * Names what the blueprint narrows a field to, and the text of options whose
+ * value doesn't show it. The schema takes any string for the former, and Kirby
+ * stores what the field's Panel input wouldn't offer.
+ */
+function describeLimits(field: KirbyFieldProps): string[] {
+  switch (field.type) {
+    case 'select':
+    case 'radio':
+    case 'toggles':
+    case 'checkboxes':
+    case 'multiselect':
+    case 'tags':
+      return describeOptions((field as KirbyOptionsFieldProps).options)
+    case 'writer':
+    case 'list':
+      return describeFormatting(field as KirbyWriterFieldProps | KirbyListFieldProps)
+    default:
+      return []
+  }
+}
+
+function describeOptions(options: KirbyOptionsFieldProps['options'] = []): string[] {
+  const valuedOptions = options.filter(({ value }) => value != null && value !== '')
+  const isLabeled = valuedOptions.some(
+    ({ value, text }) => text != null && String(text).toLowerCase() !== String(value).toLowerCase(),
+  )
+
+  return isLabeled
+    ? [
+        `Options: ${valuedOptions.map(({ value, text }) => `${value} (${text ?? value})`).join(', ')}`,
+      ]
+    : []
+}
+
+function describeFormatting(field: KirbyWriterFieldProps | KirbyListFieldProps): string[] {
+  const limits: string[] = []
+  const marks = resolveExtensions(field.marks)
+
+  if (marks) {
+    const excludedTags = Object.keys(MARK_TAGS)
+      .filter((name) => !marks.includes(name))
+      .map((name) => MARK_TAGS[name])
+
+    if (marks.length === 0) limits.push('No inline formatting.')
+    else if (excludedTags.length > 0) limits.push(`Not allowed: ${excludedTags.join(', ')}.`)
+  }
+
+  if (field.type === 'writer' && (field as KirbyWriterFieldProps).inline === true) return limits
+
+  const nodes = resolveExtensions(field.nodes)
+  const lists = LIST_NODES.filter(({ name }) => !nodes || nodes.includes(name))
+
+  if (field.type === 'writer') {
+    const { headings } = field as KirbyWriterFieldProps
+
+    if ((nodes && !nodes.includes('heading')) || headings?.length === 0) {
+      limits.push('No headings.')
+    } else if (headings && headings.length < 6) {
+      limits.push(`Only these headings: ${headings.map((level) => `<h${level}>`).join(', ')}.`)
+    }
+
+    if (lists.length === 0) limits.push('No lists.')
+  }
+
+  if (lists.length === 1) limits.push(`Only this list type: ${lists[0]!.tag}.`)
+
+  return limits
+}
+
+/** Returns the names a `marks` or `nodes` prop allows, or nothing when it allows all. */
+function resolveExtensions(prop: KirbyWriterFieldProps['marks']): string[] | undefined {
+  if (prop == null || prop === true) return
+  if (prop === false) return []
+
+  const names = Array.isArray(prop)
+    ? prop
+    : Object.keys(prop).filter((name) => prop[name as keyof typeof prop] !== false)
+
+  return names.filter((name) => name !== 'clear')
 }
 
 /**
@@ -233,11 +372,7 @@ function createNumericSchema(field: KirbyNumberFieldProps | KirbyRangeFieldProps
   if (field.min != null) schema = schema.min(field.min)
   if (field.max != null) schema = schema.max(field.max)
 
-  return schema.describe(
-    `"${field.label}", ${
-      field.min != null || field.max != null ? fieldHints.boundedNumber : fieldHints.number
-    }`,
-  )
+  return schema.describe(`"${field.label}", ${fieldHints.number}`)
 }
 
 /** Collects the option values as the text Kirby stores. */
