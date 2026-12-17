@@ -619,6 +619,26 @@ describe('fieldToZodSchema', () => {
       )
     })
 
+    it('takes new values in a tags field that accepts all, and names its options', () => {
+      const schema = assertSchema(
+        fieldToZodSchema(
+          field({
+            type: 'tags',
+            label: 'Notes',
+            name: 'notes',
+            accept: 'all',
+            options: [{ value: 'cocoa', text: 'Cocoa' }] as KirbyOption[],
+            required: true,
+          }),
+        ),
+      )
+
+      expect(schema.safeParse(['cocoa', 'molasses']).success).toBe(true)
+      expect(schema.description).toBe(
+        '"Notes", a list of values, of the options where one fits, else new ones\nOptions: cocoa',
+      )
+    })
+
     it('leaves the hint out for a toggle, whose false is an answer', () => {
       const schema = assertSchema(
         fieldToZodSchema(field({ type: 'toggle', label: 'Featured', name: 'featured' })),
