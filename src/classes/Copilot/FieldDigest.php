@@ -32,6 +32,9 @@ final class FieldDigest
     /** Types whose `options` are values to choose from, unlike the link types a `link` field offers. */
     public const CHOICE_TYPES = ['select', 'radio', 'toggles', 'checkboxes', 'multiselect', 'tags', 'color'];
 
+    /** The link types the hint for `link` names. */
+    private const DEFAULT_LINK_TYPES = ['url', 'page', 'file', 'email', 'tel', 'anchor'];
+
     private const CONSTRAINT_PROPS = ['min', 'max', 'minlength', 'maxlength'];
 
     private const USER_OPTION_LIMIT = 50;
@@ -190,6 +193,10 @@ final class FieldDigest
                 fn (array $option) => ['value' => $option['value'], 'text' => html_entity_decode((string)($option['text'] ?? $option['value']), ENT_QUOTES | ENT_HTML5, 'UTF-8')],
                 $props['options']
             );
+        }
+
+        if ($type === 'link' && array_diff(self::DEFAULT_LINK_TYPES, $props['options'] ?? self::DEFAULT_LINK_TYPES) !== []) {
+            $field['linkTypes'] = $props['options'];
         }
 
         foreach (self::CONSTRAINT_PROPS as $constraint) {
@@ -366,16 +373,18 @@ final class FieldDigest
 
     private static function hint(string $type, array $props): string|null
     {
-        $isBounded = isset($props['min']) || isset($props['max']);
-
         $key = match ($type) {
             'writer' => ($props['inline'] ?? false) === true ? 'inlineWriter' : 'writer',
-            'number', 'range' => $isBounded ? 'boundedNumber' : 'number',
+            'range' => 'number',
             'select', 'radio', 'toggles' => self::hasPredefinedOptions($props) ? 'predefinedSingleSelection' : 'singleSelection',
-            'checkboxes', 'multiselect', 'tags' => self::hasPredefinedOptions($props) ? 'predefinedMultipleSelection' : 'multipleSelection',
+            'checkboxes', 'multiselect', 'tags' => match (true) {
+                !self::hasPredefinedOptions($props) => 'multipleSelection',
+                // Kirby drops a new value of a multiselect field, whatever its `accept` says.
+                $type === 'tags' && ($props['accept'] ?? 'options') === 'all' => 'openMultipleSelection',
+                default => 'predefinedMultipleSelection'
+            },
             'date' => ($props['time'] ?? false) === false ? 'date' : 'dateWithTime',
-            'structure', 'object' => ($props['fields'] ?? []) === [] ? $type : $type . 'WithFields',
-            'entries' => $isBounded ? 'boundedEntries' : 'entries',
+            'color' => ($props['format'] ?? 'hex') . 'Color',
             default => $type
         };
 

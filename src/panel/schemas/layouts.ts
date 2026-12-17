@@ -2,7 +2,6 @@ import type { KirbyLayoutFieldProps } from "kirby-types";
 import type { KirbyFieldset } from "../types";
 import type { SchemaContext } from "./types";
 import { z } from "zod";
-import fieldHints from "../../field-hints.json";
 import { generateBlockSchema } from "./blocks";
 
 export function generateKirbyLayoutsSchema(
@@ -27,10 +26,12 @@ export function generateKirbyLayoutsSchema(
 
   const layoutSchema = generateLayoutSchema(fieldsets, layoutWidths, context);
 
-  const layoutCombinations = layouts.map((layout) => `"${layout}"`).join(", ");
+  const widthCombinations = layouts
+    .map((layout) => layout.join(" + "))
+    .join(", ");
 
   return layoutSchema.describe(
-    `${fieldHints.layout}. Available layout combinations: ${layoutCombinations}. Use these exact column width combinations when creating layouts.`,
+    `a row of columns. Their widths, in order, must be one of these combinations: ${widthCombinations}`,
   );
 }
 
@@ -61,10 +62,7 @@ function generateLayoutSchema(
 
   return z
     .object({
-      columns: z
-        .array(columnSchema)
-        .min(1)
-        .describe("Array of columns in this layout"),
+      columns: z.array(columnSchema).min(1),
     })
     .strict();
 }
@@ -85,10 +83,8 @@ function generateLayoutColumnSchema(
     .object({
       width: z
         .enum(layoutWidths)
-        .describe(`Column width fraction to use, e.g. "1/2"`),
-      blocks: z
-        .array(blockUnion)
-        .describe("Array of blocks contained in this column"),
+        .describe("The fraction of the row the column takes"),
+      blocks: z.array(blockUnion),
     })
     .strict();
 }
