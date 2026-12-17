@@ -302,9 +302,9 @@ export function fieldToZodSchema(
 }
 
 /**
- * Names what the blueprint narrows a field to, and the text of options whose
- * value doesn't show it. The schema takes any string for the former, and Kirby
- * stores what the field's Panel input wouldn't offer.
+ * Names what the blueprint narrows a field to, and the options its schema
+ * doesn't show. The schema takes any string for the former, and Kirby stores
+ * what the field's Panel input wouldn't offer.
  */
 function describeLimits(field: KirbyFieldProps): string[] {
   switch (field.type) {
@@ -314,7 +314,7 @@ function describeLimits(field: KirbyFieldProps): string[] {
     case "checkboxes":
     case "multiselect":
     case "tags":
-      return describeOptions((field as KirbyOptionsFieldProps).options);
+      return describeOptions(field as KirbyOptionsFieldProps);
     case "writer":
     case "list":
       return describeFormatting(field as FormattedFieldProps);
@@ -323,10 +323,8 @@ function describeLimits(field: KirbyFieldProps): string[] {
   }
 }
 
-function describeOptions(
-  options: KirbyOptionsFieldProps["options"] = [],
-): string[] {
-  const valuedOptions = options.filter(
+function describeOptions(field: KirbyOptionsFieldProps): string[] {
+  const valuedOptions = (field.options ?? []).filter(
     ({ value }) => value != null && value !== "",
   );
   const isLabeled = valuedOptions.some(
@@ -335,11 +333,15 @@ function describeOptions(
       String(text).toLowerCase() !== String(value).toLowerCase(),
   );
 
-  return isLabeled
-    ? [
-        `Options: ${valuedOptions.map(({ value, text }) => `${value} (${text ?? value})`).join(", ")}`,
-      ]
-    : [];
+  // The schema of a field that takes new values has no enum to name the options.
+  if (valuedOptions.length === 0 || (!isLabeled && !takesNewValues(field)))
+    return [];
+
+  const names = valuedOptions.map(({ value, text }) =>
+    isLabeled ? `${value} (${text ?? value})` : value,
+  );
+
+  return [`Options: ${names.join(", ")}`];
 }
 
 function describeFormatting(field: FormattedFieldProps): string[] {
@@ -451,6 +453,11 @@ function resolveOptionValues(field: KirbyOptionsFieldProps): string[] {
     .filter(Boolean);
 }
 
+/** Kirby drops a new value of a multiselect field, whatever its `accept` says. */
+function takesNewValues(field: KirbyFieldProps) {
+  return field.type === "tags" && "accept" in field && field.accept === "all";
+}
+
 function createSingleSelectionSchema(field: KirbyOptionsFieldProps) {
   const values = resolveOptionValues(field);
 
@@ -465,6 +472,12 @@ function createSingleSelectionSchema(field: KirbyOptionsFieldProps) {
 
 function createMultipleSelectionSchema(field: KirbyOptionsFieldProps) {
   const values = resolveOptionValues(field);
+
+  if (values.length > 0 && takesNewValues(field)) {
+    return z
+      .array(z.string())
+      .describe(`"${field.label}", ${fieldHints.openMultipleSelection}`);
+  }
 
   if (values.length > 0) {
     return z
