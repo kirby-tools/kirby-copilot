@@ -126,9 +126,13 @@ export function runStructuredGeneration({
 
     // Abort must never reach the persisting write.
     if (signal.aborted) return
+
+    // The sink may add fields to this object that the schema refuses, and a
+    // follow-up repeats what its history holds.
+    const answer = JSON.stringify(structuredOutput)
     if ((await sink.persistFinal(structuredOutput)) === false) return
 
-    return [userMessage, { role: 'assistant', content: JSON.stringify(structuredOutput) }]
+    return [userMessage, { role: 'assistant', content: answer }]
   })
 }
 

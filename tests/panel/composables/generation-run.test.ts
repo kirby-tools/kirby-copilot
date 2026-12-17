@@ -471,6 +471,24 @@ describe('runStructuredGeneration', () => {
     expect(panel.notification.error).not.toHaveBeenCalled()
   })
 
+  it('resolves done with the answer as generated when persistFinal adds an ID to it', async () => {
+    const run = runStructuredGeneration({
+      streamOptions: {
+        userPrompt: 'Fill the fields',
+        model: createTextModel(['{"title":"Hello"}']),
+        output: Output.object({ schema: z.object({ title: z.string() }) }),
+      },
+      sink: {
+        writePartial: () => {},
+        persistFinal: (final) => {
+          Object.assign(final as object, { id: 'generated-id' })
+        },
+      },
+    })
+
+    expect((await run!.done)?.at(-1)).toEqual({ role: 'assistant', content: '{"title":"Hello"}' })
+  })
+
   it('skips persistFinal and stays silent when aborted mid-stream', async () => {
     const persistFinal = vi.fn()
 
