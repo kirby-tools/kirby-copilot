@@ -243,7 +243,7 @@ final class AnthropicProviderTest extends TestCase
         );
 
         $this->expectException(ProviderException::class);
-        $this->expectExceptionMessage('anthropic provider error: response did not call the `json` tool (model: claude-sonnet-5, request: msg_test, response: Here it comes.)');
+        $this->expectExceptionMessage('anthropic provider error: response did not call the `json` tool (model: claude-sonnet-5-5, request: msg_test, response: Here it comes.)');
 
         $provider->generateObject(
             messages: [['role' => 'user', 'content' => 'hi']],
@@ -396,7 +396,7 @@ final class AnthropicProviderTest extends TestCase
         );
 
         $this->expectException(ProviderException::class);
-        $this->expectExceptionMessage('anthropic provider error: response was cut off at the output token limit (model: claude-sonnet-5, request: msg_test)');
+        $this->expectExceptionMessage('anthropic provider error: response was cut off at the output token limit (model: claude-sonnet-5-5, request: msg_test)');
 
         $provider->generateObject(
             messages: [['role' => 'user', 'content' => 'hi']],
@@ -412,7 +412,7 @@ final class AnthropicProviderTest extends TestCase
         );
 
         $this->expectException(ProviderException::class);
-        $this->expectExceptionMessage('anthropic provider error: model refused the request (model: claude-sonnet-5, request: msg_test)');
+        $this->expectExceptionMessage('anthropic provider error: model refused the request (model: claude-sonnet-5-5, request: msg_test)');
 
         $provider->generateText(messages: [['role' => 'user', 'content' => 'hi']]);
     }

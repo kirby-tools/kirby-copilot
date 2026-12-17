@@ -581,11 +581,11 @@ final class OpenAIProviderTest extends TestCase
         return [
             'with partial content' => [
                 '{"title":"The Ultimate',
-                'openai provider error: response was cut off at the output token limit (model: gpt-5.6-terra, request: chatcmpl-test, response: {"title":"The Ultimate)',
+                'openai provider error: response was cut off at the output token limit (model: gpt-6.2-sol, request: chatcmpl-test, response: {"title":"The Ultimate)',
             ],
             'before the first token' => [
                 '',
-                'openai provider error: response was cut off at the output token limit (model: gpt-5.6-terra, request: chatcmpl-test)',
+                'openai provider error: response was cut off at the output token limit (model: gpt-6.2-sol, request: chatcmpl-test)',
             ],
         ];
     }
