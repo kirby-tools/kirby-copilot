@@ -1,6 +1,7 @@
 import type { OpenAIProvider } from '@ai-sdk/openai'
 import type { LanguageModelV4, SharedV4ProviderOptions } from '@ai-sdk/provider'
 import type { FilePart, FlexibleSchema, Output as OutputNamespace, UserModelMessage } from 'ai'
+import type { PanelLanguageInfo } from 'kirby-types'
 import type { LogLevel } from 'kirbyuse'
 import type { ModelProvider, ProviderDefinition, ReasoningEffort } from '../constants'
 import type { OutputFormat, PluginConfig, ProviderConfig } from '../types'
@@ -324,9 +325,10 @@ export async function resolveEditorPrompt({
   }
 
   // Last: an editor prompt in another language outweighs a block ahead of it.
-  const { code, name } = usePanel().language
-  if (code) {
-    userPromptWithContext += `\n\n<content_language>${name} (${code})</content_language>`
+  const { language, languages } = usePanel()
+  if (language.code) {
+    const contentLanguage = languages.find(({ code }) => code === language.code)!
+    userPromptWithContext += `\n\n<content_language>${describeLanguage(contentLanguage)}</content_language>`
   }
 
   return {
@@ -334,6 +336,16 @@ export async function resolveEditorPrompt({
     userPrompt: userPromptWithContext,
     skillIds: resolvedSkills.map((skill) => skill.id),
   }
+}
+
+/** "Deutsch" alone may be German as written in Germany, Austria, or Switzerland. */
+function describeLanguage({ code, name, locale }: PanelLanguageInfo) {
+  // Keyed by server-dependent constants, so `LC_ALL` can't be told from a
+  // category in another language, such as `LC_NUMERIC` set to `en_US`.
+  const region = Object.values(locale).find((value) => value.startsWith(`${code}_`)) ?? code
+
+  // Drops the encoding: `de_CH.utf-8`
+  return `${name} (${region.replace(/\.[^@]*/, '')})`
 }
 
 async function toFileParts(files: File[] = []): Promise<FilePart[]> {

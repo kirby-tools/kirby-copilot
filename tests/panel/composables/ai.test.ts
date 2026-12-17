@@ -32,6 +32,10 @@ vi.mock('kirbyuse', async (importOriginal) => {
       },
       view: { title: 'Test Page | Preview' },
       language: mockLanguage,
+      languages: [
+        { code: 'de', name: 'Deutsch', locale: { 1: 'en_US.utf-8', 6: 'de_CH.utf-8' } },
+        { code: 'fr', name: 'Français', locale: { 6: 'fr' } },
+      ],
     }),
     useContent: () => ({
       currentContent: { value: mockCurrentContent },
@@ -536,7 +540,15 @@ describe('resolveEditorPrompt', () => {
       mockLanguage = singleLanguage
     })
 
-    it('appends the content language after the reference pages', async () => {
+    it('names the language code where the locale has no region', async () => {
+      mockLanguage = { code: 'fr', name: 'Français' }
+
+      const { userPrompt } = await resolveEditorPrompt({ userPrompt: 'Write an intro' })
+
+      expect(userPrompt).toContain('<content_language>Français (fr)</content_language>')
+    })
+
+    it('appends the content language with its region after the reference pages', async () => {
       mockLanguage = { code: 'de', name: 'Deutsch' }
       mockPagesGet.mockResolvedValue({ title: 'About', content: {} })
 
@@ -545,7 +557,7 @@ describe('resolveEditorPrompt', () => {
       })
 
       expect(userPrompt).toMatch(
-        /<\/reference_page>\n\n<content_language>Deutsch \(de\)<\/content_language>$/,
+        /<\/reference_page>\n\n<content_language>Deutsch \(de_CH\)<\/content_language>$/,
       )
     })
   })
