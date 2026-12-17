@@ -158,7 +158,7 @@ final class FieldEdits
         if ($count !== 1) {
             throw new ToolError($count === 0
                 ? "`old` doesn't occur in {$where}. get_content returns its current value."
-                : "`old` occurs {$count} times in {$where}. Make it longer" . ($id === null && is_array($value) ? ', or pass the `id` of its block,' : '') . ' so it occurs once.');
+                : "`old` occurs {$count} times in {$where}. Make it longer" . ($id === null && in_array($field['type'], ['blocks', 'layout'], true) ? ', or pass the `id` of its block,' : '') . ' so it occurs once.');
         }
 
         return $value;

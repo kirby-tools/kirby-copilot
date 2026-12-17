@@ -467,6 +467,23 @@ final class PrepareChangesToolTest extends McpToolTestCase
     }
 
     #[Test]
+    public function suggests_a_block_id_for_an_ambiguous_replace_only_where_blocks_are(): void
+    {
+        self::writeContent('notes/first/note.txt', [
+            'Title' => 'First note',
+            'Body' => Json::encode([['id' => 'b1', 'type' => 'text', 'content' => ['text' => '<p>Hi</p>']], ['id' => 'b2', 'type' => 'text', 'content' => ['text' => '<p>Hi</p>']]]),
+            'Links' => Yaml::encode([['url' => 'https://one.example.com'], ['url' => 'https://two.example.com']]),
+            'Uuid' => 'first-uuid'
+        ]);
+
+        $inBlocks = $this->editResult([['operation' => 'replace', 'field' => 'body', 'old' => 'Hi', 'new' => 'Hey']]);
+        $inStructure = $this->editResult([['operation' => 'replace', 'field' => 'links', 'old' => 'example.com', 'new' => 'example.org']]);
+
+        $this->assertSame('edit 1: `old` occurs 2 times in body. Make it longer, or pass the `id` of its block, so it occurs once.', $inBlocks['content'][0]['text']);
+        $this->assertSame('edit 1: `old` occurs 2 times in links. Make it longer so it occurs once.', $inStructure['content'][0]['text']);
+    }
+
+    #[Test]
     public function refuses_a_field_in_both_fields_and_edits(): void
     {
         $result = $this->editResult([['operation' => 'replace', 'field' => 'intro', 'old' => 'Hello', 'new' => 'Hi']], ['intro' => 'Hey']);
