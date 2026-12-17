@@ -24,7 +24,7 @@ enum ProviderName: string
             self::OpenAI => 'gpt-6.2-sol',
             self::Anthropic => 'claude-sonnet-5-5',
             self::Google => 'gemini-4-hydrogen',
-            self::Mistral => 'mistral-medium-latest',
+            self::Mistral => 'mistral-large-4-0',
         };
     }
 

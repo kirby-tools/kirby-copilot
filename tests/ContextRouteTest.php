@@ -149,7 +149,7 @@ final class ContextRouteTest extends ApiRouteTestCase
             'openai'    => ['hasApiKey' => false, 'model' => 'gpt-6.2-sol'],
             'google'    => ['hasApiKey' => false, 'model' => 'gemini-4-hydrogen'],
             'anthropic' => ['hasApiKey' => false, 'model' => 'claude-sonnet-5-5'],
-            'mistral'   => ['hasApiKey' => false, 'model' => 'mistral-medium-latest'],
+            'mistral'   => ['hasApiKey' => false, 'model' => 'mistral-large-4-0'],
         ], $response['config']['providers']);
     }
 
