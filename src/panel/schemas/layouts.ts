@@ -43,7 +43,7 @@ export function generateKirbyLayoutsSchema(
     .describe(
       describeItem(
         field,
-        `a row of columns. Their widths, in order, must be one of these combinations: ${widthCombinations}. Content that fits none takes several rows or shares a column.`,
+        `a row of columns. Their widths, in order, must be one of these combinations: ${widthCombinations}`,
       ),
     )
 }
