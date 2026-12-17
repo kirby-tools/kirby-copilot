@@ -4,7 +4,7 @@
 
 namespace Composer\Autoload;
 
-class ComposerStaticInite9a2f7c64bf14ffee8e4e667912af951
+class ComposerStaticInit97558c53f81c0f79669b31882d491790
 {
     public static $files = array (
         '6e3fae29631ef280660b3cdad06f25a8' => __DIR__ . '/..' . '/symfony/deprecation-contracts/function.php',
@@ -382,6 +382,7 @@ class ComposerStaticInite9a2f7c64bf14ffee8e4e667912af951
         'Anthropic\\Beta\\Bedrock\\Agents\\ManagedAgentsBedrockMultiagentRosterEntryParams' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/Beta/Bedrock/Agents/ManagedAgentsBedrockMultiagentRosterEntryParams.php',
         'Anthropic\\Beta\\Bedrock\\Agents\\ManagedAgentsCallerIdentity' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/Beta/Bedrock/Agents/ManagedAgentsCallerIdentity.php',
         'Anthropic\\Beta\\Bedrock\\Agents\\ManagedAgentsCallerIdentity\\Type' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/Beta/Bedrock/Agents/ManagedAgentsCallerIdentity/Type.php',
+        'Anthropic\\Beta\\Bedrock\\Agents\\ManagedAgentsIAMUserActor' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/Beta/Bedrock/Agents/ManagedAgentsIAMUserActor.php',
         'Anthropic\\Beta\\Bedrock\\Agents\\ManagedAgentsMemoryToolConfig' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/Beta/Bedrock/Agents/ManagedAgentsMemoryToolConfig.php',
         'Anthropic\\Beta\\Bedrock\\Agents\\ManagedAgentsMemoryToolConfigParams' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/Beta/Bedrock/Agents/ManagedAgentsMemoryToolConfigParams.php',
         'Anthropic\\Beta\\Bedrock\\Agents\\ManagedAgentsMemoryToolConfigParams\\PermissionPolicy' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/Beta/Bedrock/Agents/ManagedAgentsMemoryToolConfigParams/PermissionPolicy.php',
@@ -393,6 +394,7 @@ class ComposerStaticInite9a2f7c64bf14ffee8e4e667912af951
         'Anthropic\\Beta\\Bedrock\\Agents\\ManagedAgentsMemoryToolset20261030Params' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/Beta/Bedrock/Agents/ManagedAgentsMemoryToolset20261030Params.php',
         'Anthropic\\Beta\\Bedrock\\Agents\\ManagedAgentsPersonActor' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/Beta/Bedrock/Agents/ManagedAgentsPersonActor.php',
         'Anthropic\\Beta\\Bedrock\\Agents\\ManagedAgentsRoleActor' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/Beta/Bedrock/Agents/ManagedAgentsRoleActor.php',
+        'Anthropic\\Beta\\Bedrock\\Agents\\ManagedAgentsRootUserActor' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/Beta/Bedrock/Agents/ManagedAgentsRootUserActor.php',
         'Anthropic\\Beta\\Bedrock\\Agents\\ManagedAgentsS3MountSkill' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/Beta/Bedrock/Agents/ManagedAgentsS3MountSkill.php',
         'Anthropic\\Beta\\Bedrock\\Agents\\ManagedAgentsS3MountSkillParams' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/Beta/Bedrock/Agents/ManagedAgentsS3MountSkillParams.php',
         'Anthropic\\Beta\\Bedrock\\Agents\\ManagedAgentsSandboxPathSkill' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/Beta/Bedrock/Agents/ManagedAgentsSandboxPathSkill.php',
@@ -4129,6 +4131,50 @@ class ComposerStaticInite9a2f7c64bf14ffee8e4e667912af951
         'Anthropic\\Organization\\SpendLimits\\SpendSummary\\Scope\\Type' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/Organization/SpendLimits/SpendSummary/Scope/Type.php',
         'Anthropic\\Organization\\SpendLimits\\SpendSummary\\Source' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/Organization/SpendLimits/SpendSummary/Source.php',
         'Anthropic\\Organization\\SpendLimits\\SpendSummary\\Source\\Type' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/Organization/SpendLimits/SpendSummary/Source/Type.php',
+        'Anthropic\\Organization\\TelemetryDestinations\\DeletedTelemetryDestination' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/Organization/TelemetryDestinations/DeletedTelemetryDestination.php',
+        'Anthropic\\Organization\\TelemetryDestinations\\TelemetryDestination' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/Organization/TelemetryDestinations/TelemetryDestination.php',
+        'Anthropic\\Organization\\TelemetryDestinations\\TelemetryDestinationContentMode' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/Organization/TelemetryDestinations/TelemetryDestinationContentMode.php',
+        'Anthropic\\Organization\\TelemetryDestinations\\TelemetryDestinationCreateParams' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/Organization/TelemetryDestinations/TelemetryDestinationCreateParams.php',
+        'Anthropic\\Organization\\TelemetryDestinations\\TelemetryDestinationDeliveryHealth' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/Organization/TelemetryDestinations/TelemetryDestinationDeliveryHealth.php',
+        'Anthropic\\Organization\\TelemetryDestinations\\TelemetryDestinationDisabledReason' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/Organization/TelemetryDestinations/TelemetryDestinationDisabledReason.php',
+        'Anthropic\\Organization\\TelemetryDestinations\\TelemetryDestinationDisabledReasonCaller' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/Organization/TelemetryDestinations/TelemetryDestinationDisabledReasonCaller.php',
+        'Anthropic\\Organization\\TelemetryDestinations\\TelemetryDestinationDisabledReasonInvalidAddress' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/Organization/TelemetryDestinations/TelemetryDestinationDisabledReasonInvalidAddress.php',
+        'Anthropic\\Organization\\TelemetryDestinations\\TelemetryDestinationDisabledReasonRedirect' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/Organization/TelemetryDestinations/TelemetryDestinationDisabledReasonRedirect.php',
+        'Anthropic\\Organization\\TelemetryDestinations\\TelemetryDestinationDisabledReasonSustainedFailure' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/Organization/TelemetryDestinations/TelemetryDestinationDisabledReasonSustainedFailure.php',
+        'Anthropic\\Organization\\TelemetryDestinations\\TelemetryDestinationDisabledReason\\Type' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/Organization/TelemetryDestinations/TelemetryDestinationDisabledReason/Type.php',
+        'Anthropic\\Organization\\TelemetryDestinations\\TelemetryDestinationListParams' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/Organization/TelemetryDestinations/TelemetryDestinationListParams.php',
+        'Anthropic\\Organization\\TelemetryDestinations\\TelemetryDestinationSignalDeliveryHealth' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/Organization/TelemetryDestinations/TelemetryDestinationSignalDeliveryHealth.php',
+        'Anthropic\\Organization\\TelemetryDestinations\\TelemetryDestinationState' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/Organization/TelemetryDestinations/TelemetryDestinationState.php',
+        'Anthropic\\Organization\\TelemetryDestinations\\TelemetryDestinationStateDisabled' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/Organization/TelemetryDestinations/TelemetryDestinationStateDisabled.php',
+        'Anthropic\\Organization\\TelemetryDestinations\\TelemetryDestinationStateDisabledParams' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/Organization/TelemetryDestinations/TelemetryDestinationStateDisabledParams.php',
+        'Anthropic\\Organization\\TelemetryDestinations\\TelemetryDestinationStateEnabled' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/Organization/TelemetryDestinations/TelemetryDestinationStateEnabled.php',
+        'Anthropic\\Organization\\TelemetryDestinations\\TelemetryDestinationStateEnabledParams' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/Organization/TelemetryDestinations/TelemetryDestinationStateEnabledParams.php',
+        'Anthropic\\Organization\\TelemetryDestinations\\TelemetryDestinationStateParams' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/Organization/TelemetryDestinations/TelemetryDestinationStateParams.php',
+        'Anthropic\\Organization\\TelemetryDestinations\\TelemetryDestinationStateParams\\Type' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/Organization/TelemetryDestinations/TelemetryDestinationStateParams/Type.php',
+        'Anthropic\\Organization\\TelemetryDestinations\\TelemetryDestinationState\\Type' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/Organization/TelemetryDestinations/TelemetryDestinationState/Type.php',
+        'Anthropic\\Organization\\TelemetryDestinations\\TelemetryDestinationTestFailure' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/Organization/TelemetryDestinations/TelemetryDestinationTestFailure.php',
+        'Anthropic\\Organization\\TelemetryDestinations\\TelemetryDestinationTestResponse' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/Organization/TelemetryDestinations/TelemetryDestinationTestResponse.php',
+        'Anthropic\\Organization\\TelemetryDestinations\\TelemetryDestinationTestResult' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/Organization/TelemetryDestinations/TelemetryDestinationTestResult.php',
+        'Anthropic\\Organization\\TelemetryDestinations\\TelemetryDestinationTestResult\\Type' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/Organization/TelemetryDestinations/TelemetryDestinationTestResult/Type.php',
+        'Anthropic\\Organization\\TelemetryDestinations\\TelemetryDestinationTestSuccess' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/Organization/TelemetryDestinations/TelemetryDestinationTestSuccess.php',
+        'Anthropic\\Organization\\TelemetryDestinations\\TelemetryDestinationTraces' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/Organization/TelemetryDestinations/TelemetryDestinationTraces.php',
+        'Anthropic\\Organization\\TelemetryDestinations\\TelemetryDestinationTracesParams' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/Organization/TelemetryDestinations/TelemetryDestinationTracesParams.php',
+        'Anthropic\\Organization\\TelemetryDestinations\\TelemetryDestinationUpdateParams' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/Organization/TelemetryDestinations/TelemetryDestinationUpdateParams.php',
+        'Anthropic\\Organization\\TelemetryDestinations\\TelemetryDestinationWorkspaces' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/Organization/TelemetryDestinations/TelemetryDestinationWorkspaces.php',
+        'Anthropic\\Organization\\TelemetryDestinations\\TelemetryDestinationWorkspacesAll' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/Organization/TelemetryDestinations/TelemetryDestinationWorkspacesAll.php',
+        'Anthropic\\Organization\\TelemetryDestinations\\TelemetryDestinationWorkspacesAllParams' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/Organization/TelemetryDestinations/TelemetryDestinationWorkspacesAllParams.php',
+        'Anthropic\\Organization\\TelemetryDestinations\\TelemetryDestinationWorkspacesExclude' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/Organization/TelemetryDestinations/TelemetryDestinationWorkspacesExclude.php',
+        'Anthropic\\Organization\\TelemetryDestinations\\TelemetryDestinationWorkspacesExcludeParams' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/Organization/TelemetryDestinations/TelemetryDestinationWorkspacesExcludeParams.php',
+        'Anthropic\\Organization\\TelemetryDestinations\\TelemetryDestinationWorkspacesInclude' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/Organization/TelemetryDestinations/TelemetryDestinationWorkspacesInclude.php',
+        'Anthropic\\Organization\\TelemetryDestinations\\TelemetryDestinationWorkspacesIncludeParams' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/Organization/TelemetryDestinations/TelemetryDestinationWorkspacesIncludeParams.php',
+        'Anthropic\\Organization\\TelemetryDestinations\\TelemetryDestinationWorkspacesParams' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/Organization/TelemetryDestinations/TelemetryDestinationWorkspacesParams.php',
+        'Anthropic\\Organization\\TelemetryDestinations\\TelemetryDestinationWorkspacesParams\\Type' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/Organization/TelemetryDestinations/TelemetryDestinationWorkspacesParams/Type.php',
+        'Anthropic\\Organization\\TelemetryDestinations\\TelemetryDestinationWorkspaces\\Type' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/Organization/TelemetryDestinations/TelemetryDestinationWorkspaces/Type.php',
+        'Anthropic\\Organization\\TelemetryDestinations\\Workspaces\\DeletedTelemetryDestinationWorkspace' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/Organization/TelemetryDestinations/Workspaces/DeletedTelemetryDestinationWorkspace.php',
+        'Anthropic\\Organization\\TelemetryDestinations\\Workspaces\\TelemetryDestinationWorkspace' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/Organization/TelemetryDestinations/Workspaces/TelemetryDestinationWorkspace.php',
+        'Anthropic\\Organization\\TelemetryDestinations\\Workspaces\\WorkspaceAddParams' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/Organization/TelemetryDestinations/Workspaces/WorkspaceAddParams.php',
+        'Anthropic\\Organization\\TelemetryDestinations\\Workspaces\\WorkspaceListParams' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/Organization/TelemetryDestinations/Workspaces/WorkspaceListParams.php',
+        'Anthropic\\Organization\\TelemetryDestinations\\Workspaces\\WorkspaceRemoveParams' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/Organization/TelemetryDestinations/Workspaces/WorkspaceRemoveParams.php',
         'Anthropic\\Organization\\Users\\CannotRemoveLastMemberErrorDetails' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/Organization/Users/CannotRemoveLastMemberErrorDetails.php',
         'Anthropic\\Organization\\Users\\CannotRemoveLastMemberException' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/Organization/Users/CannotRemoveLastMemberException.php',
         'Anthropic\\Organization\\Users\\OrganizationUser' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/Organization/Users/OrganizationUser.php',
@@ -4548,6 +4594,10 @@ class ComposerStaticInite9a2f7c64bf14ffee8e4e667912af951
         'Anthropic\\ServiceContracts\\Organization\\SpendLimits\\EffectiveRawContract' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/ServiceContracts/Organization/SpendLimits/EffectiveRawContract.php',
         'Anthropic\\ServiceContracts\\Organization\\SpendLimits\\IncreaseRequestsContract' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/ServiceContracts/Organization/SpendLimits/IncreaseRequestsContract.php',
         'Anthropic\\ServiceContracts\\Organization\\SpendLimits\\IncreaseRequestsRawContract' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/ServiceContracts/Organization/SpendLimits/IncreaseRequestsRawContract.php',
+        'Anthropic\\ServiceContracts\\Organization\\TelemetryDestinationsContract' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/ServiceContracts/Organization/TelemetryDestinationsContract.php',
+        'Anthropic\\ServiceContracts\\Organization\\TelemetryDestinationsRawContract' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/ServiceContracts/Organization/TelemetryDestinationsRawContract.php',
+        'Anthropic\\ServiceContracts\\Organization\\TelemetryDestinations\\WorkspacesContract' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/ServiceContracts/Organization/TelemetryDestinations/WorkspacesContract.php',
+        'Anthropic\\ServiceContracts\\Organization\\TelemetryDestinations\\WorkspacesRawContract' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/ServiceContracts/Organization/TelemetryDestinations/WorkspacesRawContract.php',
         'Anthropic\\ServiceContracts\\Organization\\UsersContract' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/ServiceContracts/Organization/UsersContract.php',
         'Anthropic\\ServiceContracts\\Organization\\UsersRawContract' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/ServiceContracts/Organization/UsersRawContract.php',
         'Anthropic\\ServiceContracts\\Organization\\WorkspacesContract' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/ServiceContracts/Organization/WorkspacesContract.php',
@@ -4892,6 +4942,10 @@ class ComposerStaticInite9a2f7c64bf14ffee8e4e667912af951
         'Anthropic\\Services\\Organization\\SpendLimits\\EffectiveService' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/Services/Organization/SpendLimits/EffectiveService.php',
         'Anthropic\\Services\\Organization\\SpendLimits\\IncreaseRequestsRawService' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/Services/Organization/SpendLimits/IncreaseRequestsRawService.php',
         'Anthropic\\Services\\Organization\\SpendLimits\\IncreaseRequestsService' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/Services/Organization/SpendLimits/IncreaseRequestsService.php',
+        'Anthropic\\Services\\Organization\\TelemetryDestinationsRawService' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/Services/Organization/TelemetryDestinationsRawService.php',
+        'Anthropic\\Services\\Organization\\TelemetryDestinationsService' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/Services/Organization/TelemetryDestinationsService.php',
+        'Anthropic\\Services\\Organization\\TelemetryDestinations\\WorkspacesRawService' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/Services/Organization/TelemetryDestinations/WorkspacesRawService.php',
+        'Anthropic\\Services\\Organization\\TelemetryDestinations\\WorkspacesService' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/Services/Organization/TelemetryDestinations/WorkspacesService.php',
         'Anthropic\\Services\\Organization\\UsersRawService' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/Services/Organization/UsersRawService.php',
         'Anthropic\\Services\\Organization\\UsersService' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/Services/Organization/UsersService.php',
         'Anthropic\\Services\\Organization\\WorkspacesRawService' => __DIR__ . '/..' . '/anthropic-ai/sdk/src/Services/Organization/WorkspacesRawService.php',
@@ -6118,9 +6172,9 @@ class ComposerStaticInite9a2f7c64bf14ffee8e4e667912af951
     public static function getInitializer(ClassLoader $loader)
     {
         return \Closure::bind(function () use ($loader) {
-            $loader->prefixLengthsPsr4 = ComposerStaticInite9a2f7c64bf14ffee8e4e667912af951::$prefixLengthsPsr4;
-            $loader->prefixDirsPsr4 = ComposerStaticInite9a2f7c64bf14ffee8e4e667912af951::$prefixDirsPsr4;
-            $loader->classMap = ComposerStaticInite9a2f7c64bf14ffee8e4e667912af951::$classMap;
+            $loader->prefixLengthsPsr4 = ComposerStaticInit97558c53f81c0f79669b31882d491790::$prefixLengthsPsr4;
+            $loader->prefixDirsPsr4 = ComposerStaticInit97558c53f81c0f79669b31882d491790::$prefixDirsPsr4;
+            $loader->classMap = ComposerStaticInit97558c53f81c0f79669b31882d491790::$classMap;
 
         }, null, ClassLoader::class);
     }

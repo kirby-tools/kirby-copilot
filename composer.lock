@@ -4,20 +4,20 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "e9a2f7c64bf14ffee8e4e667912af951",
+    "content-hash": "97558c53f81c0f79669b31882d491790",
     "packages": [
         {
             "name": "anthropic-ai/sdk",
-            "version": "v1.21.0",
+            "version": "v1.22.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/anthropics/anthropic-sdk-php.git",
-                "reference": "f90ac38bb40b21c3282082eef40bac71919411bd"
+                "reference": "69c50e3ad56f10fd71a74c420a0c68dc79963f7b"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/anthropics/anthropic-sdk-php/zipball/f90ac38bb40b21c3282082eef40bac71919411bd",
-                "reference": "f90ac38bb40b21c3282082eef40bac71919411bd",
+                "url": "https://api.github.com/repos/anthropics/anthropic-sdk-php/zipball/69c50e3ad56f10fd71a74c420a0c68dc79963f7b",
+                "reference": "69c50e3ad56f10fd71a74c420a0c68dc79963f7b",
                 "shasum": ""
             },
             "require": {
@@ -67,10 +67,10 @@
             "description": "Anthropic PHP SDK",
             "support": {
                 "issues": "https://github.com/anthropics/anthropic-sdk-php/issues",
-                "source": "https://github.com/anthropics/anthropic-sdk-php/tree/v1.21.0"
+                "source": "https://github.com/anthropics/anthropic-sdk-php/tree/v1.22.0"
             },
-            "time": "2026-12-14T20:11:09+00:00",
-            "published-time": "2026-12-14T20:13:08+00:00"
+            "time": "2026-12-16T16:39:09+00:00",
+            "published-time": "2026-12-16T16:41:09+00:00"
         },
         {
             "name": "getkirby/composer-installer",
@@ -122,16 +122,16 @@
         },
         {
             "name": "guzzlehttp/guzzle",
-            "version": "8.8.0",
+            "version": "8.8.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/guzzle/guzzle.git",
-                "reference": "e36dbec8b6ba03509000a76fbc4752a6a06feb19"
+                "reference": "fbc5dc33a2e3acbac915b72caa9a61340c4103e4"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/guzzle/guzzle/zipball/e36dbec8b6ba03509000a76fbc4752a6a06feb19",
-                "reference": "e36dbec8b6ba03509000a76fbc4752a6a06feb19",
+                "url": "https://api.github.com/repos/guzzle/guzzle/zipball/fbc5dc33a2e3acbac915b72caa9a61340c4103e4",
+                "reference": "fbc5dc33a2e3acbac915b72caa9a61340c4103e4",
                 "shasum": ""
             },
             "require": {
@@ -229,7 +229,7 @@
             ],
             "support": {
                 "issues": "https://github.com/guzzle/guzzle/issues",
-                "source": "https://github.com/guzzle/guzzle/tree/8.8.0"
+                "source": "https://github.com/guzzle/guzzle/tree/8.8.1"
             },
             "funding": [
                 {
@@ -245,8 +245,8 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-12-15T23:26:41+00:00",
-            "published-time": "2026-12-15T23:27:11+00:00"
+            "time": "2026-12-17T00:46:46+00:00",
+            "published-time": "2026-12-17T00:48:01+00:00"
         },
         {
             "name": "guzzlehttp/promises",
@@ -335,16 +335,16 @@
         },
         {
             "name": "guzzlehttp/psr7",
-            "version": "3.6.2",
+            "version": "3.7.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/guzzle/psr7.git",
-                "reference": "508025c8526a1b38b6a00e2323e574aeab168e48"
+                "reference": "97cc897a292daba6e5d89d864d9012edb8d2d2f4"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/guzzle/psr7/zipball/508025c8526a1b38b6a00e2323e574aeab168e48",
-                "reference": "508025c8526a1b38b6a00e2323e574aeab168e48",
+                "url": "https://api.github.com/repos/guzzle/psr7/zipball/97cc897a292daba6e5d89d864d9012edb8d2d2f4",
+                "reference": "97cc897a292daba6e5d89d864d9012edb8d2d2f4",
                 "shasum": ""
             },
             "require": {
@@ -436,7 +436,7 @@
             ],
             "support": {
                 "issues": "https://github.com/guzzle/psr7/issues",
-                "source": "https://github.com/guzzle/psr7/tree/3.6.2"
+                "source": "https://github.com/guzzle/psr7/tree/3.7.0"
             },
             "funding": [
                 {
@@ -452,8 +452,8 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-12-15T23:17:36+00:00",
-            "published-time": "2026-12-15T23:18:28+00:00"
+            "time": "2026-12-17T02:59:12+00:00",
+            "published-time": "2026-12-17T02:59:37+00:00"
         },
         {
             "name": "johannschopplich/kirby-tools-licensing",
@@ -1089,16 +1089,16 @@
         },
         {
             "name": "standard-webhooks/standard-webhooks",
-            "version": "v1.4.0",
+            "version": "v1.4.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/standard-webhooks/standard-webhooks.git",
-                "reference": "0e866a9b06be9eb59ac7cc5b4bed10725a16c830"
+                "reference": "d897a9ffdcbb694d8b7fcfbbe18aba43fe0dbddf"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/standard-webhooks/standard-webhooks/zipball/0e866a9b06be9eb59ac7cc5b4bed10725a16c830",
-                "reference": "0e866a9b06be9eb59ac7cc5b4bed10725a16c830",
+                "url": "https://api.github.com/repos/standard-webhooks/standard-webhooks/zipball/d897a9ffdcbb694d8b7fcfbbe18aba43fe0dbddf",
+                "reference": "d897a9ffdcbb694d8b7fcfbbe18aba43fe0dbddf",
                 "shasum": ""
             },
             "require": {
@@ -1128,10 +1128,10 @@
             ],
             "support": {
                 "issues": "https://github.com/standard-webhooks/standard-webhooks/issues",
-                "source": "https://github.com/standard-webhooks/standard-webhooks/tree/v1.4.0"
+                "source": "https://github.com/standard-webhooks/standard-webhooks/tree/v1.4.2"
             },
-            "time": "2026-12-02T17:17:39+00:00",
-            "published-time": "2026-12-02T20:48:33+00:00"
+            "time": "2026-12-04T16:21:40+00:00",
+            "published-time": "2026-12-16T21:04:30+00:00"
         },
         {
             "name": "symfony/deprecation-contracts",
@@ -1758,16 +1758,16 @@
         },
         {
             "name": "getkirby/cms",
-            "version": "6.0.2",
+            "version": "6.0.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/getkirby/kirby.git",
-                "reference": "2593005d8529a5fd05119ea6501a09cff9881540"
+                "reference": "400570d3450b5e0071973046933533de1186fec7"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/getkirby/kirby/zipball/2593005d8529a5fd05119ea6501a09cff9881540",
-                "reference": "2593005d8529a5fd05119ea6501a09cff9881540",
+                "url": "https://api.github.com/repos/getkirby/kirby/zipball/400570d3450b5e0071973046933533de1186fec7",
+                "reference": "400570d3450b5e0071973046933533de1186fec7",
                 "shasum": ""
             },
             "require": {
@@ -1854,8 +1854,8 @@
                     "type": "custom"
                 }
             ],
-            "time": "2026-12-09T10:03:44+00:00",
-            "published-time": "2026-12-09T10:12:23+00:00"
+            "time": "2026-12-17T11:49:50+00:00",
+            "published-time": "2026-12-17T11:53:49+00:00"
         },
         {
             "name": "graham-campbell/result-type",
@@ -2484,16 +2484,16 @@
         },
         {
             "name": "phpunit/php-code-coverage",
-            "version": "14.6.2",
+            "version": "14.6.4",
             "source": {
                 "type": "git",
                 "url": "https://github.com/sebastianbergmann/php-code-coverage.git",
-                "reference": "f8cfcbdb70a0edcd7fbe576f6e548df45c1c9c55"
+                "reference": "76fdb2b43a41ddef1ed7cb99383a987b3088ebe0"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/sebastianbergmann/php-code-coverage/zipball/f8cfcbdb70a0edcd7fbe576f6e548df45c1c9c55",
-                "reference": "f8cfcbdb70a0edcd7fbe576f6e548df45c1c9c55",
+                "url": "https://api.github.com/repos/sebastianbergmann/php-code-coverage/zipball/76fdb2b43a41ddef1ed7cb99383a987b3088ebe0",
+                "reference": "76fdb2b43a41ddef1ed7cb99383a987b3088ebe0",
                 "shasum": ""
             },
             "require": {
@@ -2511,7 +2511,7 @@
                 "sebastian/version": "^7.1.0"
             },
             "require-dev": {
-                "phpunit/phpunit": "^13.5.2"
+                "phpunit/phpunit": "^13.5.4"
             },
             "suggest": {
                 "ext-pcov": "PHP extension that provides line coverage",
@@ -2549,7 +2549,7 @@
             "support": {
                 "issues": "https://github.com/sebastianbergmann/php-code-coverage/issues",
                 "security": "https://github.com/sebastianbergmann/php-code-coverage/security/policy",
-                "source": "https://github.com/sebastianbergmann/php-code-coverage/tree/14.6.2"
+                "source": "https://github.com/sebastianbergmann/php-code-coverage/tree/14.6.4"
             },
             "funding": [
                 {
@@ -2565,8 +2565,8 @@
                     "type": "thanks_dev"
                 }
             ],
-            "time": "2026-12-16T05:17:18+00:00",
-            "published-time": "2026-12-16T05:20:30+00:00"
+            "time": "2026-12-17T15:01:45+00:00",
+            "published-time": "2026-12-17T15:02:40+00:00"
         },
         {
             "name": "phpunit/php-file-iterator",
@@ -2867,16 +2867,16 @@
         },
         {
             "name": "phpunit/phpunit",
-            "version": "13.5.3",
+            "version": "13.5.4",
             "source": {
                 "type": "git",
                 "url": "https://github.com/sebastianbergmann/phpunit.git",
-                "reference": "b551a4045e318dae9921b1043d26f5354386de13"
+                "reference": "d46a7351358d328dc47c56555ff4c3a9bb03e692"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/sebastianbergmann/phpunit/zipball/b551a4045e318dae9921b1043d26f5354386de13",
-                "reference": "b551a4045e318dae9921b1043d26f5354386de13",
+                "url": "https://api.github.com/repos/sebastianbergmann/phpunit/zipball/d46a7351358d328dc47c56555ff4c3a9bb03e692",
+                "reference": "d46a7351358d328dc47c56555ff4c3a9bb03e692",
                 "shasum": ""
             },
             "require": {
@@ -2889,7 +2889,7 @@
                 "phar-io/manifest": "^2.0.4",
                 "phar-io/version": "^3.2.1",
                 "php": ">=8.4.1",
-                "phpunit/php-code-coverage": "^14.6.2",
+                "phpunit/php-code-coverage": "^14.6.3",
                 "phpunit/php-file-iterator": "^7.0.2",
                 "phpunit/php-invoker": "^7.0.0",
                 "phpunit/php-text-template": "^6.0.1",
@@ -2947,7 +2947,7 @@
             "support": {
                 "issues": "https://github.com/sebastianbergmann/phpunit/issues",
                 "security": "https://github.com/sebastianbergmann/phpunit/security/policy",
-                "source": "https://github.com/sebastianbergmann/phpunit/tree/13.5.3"
+                "source": "https://github.com/sebastianbergmann/phpunit/tree/13.5.4"
             },
             "funding": [
                 {
@@ -2955,8 +2955,8 @@
                     "type": "other"
                 }
             ],
-            "time": "2026-12-16T05:22:47+00:00",
-            "published-time": "2026-12-16T05:25:03+00:00"
+            "time": "2026-12-16T08:55:50+00:00",
+            "published-time": "2026-12-16T08:57:31+00:00"
         },
         {
             "name": "sebastian/cli-parser",
@@ -4540,16 +4540,16 @@
         },
         {
             "name": "symfony/yaml",
-            "version": "v7.4.26",
+            "version": "v7.4.27",
             "source": {
                 "type": "git",
                 "url": "https://github.com/symfony/yaml.git",
-                "reference": "aff124a9e6e9d8da659334c89de17bc19a783a7c"
+                "reference": "bba25f9fe739f3e6977d7a26f222a8afd7b8af4b"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/symfony/yaml/zipball/aff124a9e6e9d8da659334c89de17bc19a783a7c",
-                "reference": "aff124a9e6e9d8da659334c89de17bc19a783a7c",
+                "url": "https://api.github.com/repos/symfony/yaml/zipball/bba25f9fe739f3e6977d7a26f222a8afd7b8af4b",
+                "reference": "bba25f9fe739f3e6977d7a26f222a8afd7b8af4b",
                 "shasum": ""
             },
             "require": {
@@ -4592,7 +4592,7 @@
             "description": "Loads and dumps YAML files",
             "homepage": "https://symfony.com",
             "support": {
-                "source": "https://github.com/symfony/yaml/tree/v7.4.26"
+                "source": "https://github.com/symfony/yaml/tree/v7.4.27"
             },
             "funding": [
                 {
@@ -4612,8 +4612,8 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-12-10T09:57:53+00:00",
-            "published-time": "2026-12-10T12:09:52+00:00"
+            "time": "2026-12-16T07:48:08+00:00",
+            "published-time": "2026-12-16T08:31:21+00:00"
         },
         {
             "name": "vlucas/phpdotenv",
