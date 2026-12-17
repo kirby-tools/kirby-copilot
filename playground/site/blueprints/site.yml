@@ -65,7 +65,7 @@ tabs:
             options:
               gpt-6-luna: GPT-6 Luna
               gpt-6.2-sol: GPT-6.2 Sol (recommended)
-              gpt-6.2-astra: GPT-6.2 Astra
+              gpt-6.3-astra: GPT-6.3 Astra
             help: GPT-6.2 Sol balances quality, speed, and cost. Astra is OpenAI's flagship for complex reasoning, Luna is fastest for quick drafts.
 
           googleModel:
