@@ -4,7 +4,7 @@
 
 namespace Composer\Autoload;
 
-class ComposerStaticInitdd2a7208fcc316389bc5a57237a5ad19
+class ComposerStaticInit4c36472b2fd94c8be41d6ee960e8f83f
 {
     public static $files = array (
         '6e3fae29631ef280660b3cdad06f25a8' => __DIR__ . '/..' . '/symfony/deprecation-contracts/function.php',
@@ -1420,11 +1420,11 @@ class ComposerStaticInitdd2a7208fcc316389bc5a57237a5ad19
         'JohannSchopplich\\Copilot\\AI\\ProviderConfig' => __DIR__ . '/../..' . '/src/classes/Copilot/AI/ProviderConfig.php',
         'JohannSchopplich\\Copilot\\AI\\ProviderName' => __DIR__ . '/../..' . '/src/classes/Copilot/AI/ProviderName.php',
         'JohannSchopplich\\Copilot\\AI\\Providers\\AnthropicProvider' => __DIR__ . '/../..' . '/src/classes/Copilot/AI/Providers/AnthropicProvider.php',
-        'JohannSchopplich\\Copilot\\AI\\Providers\\ErrorBodyNormalizer' => __DIR__ . '/../..' . '/src/classes/Copilot/AI/Providers/ErrorBodyNormalizer.php',
         'JohannSchopplich\\Copilot\\AI\\Providers\\GeminiProvider' => __DIR__ . '/../..' . '/src/classes/Copilot/AI/Providers/GeminiProvider.php',
         'JohannSchopplich\\Copilot\\AI\\Providers\\MistralProvider' => __DIR__ . '/../..' . '/src/classes/Copilot/AI/Providers/MistralProvider.php',
         'JohannSchopplich\\Copilot\\AI\\Providers\\OpenAIProvider' => __DIR__ . '/../..' . '/src/classes/Copilot/AI/Providers/OpenAIProvider.php',
         'JohannSchopplich\\Copilot\\AI\\Providers\\Provider' => __DIR__ . '/../..' . '/src/classes/Copilot/AI/Providers/Provider.php',
+        'JohannSchopplich\\Copilot\\AI\\Providers\\ResponseBodyNormalizer' => __DIR__ . '/../..' . '/src/classes/Copilot/AI/Providers/ResponseBodyNormalizer.php',
         'JohannSchopplich\\Copilot\\AI\\Proxy' => __DIR__ . '/../..' . '/src/classes/Copilot/AI/Proxy.php',
         'JohannSchopplich\\Copilot\\AI\\ProxyTransport' => __DIR__ . '/../..' . '/src/classes/Copilot/AI/ProxyTransport.php',
         'JohannSchopplich\\Copilot\\AI\\ProxyTransportResult' => __DIR__ . '/../..' . '/src/classes/Copilot/AI/ProxyTransportResult.php',
@@ -2197,9 +2197,9 @@ class ComposerStaticInitdd2a7208fcc316389bc5a57237a5ad19
     public static function getInitializer(ClassLoader $loader)
     {
         return \Closure::bind(function () use ($loader) {
-            $loader->prefixLengthsPsr4 = ComposerStaticInitdd2a7208fcc316389bc5a57237a5ad19::$prefixLengthsPsr4;
-            $loader->prefixDirsPsr4 = ComposerStaticInitdd2a7208fcc316389bc5a57237a5ad19::$prefixDirsPsr4;
-            $loader->classMap = ComposerStaticInitdd2a7208fcc316389bc5a57237a5ad19::$classMap;
+            $loader->prefixLengthsPsr4 = ComposerStaticInit4c36472b2fd94c8be41d6ee960e8f83f::$prefixLengthsPsr4;
+            $loader->prefixDirsPsr4 = ComposerStaticInit4c36472b2fd94c8be41d6ee960e8f83f::$prefixDirsPsr4;
+            $loader->classMap = ComposerStaticInit4c36472b2fd94c8be41d6ee960e8f83f::$classMap;
 
         }, null, ClassLoader::class);
     }
