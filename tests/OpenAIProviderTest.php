@@ -359,7 +359,7 @@ final class OpenAIProviderTest extends TestCase
                 'id' => 'chatcmpl-test',
                 'object' => 'chat.completion',
                 'created' => 0,
-                'model' => 'mistral-medium-latest',
+                'model' => 'mistral-large-4-0',
                 'choices' => [[
                     'index' => 0,
                     'message' => [
@@ -393,7 +393,7 @@ final class OpenAIProviderTest extends TestCase
                 'id' => 'chatcmpl-test',
                 'object' => 'chat.completion',
                 'created' => 0,
-                'model' => 'mistral-medium-latest',
+                'model' => 'mistral-large-4-0',
                 'choices' => [[
                     'index' => 0,
                     'message' => [
