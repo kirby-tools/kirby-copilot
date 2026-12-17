@@ -301,6 +301,19 @@ export function fieldToZodSchema(
   return schema;
 }
 
+/** Describes one item of a blocks or layout field, whose schema stands without the field's own. */
+export function describeItem(
+  field: Partial<Pick<KirbyFieldProps, "label" | "help">>,
+  hint: string,
+) {
+  return [
+    field.label ? `In "${field.label}", ${hint}` : hint,
+    field.help && `Help: ${field.help}`,
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
 /**
  * Names what the blueprint narrows a field to, and the options its schema
  * doesn't show. The schema takes any string for the former, and Kirby stores

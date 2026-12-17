@@ -8,6 +8,7 @@ import {
   createValueNormalizer,
   getBlockSchemaContext,
   useBlocks,
+  useLayouts,
 } from "../../../src/panel/composables/kirby-content";
 import { fieldToZodSchema } from "../../../src/panel/schemas/fields";
 import {
@@ -69,6 +70,27 @@ it("getZodSchema leaves out a block type Kirby disables", async () => {
     schema.parse({ type: "heading", content: { text: "Hi" } }),
   ).toThrow();
 });
+
+it.each([
+  ["blocks", useBlocks],
+  ["layout", useLayouts],
+])(
+  "getZodSchema describes an item of a %s field with the label and help of the field",
+  async (type, useSchema) => {
+    const schema = await useSchema().getZodSchema(
+      field({
+        type,
+        name: "body",
+        label: "Notice",
+        help: "Two blocks at most.",
+        fieldsets: ["note"],
+      }) as any,
+    );
+
+    expect(schema.description).toMatch(/^In "Notice", /);
+    expect(schema.description).toContain("Help: Two blocks at most.");
+  },
+);
 
 it("getZodSchema gives a blocks field in a block the block types its outer field does not allow", async () => {
   const schema = await useBlocks().getZodSchema(

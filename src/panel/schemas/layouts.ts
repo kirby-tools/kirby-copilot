@@ -3,6 +3,7 @@ import type { KirbyFieldset } from "../types";
 import type { SchemaContext } from "./types";
 import { z } from "zod";
 import { generateBlockSchema } from "./blocks";
+import { describeItem } from "./fields";
 
 export function generateKirbyLayoutsSchema(
   fieldsets: KirbyFieldset[],
@@ -31,7 +32,10 @@ export function generateKirbyLayoutsSchema(
     .join(", ");
 
   return layoutSchema.describe(
-    `a row of columns. Their widths, in order, must be one of these combinations: ${widthCombinations}`,
+    describeItem(
+      fieldConfig,
+      `a row of columns. Their widths, in order, must be one of these combinations: ${widthCombinations}`,
+    ),
   );
 }
 

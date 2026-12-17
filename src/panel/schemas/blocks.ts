@@ -1,8 +1,9 @@
+import type { KirbyBlocksFieldProps } from "kirby-types";
 import type { KirbyFieldset } from "../types";
 import type { SchemaContext } from "./types";
 import { z } from "zod";
 import { EXCLUDED_FIELD_TYPES } from "../constants";
-import { fieldToZodSchema } from "./fields";
+import { describeItem, fieldToZodSchema } from "./fields";
 
 export function generateBlockSchema(
   fieldset: KirbyFieldset,
@@ -44,6 +45,7 @@ export function generateBlockSchema(
 
 export function generateKirbyBlocksSchema(
   fieldsets: KirbyFieldset[],
+  fieldConfig: Partial<KirbyBlocksFieldProps> = {},
   /** Every type a nested blocks field may allow. */
   nestedFieldsets = fieldsets,
 ) {
@@ -68,5 +70,5 @@ export function generateKirbyBlocksSchema(
     );
   }
 
-  return z.union(blockSchemas).describe("Union of all Kirby block types");
+  return z.union(blockSchemas).describe(describeItem(fieldConfig, "a block"));
 }

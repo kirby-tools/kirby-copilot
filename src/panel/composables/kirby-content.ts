@@ -83,6 +83,7 @@ export function useBlocks() {
     const { generateKirbyBlocksSchema } = await loadAISDK();
     return generateKirbyBlocksSchema(
       await resolveFieldsets(fieldConfig),
+      fieldConfig,
       await resolveFieldsets(),
     );
   }
