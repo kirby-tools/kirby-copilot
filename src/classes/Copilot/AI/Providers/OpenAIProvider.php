@@ -154,7 +154,7 @@ class OpenAIProvider implements Provider
         return $this->client ?? OpenAI::factory()
             ->withApiKey($this->apiKey())
             ->withBaseUri($this->baseUrl())
-            ->withHttpClient(new ErrorBodyNormalizer($this->config->httpClient()))
+            ->withHttpClient(new ResponseBodyNormalizer($this->config->httpClient()))
             ->make();
     }
 
