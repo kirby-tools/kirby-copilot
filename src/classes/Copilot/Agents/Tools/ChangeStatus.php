@@ -25,7 +25,7 @@ final class ChangeStatus
                 'properties' => [
                     'page' => ['type' => 'string', 'description' => Arguments::PAGE_DESCRIPTION],
                     'status' => ['type' => 'string', 'enum' => Arguments::PAGE_STATUSES],
-                    'position' => ['type' => 'integer', 'minimum' => 1, 'description' => 'For `listed`: the position among the listed pages, from 1. Defaults to the end, or the page\'s current position if it is listed. Templates that sort by date or another field ignore it.']
+                    'position' => ['type' => 'integer', 'minimum' => 1, 'description' => 'For `listed`: the position among the listed pages of the same parent, from 1, the home page included. Defaults to the end, or the page\'s current position if it is listed. Templates that sort by date or another field ignore it.']
                 ],
                 'required' => ['page', 'status'],
                 'additionalProperties' => false

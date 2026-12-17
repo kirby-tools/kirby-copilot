@@ -29,24 +29,24 @@ final class PrepareChanges
         return new Tool(
             name: 'prepare_changes',
             title: 'Prepare changes',
-            description: 'Writes field values to the unsaved changes of a page, a file, or the site in one language; they go live once published – by an editor in the Panel, or with publish_changes when the user asks. Send values in the shape get_content returns them, the title included. Each value replaces the whole field – send every block or row of a blocks or structure field – and fields you leave out keep their values. Values a field doesn\'t take, such as an unknown option, are refused with its options. To change part of a field – a sentence, one block, or the order of blocks – send `edits` instead of the whole field. Returns what changed, a long value cut to the passage where it starts to differ, ignored fields with the reason, the ids of inserted blocks and layout rows, validation errors, the new etag, and the Panel URL to review the changes. For a list field such as blocks or a structure, what changed also counts the items before and after; tell the user when items went missing.',
+            description: 'Writes field values to the unsaved changes of a page, a file, or the site in one language; they go live once published – by an editor in the Panel, or with publish_changes when the user asks. Change a passage, a block, or a layout row with `edits`, and anything else with `fields`, also the `title` of a page or the site. Fields you leave out keep their values. A value a field doesn\'t take, such as an unknown option, or a failing edit refuses the whole call. Fields agents can\'t write are ignored, and a value that breaks a validation, such as a maximum length, is saved, but keeps the content from going live. Returns what changed, a long value cut to the passage where it starts to differ, ignored fields with the reason, validation errors as `warnings`, the ids of inserted blocks and layout rows, the new etag, and the Panel URL to review the changes. For a list field such as blocks or a structure, what changed also counts the items before and after; tell the user when items went missing.',
             inputSchema: [
                 'type' => 'object',
                 'properties' => [
                     'model' => ['type' => 'string', 'description' => Arguments::MODEL_DESCRIPTION],
                     'language' => ['type' => 'string', 'description' => Arguments::LANGUAGE_DESCRIPTION],
                     'etag' => ['type' => 'string', 'description' => Arguments::ETAG_DESCRIPTION],
-                    'fields' => ['type' => 'object', 'description' => 'The new values by field name.'],
+                    'fields' => ['type' => 'object', 'description' => 'The new values by field name, in the shape get_content returns them. Each replaces the whole field: send every row or block it should keep.'],
                     'edits' => [
                         'type' => 'array',
                         'description' => implode("\n", [
-                            'Changes inside fields, applied in order to the values get_content returns. If one fails, nothing is saved. Blocks, layout rows, and layout columns go by the `id` get_content returns for them.',
+                            'Changes inside fields that `fields` leaves out, applied in order to the values get_content returns. `replace` works in any field with text, structure rows included, the others only in blocks and layout fields, whose blocks, layout rows, and layout columns go by the `id` get_content returns for them.',
                             '- `replace`: `old` becomes `new`. `old` must occur exactly once in the field, or with `id` in that block, HTML tags included.',
-                            '- `set`: the field `name` of the block `id` becomes `value`, or its `isHidden`, or the setting `name` of the layout row `id`.',
-                            '- `insert`: a block of `type` with `content`, or in a layout field, unless it goes next to a block or `into` a column, a row with `columns`, each a `width` and its `blocks`, and its settings as `content`. Fields left out of `content` take their defaults. Several blocks inserted or moved `after` the same id keep the order they are sent in.',
+                            '- `set`: the field `name` of the block `id`, or the setting `name` of the layout row `id`, becomes `value`. The `name` `isHidden` hides or shows a block.',
+                            '- `insert`: a block of `type` with `content`. In a layout field, unless it goes next to a block or `into` a column, a row instead: `columns`, each a `width` and its `blocks`, and its settings as `content`. Fields left out of `content` take their defaults.',
                             '- `move`: the block or layout row `id` moves within the field.',
                             '- `remove`: the block or layout row `id` with everything in it.',
-                            'An inserted or moved item goes `after` or `before` an id, `into` a layout column, or else to the end of the field.'
+                            'An inserted or moved item goes `after` or `before` an id, `into` a layout column, or else to the end of the field; items sent `after` the same id keep their order.'
                         ]),
                         'items' => [
                             'type' => 'object',
