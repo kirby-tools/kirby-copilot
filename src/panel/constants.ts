@@ -89,6 +89,8 @@ When <response_format> is provided, format your response as:
 When <selection> is provided, use it as context for your response. Preserve any formatting (bold, italic, links, etc.) present in the selection unless the task explicitly requires different formatting.
 
 When <reference_page> is provided, use it as reference material. Draw on its structure, style, or content as instructed by the user.
+
+When <content_language> is provided, write in that language unless the prompt asks for another one.
 `;
 
 export const SUGGESTION_PREFIX_LENGTH = 4000;

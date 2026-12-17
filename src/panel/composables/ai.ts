@@ -4,6 +4,7 @@ import type {
   SharedV4ProviderOptions,
 } from "@ai-sdk/provider";
 import type { FlexibleSchema, Output as OutputNamespace } from "ai";
+import type { PanelLanguageInfo } from "kirby-types";
 import type { LogLevel } from "kirbyuse";
 import type {
   ModelProvider,
@@ -264,7 +265,7 @@ export async function resolveLanguageModel({
 
 /**
  * Resolves placeholders and reference tokens in an editor prompt and wraps
- * it with the selection and the response format, ready for `useStreamText`.
+ * it with the selection, the response format, and the content language.
  *
  * @remarks
  * Resolution never reaches into the selection or a placeholder's value.
@@ -364,10 +365,37 @@ export async function resolveEditorPrompt({
     }
   }
 
+  // Last: an editor prompt in another language outweighs a block ahead of it.
+  const { language, languages } = usePanel();
+  if (language.code) {
+    const contentLanguage = languages.find(
+      ({ code }) => code === language.code,
+    )!;
+    userPromptWithContext += `\n\n<content_language>${describeLanguage(contentLanguage)}</content_language>`;
+  }
+
   return {
     systemPrompt: systemPromptWithContext,
     userPrompt: userPromptWithContext,
   };
+}
+
+/** "Deutsch" alone may be German as written in Germany, Austria, or Switzerland. */
+function describeLanguage({
+  code,
+  name,
+  locale,
+}: Pick<PanelLanguageInfo, "code" | "name"> &
+  Partial<Pick<PanelLanguageInfo, "locale">>) {
+  // Keyed by server-dependent constants, so `LC_ALL` can't be told from a
+  // category in another language, such as `LC_NUMERIC` set to `en_US`.
+  // TODO: Drop K4 compat in v4 – Kirby 4 hands the Panel no `locale`.
+  const region =
+    Object.values(locale ?? {}).find((value) => value.startsWith(`${code}_`)) ??
+    code;
+
+  // Drops the encoding: `de_CH.utf-8`
+  return `${name} (${region.replace(/\.[^@]*/, "")})`;
 }
 
 function buildUserPrompt(

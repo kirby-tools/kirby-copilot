@@ -49,15 +49,15 @@ final class GetSiteToolTest extends McpToolTestCase
         $site = $this->getSite([
             'options' => ['languages' => true],
             'languages' => [
-                ['code' => 'de', 'name' => 'Deutsch'],
+                ['code' => 'de', 'name' => 'Deutsch', 'locale' => 'de_CH.utf-8'],
                 ['code' => 'en', 'name' => 'English', 'default' => true]
             ]
         ], fn (App $kirby) => $kirby->site()->version('changes')->save(['title' => 'Spielplatz'], 'de'));
 
         $this->assertSame(
             [
-                ['code' => 'en', 'name' => 'English', 'isDefault' => true],
-                ['code' => 'de', 'name' => 'Deutsch', 'isDefault' => false]
+                ['code' => 'en', 'name' => 'English', 'locale' => 'en', 'isDefault' => true],
+                ['code' => 'de', 'name' => 'Deutsch', 'locale' => 'de_CH.utf-8', 'isDefault' => false]
             ],
             $site['languages']
         );

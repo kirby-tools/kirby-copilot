@@ -39,6 +39,7 @@ final class GetSite
         $languages = $kirby->languages()->values(fn (Language $language) => [
             'code' => $language->code(),
             'name' => $language->name(),
+            'locale' => $language->locale(LC_ALL),
             'isDefault' => $language->isDefault()
         ]);
         usort($languages, fn (array $a, array $b) => $b['isDefault'] <=> $a['isDefault']);
