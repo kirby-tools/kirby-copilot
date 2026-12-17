@@ -96,13 +96,13 @@ tabs:
             label: Reasoning Effort
             type: select
             required: true
-            default: low
+            default: medium
             options:
               provider-default: Provider default
               none: None
               minimal: Minimal
-              low: Low (default)
-              medium: Medium
+              low: Low
+              medium: Medium (default)
               high: High
               xhigh: Extra high
             help: Controls the depth of reasoning applied during content generation. The effort is translated to each provider's native reasoning controls automatically – models without reasoning support ignore the setting.

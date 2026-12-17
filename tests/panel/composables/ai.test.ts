@@ -522,14 +522,14 @@ describe("resolveLanguageModel", () => {
       expect(providerOptions).toBeUndefined();
     });
 
-    it("defaults reasoning to low, and to none for an inline suggestion", async () => {
+    it("defaults reasoning to medium, and to none for an inline suggestion", async () => {
       const { reasoning } = await resolveLanguageModel();
       const { reasoning: inlineSuggestionReasoning } =
         await resolveLanguageModel({
           isInlineSuggestion: true,
         });
 
-      expect(reasoning).toBe("low");
+      expect(reasoning).toBe("medium");
       expect(inlineSuggestionReasoning).toBe("none");
     });
 

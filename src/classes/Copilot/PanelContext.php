@@ -50,7 +50,6 @@ final class PanelContext
 
         $defaultConfig = [
             'providers' => [],
-            'reasoningEffort' => 'low',
             'logLevel' => 'warn'
         ];
 
@@ -76,7 +75,7 @@ final class PanelContext
             $config['providers']
         );
 
-        self::validateEnum($config, 'reasoningEffort', ['provider-default', 'none', 'minimal', 'low', 'medium', 'high', 'xhigh'], 'low');
+        self::validateEnum($config, 'reasoningEffort', ['provider-default', 'none', 'minimal', 'low', 'medium', 'high', 'xhigh']);
         self::validateEnum($config, 'providers.openai.api', ['chat', 'responses']);
         self::validateEnum($config, 'logLevel', ['error', 'warn', 'info', 'debug'], 'warn');
 

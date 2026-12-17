@@ -54,18 +54,18 @@ final class ContextRouteTest extends ApiRouteTestCase
         ]);
     }
 
-    /** @return array<string, array{0: string, 1: mixed, 2: string}> */
+    /** @return array<string, array{0: string, 1: mixed, 2: string|null}> */
     public static function invalidEnumFallbacks(): array
     {
         return [
-            'reasoningEffort falls back to low'   => ['reasoningEffort', 'ultra', 'low'],
-            'logLevel falls back to warn'         => ['logLevel',        'trace', 'warn'],
+            'reasoningEffort falls back to null' => ['reasoningEffort', 'ultra', null],
+            'logLevel falls back to warn'        => ['logLevel',        'trace', 'warn'],
         ];
     }
 
     #[Test]
     #[DataProvider('invalidEnumFallbacks')]
-    public function invalid_enum_falls_back_without_debug(string $path, mixed $value, string $expected): void
+    public function invalid_enum_falls_back_without_debug(string $path, mixed $value, string|null $expected): void
     {
         $response = $this->callContextRoute([
             'johannschopplich.copilot' => self::buildConfigWithOverride($path, $value),
@@ -140,7 +140,8 @@ final class ContextRouteTest extends ApiRouteTestCase
         ]);
 
         $this->assertSame('google', $response['config']['provider']);
-        $this->assertSame('low', $response['config']['reasoningEffort']);
+        // No `reasoningEffort`: the Panel's `DEFAULT_REASONING_EFFORT` owns that default.
+        $this->assertNull($response['config']['reasoningEffort']);
         $this->assertSame('warn', $response['config']['logLevel']);
         // No `completionModel`: the Panel's `PROVIDER_REGISTRY` owns that default
         // so it can keep the fallback on the same AI gateway as the primary model.

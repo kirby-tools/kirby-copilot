@@ -76,7 +76,7 @@ export const REASONING_EFFORTS = [
 ] as const;
 export type ReasoningEffort = (typeof REASONING_EFFORTS)[number];
 
-export const DEFAULT_REASONING_EFFORT: ReasoningEffort = "low";
+export const DEFAULT_REASONING_EFFORT: ReasoningEffort = "medium";
 
 export const DEFAULT_SYSTEM_PROMPT = `
 You are a content assistant.
