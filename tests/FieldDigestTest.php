@@ -247,6 +247,34 @@ final class FieldDigestTest extends ApiRouteTestCase
     }
 
     #[Test]
+    public function leaves_out_a_field_with_copilot_false(): void
+    {
+        $page = self::bootApp([
+            'fields' => ['locator' => PluginField::class],
+            'blueprints' => [
+                'pages/default' => [
+                    'fields' => [
+                        'body' => ['type' => 'blocks', 'fieldsets' => [
+                            'card' => ['fields' => ['text' => ['type' => 'text'], 'tone' => ['type' => 'select', 'options' => ['light', 'dark'], 'copilot' => false]]]
+                        ]],
+                        'links' => ['type' => 'structure', 'fields' => ['url' => ['type' => 'url'], 'style' => ['type' => 'text', 'copilot' => false]]],
+                        'theme' => ['type' => 'text', 'copilot' => false],
+                        'map' => ['type' => 'locator', 'copilot' => false]
+                    ]
+                ]
+            ],
+            'site' => ['children' => [['slug' => 'test']]]
+        ])->page('test');
+
+        $digest = FieldDigest::for($page);
+
+        $this->assertSame(['body', 'links'], array_column($digest['fields'], 'name'));
+        $this->assertSame(['text'], array_column($digest['fieldsets']['card']['fields'], 'name'));
+        $this->assertSame(['url'], array_column($digest['fields'][1]['fields'], 'name'));
+        $this->assertSame([], $digest['unhinted']);
+    }
+
+    #[Test]
     public function describes_reference_fields_as_uuid_lists(): void
     {
         $kirby = self::bootApp([

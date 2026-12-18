@@ -37,3 +37,13 @@ it('getWritableFields drops a field Kirby disables, which getModelFields keeps',
   expect((await getModelFields()).map((field) => field.name)).toEqual(['text', 'price'])
   expect((await getWritableFields()).map((field) => field.name)).toEqual(['text'])
 })
+
+it('getModelFields drops a field with copilot: false', async () => {
+  panel.language.code = 'es'
+  api.get.mockResolvedValue({
+    text: field({ type: 'textarea', name: 'text' }),
+    theme: field({ type: 'text', name: 'theme', copilot: false }),
+  })
+
+  expect((await useModelFields().getModelFields()).map((field) => field.name)).toEqual(['text'])
+})

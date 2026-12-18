@@ -71,7 +71,8 @@ final class FieldDigest
      * so a caller digesting another language sets it as current first.
      *
      * `unhinted` names the fields that hold a value but whose type, such as
-     * a plugin's, has no hint, so an AI can't write them.
+     * a plugin's, has no hint, so an AI can't write them. A field its
+     * blueprint keeps from Copilot with `copilot: false` is in neither list.
      *
      * `info` holds the texts of the info fields of all tabs; nested info
      * stays with its fieldset or field.
@@ -88,7 +89,7 @@ final class FieldDigest
         $unhinted = [];
 
         foreach ($props as $name => $fieldProps) {
-            if (self::isVisibleValueField($fieldProps) && !in_array($name, $digestedNames, true)) {
+            if (self::isReadableField($fieldProps) && !in_array($name, $digestedNames, true)) {
                 $unhinted[] = ['name' => $name, 'type' => self::coreType($fieldProps['type']), 'label' => $fieldProps['label'] ?? null];
             }
         }
@@ -193,7 +194,7 @@ final class FieldDigest
 
     private function digestField(string $name, array $props): array|null
     {
-        if (!self::isVisibleValueField($props)) {
+        if (!self::isReadableField($props)) {
             return null;
         }
 
@@ -395,9 +396,9 @@ final class FieldDigest
         return isset($props['when']) ? array_change_key_case($props['when']) : null;
     }
 
-    private static function isVisibleValueField(array $props): bool
+    private static function isReadableField(array $props): bool
     {
-        return ($props['saveable'] ?? false) === true && ($props['hidden'] ?? false) !== true;
+        return ($props['saveable'] ?? false) === true && ($props['hidden'] ?? false) !== true && ($props['copilot'] ?? null) !== false;
     }
 
     private static function hint(string $type, array $props): string|null

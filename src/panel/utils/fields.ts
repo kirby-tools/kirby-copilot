@@ -32,12 +32,15 @@ export function getResponseFormat(fieldType: string): OutputFormat {
   return FIELD_TYPE_RESPONSE_FORMAT[fieldType] ?? 'text'
 }
 
-/** Tells whether Copilot reads the field: one that stores a value the editor sees. */
-export function isReadableField(field: KirbyFieldProps) {
-  return field.saveable !== false && !field.hidden && !EXCLUDED_FIELD_TYPES.has(field.type)
+export function isReadableField(field: KirbyFieldProps & { copilot?: unknown }) {
+  return (
+    field.saveable !== false &&
+    !field.hidden &&
+    !EXCLUDED_FIELD_TYPES.has(field.type) &&
+    field.copilot !== false
+  )
 }
 
-/** Tells whether a generation writes the field. */
 export function isGeneratedField(field: KirbyFieldProps) {
   return isReadableField(field) && !field.disabled
 }

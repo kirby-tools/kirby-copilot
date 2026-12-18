@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createSchemaContext, generateKirbyBlocksSchema } from '../../../src/panel/schemas/blocks'
 import { toReferencedJsonSchema } from '../../../src/panel/schemas/json-schema'
-import { field, fieldset, withFieldsets } from '../utils'
+import { field, fieldset, structureField, withFieldsets } from '../utils'
 
 describe('generateKirbyBlocksSchema', () => {
   const basicBlocksConfig = withFieldsets([
@@ -589,6 +589,28 @@ describe('generateKirbyBlocksSchema', () => {
       expect(() =>
         schema.parse({ type: 'note', content: { text: 'Hi', anchor: 'intro' } }),
       ).toThrow()
+    })
+
+    it('leaves out a field with copilot: false, in a structure too', () => {
+      const schema = generateKirbyBlocksSchema(
+        withFieldsets([
+          fieldset({
+            type: 'note',
+            name: 'Note',
+            fields: {
+              text: field({ type: 'text', label: 'Text', name: 'text' }),
+              tone: field({ type: 'text', label: 'Tone', name: 'tone', copilot: false }),
+              links: structureField('links', {
+                url: field({ type: 'url', label: 'URL', name: 'url' }),
+                style: field({ type: 'text', label: 'Style', name: 'style', copilot: false }),
+              }),
+            },
+          }),
+        ]),
+      )
+      const links = [{ url: 'https://example.com' }]
+
+      expect(() => schema.parse({ type: 'note', content: { text: 'Hi', links } })).not.toThrow()
     })
 
     it('leaves out an excluded block type, in a nested blocks field too', () => {

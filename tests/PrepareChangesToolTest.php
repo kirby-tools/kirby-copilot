@@ -539,6 +539,20 @@ final class PrepareChangesToolTest extends McpToolTestCase
     }
 
     #[Test]
+    public function ignores_a_field_with_copilot_false(): void
+    {
+        $props = $this->props(['blueprints' => ['pages/note' => ['fields' => ['theme' => ['type' => 'text', 'copilot' => false]]]]]);
+
+        $result = $this->callTool('prepare_changes', [
+            'model' => 'notes/first',
+            'etag' => $this->read(props: $props)['etag'],
+            'fields' => ['title' => 'Second note', 'theme' => 'night']
+        ], $props);
+
+        $this->assertSame([['name' => 'theme', 'reason' => 'The blueprint keeps the field from agents; tell the user to edit it in the Panel.']], $result['structuredContent']['ignored']);
+    }
+
+    #[Test]
     public function keeps_a_stored_block_of_a_type_in_excludedBlocks(): void
     {
         $props = $this->props(['options' => ['johannschopplich.copilot' => ['excludedBlocks' => ['heading']]]]);
