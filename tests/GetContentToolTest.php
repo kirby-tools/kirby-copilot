@@ -224,6 +224,32 @@ final class GetContentToolTest extends McpToolTestCase
     }
 
     #[Test]
+    public function leaves_out_the_fields_of_block_types_past_their_budget_and_returns_them_with_fieldsets(): void
+    {
+        $props = array_replace_recursive($this->props(), ['blueprints' => ['pages/note' => ['fields' => ['body' => ['fieldsets' => [
+            'heading',
+            'icon' => ['name' => 'Icon', 'description' => 'A pictogram.', 'fields' => [
+                'icon' => ['type' => 'select', 'options' => array_map(fn (int $index) => "pictogram-{$index}", range(1, 1_000))]
+            ]]
+        ]]]]]]);
+
+        $content = $this->getContent(['model' => 'notes/first'], props: $props);
+
+        $this->assertSame(['type' => 'icon', 'name' => 'Icon', 'description' => 'A pictogram.'], $content['fieldsets']['icon']);
+        $this->assertSame(['type' => 'heading', 'name' => 'Heading'], $content['fieldsets']['heading']);
+        $this->assertSame(
+            ['Left out the fields of the block types to keep the result small. get_content with `fieldsets` returns the fields of the types you name; read them before you write a block of a type.'],
+            $content['notices']
+        );
+
+        $blockTypes = $this->getContent(['model' => 'notes/first', 'fieldsets' => ['icon']], props: $props);
+
+        $this->assertSame(['icon'], array_keys($blockTypes['fieldsets']));
+        $this->assertCount(1_000, $blockTypes['fieldsets']['icon']['fields'][0]['options']);
+        $this->assertArrayNotHasKey('fields', $blockTypes);
+    }
+
+    #[Test]
     public function outlines_the_largest_values_of_a_large_result_and_reads_one_block_by_id(): void
     {
         $prepare = function (App $kirby) {

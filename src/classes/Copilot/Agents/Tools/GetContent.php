@@ -30,6 +30,8 @@ final class GetContent
     /** Result budget below the 25k tokens that clients like Claude Code accept, at about four characters a token. */
     private const MAX_RESULT_LENGTH = 80_000;
 
+    private const MAX_FIELDSETS_LENGTH = self::MAX_RESULT_LENGTH / 2;
+
     public static function tool(): Tool
     {
         return new Tool(
@@ -43,6 +45,7 @@ final class GetContent
                     'language' => ['type' => 'string', 'description' => Arguments::LANGUAGE_DESCRIPTION],
                     'fields' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'Only these fields, by name. Use it for values a large result left out.'],
                     'id' => ['type' => 'string', 'description' => 'The `id` of a block, layout row, or layout column, as an outline lists it, to return only that item, whole.'],
+                    'fieldsets' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'Only the fields of these block types, by the keys a field lists in `fieldsets`. Use it for block types a large result left without their fields.'],
                     'published' => ['type' => 'boolean', 'description' => 'Returns the published values, what the site shows now, instead of the unsaved changes that publishing puts live. Write from the unsaved changes.']
                 ],
                 'required' => ['model'],
@@ -60,6 +63,7 @@ final class GetContent
         $model = $arguments->model('model');
         $names = $arguments->fieldNames('fields');
         $id = $arguments->string('id');
+        $fieldsetKeys = $arguments->strings('fieldsets');
 
         $sourceVersion = ContentVersion::source($model, $language);
         $readVersion = $arguments->boolean('published') === true ? $model->version('latest') : $sourceVersion;
@@ -72,11 +76,6 @@ final class GetContent
         if ($names !== null) {
             $fields = self::pickFields($fields, $names);
         }
-
-        $fieldsets = $digest->fieldsetsOf($fields);
-        $values = $digest->values($fields, $readVersion);
-
-        $fields = array_map(fn (array $field) => [...$field, 'value' => $values[$field['name']]], $fields);
 
         $lock = $sourceVersion->id()->is('changes') ? Lock::for($sourceVersion, $language)->toArray() : null;
         $result = [
@@ -98,8 +97,17 @@ final class GetContent
             $notices[] = $untranslatedNotice;
         }
 
+        if ($fieldsetKeys !== null) {
+            return self::partialResult($result, ['fieldsets' => self::pickFieldsets($digest, $fieldsetKeys)], $notices);
+        }
+
+        $fieldsets = $digest->fieldsetsOf($fields);
+        $values = $digest->values($fields, $readVersion);
+
+        $fields = array_map(fn (array $field) => [...$field, 'value' => $values[$field['name']]], $fields);
+
         if ($id !== null) {
-            return [...$result, ...self::slim(self::item($digest, $fields, $id)), ...($notices === [] ? [] : ['notices' => $notices])];
+            return self::partialResult($result, self::item($digest, $fields, $id), $notices);
         }
 
         if ($digest->info !== [] && $names === null) {
@@ -110,6 +118,12 @@ final class GetContent
 
         if ($sourceVersion->id()->is('changes')) {
             $result['changedFields'] = self::changedFields($model, $language);
+        }
+
+        // The size depends on the blueprint alone, so a page answers in the same shape whatever content it holds.
+        if (strlen(Json::encode(self::slim(['fieldsets' => $fieldsets]))) > self::MAX_FIELDSETS_LENGTH) {
+            $fieldsets = array_map(fn (array $fieldset) => array_intersect_key($fieldset, array_flip(['type', 'name', 'description'])), $fieldsets);
+            $notices[] = 'Left out the fields of the block types to keep the result small. get_content with `fieldsets` returns the fields of the types you name; read them before you write a block of a type.';
         }
 
         if ($fieldsets !== []) {
@@ -158,6 +172,29 @@ final class GetContent
     }
 
     /**
+     * @param list<string> $keys
+     * @return array<string, array>
+     */
+    private static function pickFieldsets(ContentDigest $digest, array $keys): array
+    {
+        $unknown = array_diff($keys, array_keys($digest->fieldsets));
+
+        if ($unknown !== []) {
+            throw new ToolError('Unknown block types: ' . implode(', ', $unknown) . '. The block types are: ' . implode(', ', array_keys($digest->fieldsets)) . '.');
+        }
+
+        return array_intersect_key($digest->fieldsets, array_flip($keys));
+    }
+
+    /**
+     * @param list<string> $notices
+     */
+    private static function partialResult(array $head, array $part, array $notices): array
+    {
+        return [...$head, ...self::slim($part), ...($notices === [] ? [] : ['notices' => $notices])];
+    }
+
+    /**
      * Names the fields and the title whose unsaved changes differ from the
      * published content, compared as the Panel compares them: by form value,
      * with the default language filling in an untranslated field. A field
@@ -190,7 +227,9 @@ final class GetContent
         }
 
         foreach ($result['fieldsets'] ?? [] as $key => $fieldset) {
-            $result['fieldsets'][$key]['fields'] = self::slimFields($fieldset['fields'], $hints);
+            if (isset($fieldset['fields'])) {
+                $result['fieldsets'][$key]['fields'] = self::slimFields($fieldset['fields'], $hints);
+            }
         }
 
         if ($hints !== []) {
