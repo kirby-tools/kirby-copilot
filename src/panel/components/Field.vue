@@ -3,7 +3,7 @@ import type { KirbyBlocksFieldProps, KirbyFieldProps, KirbyLayoutFieldProps } fr
 import type { PropType } from 'vue'
 import type { Session, SessionOptions } from '../composables'
 import type { LogLevel } from '../constants'
-import type { CopilotFieldError, PluginConfig } from '../types'
+import type { CopilotFieldError, InsertMode, PluginConfig } from '../types'
 import { licenseProps } from '@kirby-tools/licensing'
 import { LicensingButtonGroup } from '@kirby-tools/licensing/components'
 import { useContent, usePanel } from 'kirbyuse'
@@ -53,6 +53,10 @@ const props = defineProps({
   files: {
     type: [Boolean, String] as PropType<boolean | 'auto'>,
     default: true,
+  },
+  insertMode: {
+    type: String as PropType<InsertMode>,
+    default: 'append',
   },
   icon: String,
   theme: String,
@@ -211,14 +215,12 @@ async function loadModelFiles(): Promise<File[]> {
   return [new File([await response.blob()], filename, { type: mime })]
 }
 
-/**
- * Builds the session over the target field, whose value every result extends.
- */
 function createSessionOptions(field: KirbyFieldProps): SessionOptions {
   const fieldName = field.name.toLowerCase()
   const fieldType = field.type
   const isStructured = fieldType === 'layout' || fieldType === 'blocks'
   const baseContent = currentContent.value[fieldName]
+  const keptContent = props.insertMode === 'replace' ? undefined : baseContent
   const normalizeValue = createValueNormalizer()
   let isRendering = false
 
@@ -248,10 +250,10 @@ function createSessionOptions(field: KirbyFieldProps): SessionOptions {
             ? baseContent
             : isStructured
               ? [
-                  ...(baseContent as unknown[]),
+                  ...((keptContent ?? []) as unknown[]),
                   ...normalizeValue(field, Array.isArray(result) ? result : []),
                 ]
-              : (baseContent ?? '') + String(result)
+              : (keptContent ?? '') + String(result)
 
         isRendering = true
 

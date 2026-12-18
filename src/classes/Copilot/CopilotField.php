@@ -14,6 +14,7 @@ use Kirby\Toolkit\Str;
 
 final class CopilotField extends DisplayField
 {
+    private const INSERT_MODES = ['append', 'replace'];
     private const LOG_LEVELS = ['error', 'warn', 'info', 'debug'];
     private const THUMB_SIZE = 2048;
 
@@ -40,6 +41,12 @@ final class CopilotField extends DisplayField
      */
     #[Prop]
     protected bool|string $files = true;
+
+    /**
+     * `replace` writes a result in place of what the target field holds.
+     */
+    #[Prop(computed: true)]
+    protected string $insertMode = 'append';
 
     #[Prop]
     protected string $icon = 'sparkling';
@@ -117,6 +124,17 @@ final class CopilotField extends DisplayField
     public function systemPrompt(): string|null
     {
         return PromptQuery::resolve($this->model(), $this->systemPrompt);
+    }
+
+    public function insertMode(): string
+    {
+        if (!in_array($this->insertMode, self::INSERT_MODES, true)) {
+            throw new InvalidArgumentException(
+                message: 'Invalid insert mode "' . $this->insertMode . '", expected one of: ' . implode(', ', self::INSERT_MODES)
+            );
+        }
+
+        return $this->insertMode;
     }
 
     public function logLevel(): string|null

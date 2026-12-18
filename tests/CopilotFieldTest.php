@@ -24,13 +24,15 @@ final class CopilotFieldTest extends ApiRouteTestCase
             'files' => 'auto',
             'icon' => 'ai',
             'theme' => 'positive',
-            'logLevel' => 'debug'
+            'logLevel' => 'debug',
+            'insertMode' => 'replace'
         ]))->toArray();
 
         $expected = [
             'editable' => false,
             'files' => 'auto',
             'icon' => 'ai',
+            'insertMode' => 'replace',
             'licenseDialog' => 'johannschopplich-kirby-copilot/activate',
             'licenseStatus' => 'inactive',
             'logLevel' => 'debug',

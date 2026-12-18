@@ -197,6 +197,13 @@ it('starts over from what the field held when the editor generates again', async
   await generate(wrapper, 'Hello. Good morning.')
 })
 
+it('writes the result over what the field held with insertMode `replace`', async () => {
+  model.current = createAnswerModel('Welcome.')
+  const wrapper = mountField({ insertMode: 'replace' })
+
+  await generate(wrapper, 'Welcome.')
+})
+
 it('saves only the final result of a run', async () => {
   model.current = createAnswerModel('Welcome.')
   const wrapper = mountField()
