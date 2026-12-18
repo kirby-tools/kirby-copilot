@@ -159,6 +159,27 @@ final class FieldDigestTest extends ApiRouteTestCase
     }
 
     #[Test]
+    public function leaves_out_the_block_types_in_excludedBlocks(): void
+    {
+        $page = self::bootApp([
+            'options' => ['johannschopplich.copilot' => ['excludedBlocks' => ['quote']]],
+            'blueprints' => [
+                'pages/default' => [
+                    'fields' => [
+                        'body' => ['type' => 'blocks', 'fieldsets' => ['text', 'quote']]
+                    ]
+                ]
+            ],
+            'site' => ['children' => [['slug' => 'test']]]
+        ])->page('test');
+
+        $digest = FieldDigest::for($page);
+
+        $this->assertSame([['text']], array_column($digest['fields'], 'fieldsets'));
+        $this->assertSame(['text'], array_keys($digest['fieldsets']));
+    }
+
+    #[Test]
     public function keys_a_fieldset_that_a_field_defines_differently_apart(): void
     {
         $page = self::bootApp([

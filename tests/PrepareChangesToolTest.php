@@ -539,6 +539,26 @@ final class PrepareChangesToolTest extends McpToolTestCase
     }
 
     #[Test]
+    public function keeps_a_stored_block_of_a_type_in_excludedBlocks(): void
+    {
+        $props = $this->props(['options' => ['johannschopplich.copilot' => ['excludedBlocks' => ['heading']]]]);
+        self::writeContent(self::CHANGES, ['Title' => 'First note', 'Body' => json_encode([
+            ['id' => 'b1', 'type' => 'text', 'isHidden' => false, 'content' => ['text' => '<p>Hello</p>']],
+            ['id' => 'b2', 'type' => 'heading', 'isHidden' => false, 'content' => ['level' => 'h2', 'text' => 'Intro']]
+        ])]);
+        $etag = $this->read()['etag'];
+
+        $result = $this->callTool('prepare_changes', [
+            'model' => 'notes/first',
+            'etag' => $etag,
+            'edits' => [['operation' => 'replace', 'field' => 'body', 'id' => 'b1', 'old' => 'Hello', 'new' => 'Hi']]
+        ], $props);
+
+        $this->assertFalse($result['isError'], $result['content'][0]['text']);
+        $this->assertSame(['text', 'heading'], array_column($this->storedBlocks()->toArray(), 'type'));
+    }
+
+    #[Test]
     public function stores_html_for_a_blocks_field_as_a_text_block(): void
     {
         $this->prepare(['body' => '<p>Hello</p>']);

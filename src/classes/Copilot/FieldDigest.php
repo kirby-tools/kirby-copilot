@@ -51,15 +51,21 @@ final class FieldDigest
     /** @var array<string, array> */
     private array $fieldsets = [];
 
+    /** @var list<string> */
+    private readonly array $excludedBlocks;
+
     private function __construct(
         private readonly ModelWithContent $model
     ) {
+        $excludedBlocks = App::instance()->option('johannschopplich.copilot.excludedBlocks');
+        $this->excludedBlocks = is_array($excludedBlocks) ? $excludedBlocks : [];
     }
 
     /**
      * Each blocks and layout field names its fieldsets by key, and
      * `fieldsets` describes each once. A fieldset type that two fields
-     * define differently gets a suffixed key, like `text-2`.
+     * define differently gets a suffixed key, like `text-2`. The types in
+     * the `excludedBlocks` option are left out.
      *
      * Nested fields follow Kirby's current language, as in `Fields::for()`,
      * so a caller digesting another language sets it as current first.
@@ -310,6 +316,10 @@ final class FieldDigest
         $keys = [];
 
         foreach ($fieldsets as $type => $fieldset) {
+            if (in_array($type, $this->excludedBlocks, true)) {
+                continue;
+            }
+
             $fields = self::mergeTabFields($fieldset['tabs'] ?? []);
             $keys[] = $this->addFieldset(array_filter([
                 'type' => $type,
