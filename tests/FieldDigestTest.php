@@ -200,6 +200,24 @@ final class FieldDigestTest extends ApiRouteTestCase
     }
 
     #[Test]
+    public function leaves_out_a_block_type_with_copilot_false(): void
+    {
+        $page = self::bootApp([
+            'blueprints' => [
+                'blocks/divider' => ['name' => 'Divider', 'copilot' => false, 'fields' => ['style' => ['type' => 'text']]],
+                'pages/default' => [
+                    'fields' => [
+                        'body' => ['type' => 'blocks', 'fieldsets' => ['text', 'divider']]
+                    ]
+                ]
+            ],
+            'site' => ['children' => [['slug' => 'test']]]
+        ])->page('test');
+
+        $this->assertSame(['text'], array_keys(FieldDigest::for($page)['fieldsets']));
+    }
+
+    #[Test]
     public function keys_a_fieldset_that_a_field_defines_differently_apart(): void
     {
         $page = self::bootApp([

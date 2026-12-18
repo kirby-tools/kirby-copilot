@@ -11,16 +11,16 @@ use Kirby\Toolkit\I18n;
 
 /**
  * Kirby exports only the props a field or fieldset class declares, so the
- * `copilot` options of a field and the `description` of a block type come
- * from their blueprint definitions.
+ * `copilot` options of a field or block type and the `description` of a
+ * block type come from their blueprint definitions.
  */
 final class CopilotOptions
 {
     /**
      * Merges the `copilot` options of the blueprint fields into their
      * exported props, down through structure, object, block and layout
-     * fields and the settings of a layout, and the `description` of each
-     * block type into its fieldset.
+     * fields and the settings of a layout, and the `description` and
+     * `copilot` option of each block type into its fieldset.
      *
      * @param array<string, array> $fields Exported props keyed by lowercased name
      * @param array<string|int, mixed> $definitions
@@ -106,6 +106,10 @@ final class CopilotOptions
 
             if (is_string($description)) {
                 $fieldsets[$type]['description'] = $description;
+            }
+
+            if (isset($definition['copilot'])) {
+                $fieldsets[$type]['copilot'] = $definition['copilot'];
             }
 
             if (is_array($fieldsets[$type]['tabs'] ?? null)) {

@@ -65,7 +65,8 @@ final class FieldDigest
      * Each blocks and layout field names its fieldsets by key, and
      * `fieldsets` describes each once. A fieldset type that two fields
      * define differently gets a suffixed key, like `text-2`. The types in
-     * the `excludedBlocks` option are left out.
+     * the `excludedBlocks` option and those with `copilot: false` in their
+     * blueprint are left out.
      *
      * Nested fields follow Kirby's current language, as in `Fields::for()`,
      * so a caller digesting another language sets it as current first.
@@ -318,7 +319,7 @@ final class FieldDigest
         $keys = [];
 
         foreach ($fieldsets as $type => $fieldset) {
-            if (in_array($type, $this->excludedBlocks, true)) {
+            if (in_array($type, $this->excludedBlocks, true) || ($fieldset['copilot'] ?? null) === false) {
                 continue;
             }
 

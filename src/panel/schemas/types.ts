@@ -1,8 +1,11 @@
 import type { KirbyAnyFieldProps, KirbyFieldsetProps } from 'kirby-types'
 import type { z } from 'zod'
 
-/** Fieldset of a blocks or layout field, with the `description` its blueprint gives the block type. */
-export type DescribedFieldset = KirbyFieldsetProps & { description?: string | null }
+/** Fieldset of a blocks or layout field, with the `description` and the `copilot` option of its blueprint. */
+export type DescribedFieldset = KirbyFieldsetProps & {
+  description?: string | null
+  copilot?: unknown
+}
 
 export interface BlockSchemaOptions {
   excludedBlocks?: string[]

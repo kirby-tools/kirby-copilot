@@ -23,7 +23,7 @@ export async function handleStreamError(error: Error) {
       const provider = SCHEMA_LIMIT_ERRORS.find(([text]) => message.includes(text))?.[1]
 
       if (provider) {
-        message = `The fields are more than ${provider} generates in one run. Pick fewer fields, leave block types out with the excludedBlocks option, or keep fields out with "copilot: false" in their blueprint.`
+        message = `The fields are more than ${provider} generates in one run. Pick fewer fields, or keep block types and fields out with "copilot: false" in their blueprint.`
       }
     }
 

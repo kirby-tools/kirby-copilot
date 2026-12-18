@@ -613,6 +613,14 @@ describe('generateKirbyBlocksSchema', () => {
       expect(() => schema.parse({ type: 'note', content: { text: 'Hi', links } })).not.toThrow()
     })
 
+    it('leaves out a block type with copilot: false', () => {
+      const schema = generateKirbyBlocksSchema(
+        withFieldsets([noteBlock, { ...headingBlock, copilot: false }]),
+      )
+
+      expect(() => schema.parse({ type: 'heading', content: { text: 'Hi' } })).toThrow()
+    })
+
     it('leaves out an excluded block type, in a nested blocks field too', () => {
       const schema = generateKirbyBlocksSchema(
         withFieldsets([noteBlock, headingBlock, sectionBlock]),
