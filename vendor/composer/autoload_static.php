@@ -4,7 +4,7 @@
 
 namespace Composer\Autoload;
 
-class ComposerStaticInit97558c53f81c0f79669b31882d491790
+class ComposerStaticInit722ad3895ef94d247709572975b56836
 {
     public static $files = array (
         '6e3fae29631ef280660b3cdad06f25a8' => __DIR__ . '/..' . '/symfony/deprecation-contracts/function.php',
@@ -6010,9 +6010,11 @@ class ComposerStaticInit97558c53f81c0f79669b31882d491790
         'OpenTelemetry\\API\\Instrumentation\\Configuration\\General\\ConfigEnv\\EnvComponentLoaderHttpConfig' => __DIR__ . '/..' . '/open-telemetry/api/Instrumentation/Configuration/General/ConfigEnv/EnvComponentLoaderHttpConfig.php',
         'OpenTelemetry\\API\\Instrumentation\\Configuration\\General\\ConfigEnv\\EnvComponentLoaderPeerConfig' => __DIR__ . '/..' . '/open-telemetry/api/Instrumentation/Configuration/General/ConfigEnv/EnvComponentLoaderPeerConfig.php',
         'OpenTelemetry\\API\\Instrumentation\\Configuration\\General\\Config\\HttpConfigProvider' => __DIR__ . '/..' . '/open-telemetry/api/Instrumentation/Configuration/General/Config/HttpConfigProvider.php',
+        'OpenTelemetry\\API\\Instrumentation\\Configuration\\General\\Config\\SanitizationConfigProvider' => __DIR__ . '/..' . '/open-telemetry/api/Instrumentation/Configuration/General/Config/SanitizationConfigProvider.php',
         'OpenTelemetry\\API\\Instrumentation\\Configuration\\General\\Config\\SemconvConfig' => __DIR__ . '/..' . '/open-telemetry/api/Instrumentation/Configuration/General/Config/SemconvConfig.php',
         'OpenTelemetry\\API\\Instrumentation\\Configuration\\General\\HttpConfig' => __DIR__ . '/..' . '/open-telemetry/api/Instrumentation/Configuration/General/HttpConfig.php',
         'OpenTelemetry\\API\\Instrumentation\\Configuration\\General\\PeerConfig' => __DIR__ . '/..' . '/open-telemetry/api/Instrumentation/Configuration/General/PeerConfig.php',
+        'OpenTelemetry\\API\\Instrumentation\\Configuration\\General\\SanitizationConfig' => __DIR__ . '/..' . '/open-telemetry/api/Instrumentation/Configuration/General/SanitizationConfig.php',
         'OpenTelemetry\\API\\Instrumentation\\Configurator' => __DIR__ . '/..' . '/open-telemetry/api/Instrumentation/Configurator.php',
         'OpenTelemetry\\API\\Instrumentation\\ContextKeys' => __DIR__ . '/..' . '/open-telemetry/api/Instrumentation/ContextKeys.php',
         'OpenTelemetry\\API\\Instrumentation\\InstrumentationInterface' => __DIR__ . '/..' . '/open-telemetry/api/Instrumentation/InstrumentationInterface.php',
@@ -6172,9 +6174,9 @@ class ComposerStaticInit97558c53f81c0f79669b31882d491790
     public static function getInitializer(ClassLoader $loader)
     {
         return \Closure::bind(function () use ($loader) {
-            $loader->prefixLengthsPsr4 = ComposerStaticInit97558c53f81c0f79669b31882d491790::$prefixLengthsPsr4;
-            $loader->prefixDirsPsr4 = ComposerStaticInit97558c53f81c0f79669b31882d491790::$prefixDirsPsr4;
-            $loader->classMap = ComposerStaticInit97558c53f81c0f79669b31882d491790::$classMap;
+            $loader->prefixLengthsPsr4 = ComposerStaticInit722ad3895ef94d247709572975b56836::$prefixLengthsPsr4;
+            $loader->prefixDirsPsr4 = ComposerStaticInit722ad3895ef94d247709572975b56836::$prefixDirsPsr4;
+            $loader->classMap = ComposerStaticInit722ad3895ef94d247709572975b56836::$classMap;
 
         }, null, ClassLoader::class);
     }

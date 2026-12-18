@@ -1,8 +1,8 @@
 <?php return array(
     'root' => array(
         'name' => 'johannschopplich/kirby-copilot',
-        'pretty_version' => '4.4.0',
-        'version' => '4.4.0.0',
+        'pretty_version' => '4.5.0',
+        'version' => '4.5.0.0',
         'reference' => null,
         'type' => 'kirby-plugin',
         'install_path' => __DIR__ . '/../../',
@@ -56,8 +56,8 @@
             'dev_requirement' => false,
         ),
         'johannschopplich/kirby-copilot' => array(
-            'pretty_version' => '4.4.0',
-            'version' => '4.4.0.0',
+            'pretty_version' => '4.5.0',
+            'version' => '4.5.0.0',
             'reference' => null,
             'type' => 'kirby-plugin',
             'install_path' => __DIR__ . '/../../',
@@ -74,9 +74,9 @@
             'dev_requirement' => false,
         ),
         'open-telemetry/api' => array(
-            'pretty_version' => '1.13.0',
-            'version' => '1.13.0.0',
-            'reference' => '2dace793114f43ce879c15cbbd34411add11272d',
+            'pretty_version' => '1.14.0',
+            'version' => '1.14.0.0',
+            'reference' => 'e42f595438fee20ab1a8db97982d399093a5bd21',
             'type' => 'library',
             'install_path' => __DIR__ . '/../open-telemetry/api',
             'aliases' => array(),
