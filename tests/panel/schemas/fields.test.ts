@@ -619,6 +619,21 @@ describe('fieldToZodSchema', () => {
       )
     })
 
+    it('names the options of a select past the enum limit in its description only', () => {
+      const options = Array.from({ length: 51 }, (_, index) => ({
+        value: `icon-${index}`,
+        text: `icon-${index}`,
+      })) as KirbyOption[]
+      const schema = assertSchema(
+        fieldToZodSchema(
+          field({ type: 'select', label: 'Icon', name: 'icon', options, required: true }),
+        ),
+      )
+
+      expect(schema.safeParse('icon-99').success).toBe(true)
+      expect(schema.description).toContain('Options: icon-0, icon-1, ')
+    })
+
     it('takes new values in a tags field that accepts all, and names its options', () => {
       const schema = assertSchema(
         fieldToZodSchema(

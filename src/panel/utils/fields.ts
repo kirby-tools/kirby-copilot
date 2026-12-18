@@ -3,9 +3,10 @@ import type {
   KirbyFieldProps,
   KirbyFieldsetProps,
   KirbyFieldsetTab,
+  KirbyOptionsFieldProps,
 } from 'kirby-types'
 import type { OutputFormat } from '../types'
-import { EXCLUDED_FIELD_TYPES } from '../constants'
+import { EXCLUDED_FIELD_TYPES, MAX_ENUM_OPTIONS } from '../constants'
 
 /**
  * Block field behind an inline input of Kirby's default block previews,
@@ -28,6 +29,16 @@ const FIELD_TYPE_RESPONSE_FORMAT: Record<string, OutputFormat> = {
   writer: 'rich-text',
 }
 
+/// keep-sorted
+const OPTION_FIELD_TYPES = new Set([
+  'checkboxes',
+  'multiselect',
+  'radio',
+  'select',
+  'tags',
+  'toggles',
+])
+
 export function getResponseFormat(fieldType: string): OutputFormat {
   return FIELD_TYPE_RESPONSE_FORMAT[fieldType] ?? 'text'
 }
@@ -43,6 +54,29 @@ export function isReadableField(field: KirbyFieldProps & { copilot?: unknown }) 
 
 export function isGeneratedField(field: KirbyFieldProps) {
   return isReadableField(field) && !field.disabled
+}
+
+export function isOptionsField(field: KirbyFieldProps): field is KirbyOptionsFieldProps {
+  return OPTION_FIELD_TYPES.has(field.type)
+}
+
+/** Collects the option values as the text Kirby stores. */
+export function resolveOptionValues(field: KirbyOptionsFieldProps): string[] {
+  return [
+    ...new Set(
+      (field.options ?? [])
+        .map((option) => (option.value == null ? '' : String(option.value)))
+        .filter(Boolean),
+    ),
+  ]
+}
+
+export function takesNewValues(field: KirbyOptionsFieldProps) {
+  return 'accept' in field && field.accept === 'all'
+}
+
+export function isWithinEnumLimit(field: KirbyOptionsFieldProps) {
+  return !takesNewValues(field) && resolveOptionValues(field).length <= MAX_ENUM_OPTIONS
 }
 
 /**

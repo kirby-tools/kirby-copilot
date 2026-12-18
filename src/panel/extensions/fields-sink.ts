@@ -96,9 +96,7 @@ export function createFieldsSink({
         if (isEmptyValue(value)) continue
 
         if (objectFieldNames.has(name)) {
-          const filledSubValues = Object.fromEntries(
-            Object.entries(toRecord(value)).filter(([, subValue]) => !isEmptyValue(subValue)),
-          )
+          const filledSubValues = toFilledRecord(value)
           if (Object.keys(filledSubValues).length === 0) continue
 
           const revisedField = result[name]
@@ -127,7 +125,9 @@ export function createFieldsSink({
           continue
         }
 
-        // A field that joins again holds the blocks of its earlier join.
+        // A field that joins again holds the blocks of its earlier join. An
+        // option outside a field's options, which the normalizer empties,
+        // leaves the field or sub-field as it was.
         const value = normalizeValue(
           field,
           fieldResult!.value,
@@ -137,9 +137,9 @@ export function createFieldsSink({
         if (APPENDED_FIELD_TYPES.has(field.type)) {
           fieldsContent[field.name] = [...toArray(fieldBase), ...toArray(value)]
         } else if (field.type === 'object') {
-          fieldsContent[field.name] = { ...toRecord(fieldBase), ...toRecord(value) }
+          fieldsContent[field.name] = { ...toRecord(fieldBase), ...toFilledRecord(value) }
         } else {
-          fieldsContent[field.name] = value
+          fieldsContent[field.name] = isEmptyValue(value) ? fieldBase : value
         }
       }
 
@@ -180,4 +180,10 @@ function isEmptyValue(value: unknown) {
 /** An object field without content holds an empty array. */
 function toRecord(value: unknown): Record<string, unknown> {
   return isObject(value) ? value : {}
+}
+
+function toFilledRecord(value: unknown) {
+  return Object.fromEntries(
+    Object.entries(toRecord(value)).filter(([, subValue]) => !isEmptyValue(subValue)),
+  )
 }

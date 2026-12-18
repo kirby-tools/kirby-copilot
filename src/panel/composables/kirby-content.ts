@@ -1,6 +1,7 @@
 import type {
   KirbyBlock,
   KirbyBlocksFieldProps,
+  KirbyEntriesFieldProps,
   KirbyFieldProps,
   KirbyFieldsetProps,
   KirbyLayout,
@@ -10,7 +11,13 @@ import type {
 } from 'kirby-types'
 import type { SchemaContext } from '../schemas/types'
 import { loadAIModule } from '../utils/ai'
-import { isGeneratedField } from '../utils/fields'
+import {
+  isGeneratedField,
+  isOptionsField,
+  isWithinEnumLimit,
+  resolveOptionValues,
+  takesNewValues,
+} from '../utils/fields'
 import { usePluginContext } from './plugin'
 
 export async function createConfiguredSchemaContext() {
@@ -72,7 +79,13 @@ export function createValueNormalizer() {
           block.content[field.name] ??= field.default
         }
 
-        normalizeValue(field, block.content?.[field.name], `${path}/${field.name}`)
+        if (block.content && field.name in block.content) {
+          block.content[field.name] = normalizeValue(
+            field,
+            block.content[field.name],
+            `${path}/${field.name}`,
+          )
+        }
       }
     }
 
@@ -103,7 +116,7 @@ export function createValueNormalizer() {
     path: string,
   ) {
     for (const [name, field] of Object.entries(fields)) {
-      normalizeValue(field, content[name], `${path}/${name}`)
+      if (name in content) content[name] = normalizeValue(field, content[name], `${path}/${name}`)
     }
   }
 
@@ -126,7 +139,7 @@ export function createValueNormalizer() {
     }
 
     const { fields } = field as KirbyStructureFieldProps | KirbyObjectFieldProps
-    if (!fields) return value
+    if (!fields) return dropUnknownOptions(field, value)
 
     if (field.type === 'structure') {
       for (const [index, row] of (value as Record<string, unknown>[]).entries()) {
@@ -140,4 +153,30 @@ export function createValueNormalizer() {
   }
 
   return normalizeValue
+}
+
+/**
+ * A field past `MAX_ENUM_OPTIONS` options names them in its schema's
+ * description only, so nothing holds the model to them.
+ */
+function dropUnknownOptions<T>(field: KirbyFieldProps, value: T): T {
+  const optionsField = field.type === 'entries' ? (field as KirbyEntriesFieldProps).field : field
+
+  if (
+    !isOptionsField(optionsField) ||
+    takesNewValues(optionsField) ||
+    isWithinEnumLimit(optionsField)
+  ) {
+    return value
+  }
+
+  const optionValues = new Set(resolveOptionValues(optionsField))
+
+  return (
+    Array.isArray(value)
+      ? value.filter((item) => optionValues.has(String(item)))
+      : optionValues.has(String(value))
+        ? value
+        : ''
+  ) as T
 }

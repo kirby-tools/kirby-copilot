@@ -141,6 +141,25 @@ it('keeps a field as it is for a run that answers it with null or an empty array
   expect(content.value).toMatchObject({ price: 42, tags: ['kirby'] })
 })
 
+it('keeps a select past the enum limit as it is for a run that answers outside its options, in an object field too', async () => {
+  const options = Array.from({ length: 51 }, (_, index) => ({ value: `icon-${index}` }))
+  const icon = field({ name: 'icon', type: 'select', label: 'Icon', options })
+  content.value = { ...content.value, icon: 'icon-1', link: { icon: 'icon-2' } }
+  selectedFieldNames.value = ['icon', 'link']
+  sink = createFieldsSink({
+    fields: [icon, objectField('link', { icon })],
+    selectedFieldNames,
+    content,
+    update: async (values) => {
+      content.value = { ...content.value, ...values }
+    },
+  })
+
+  await run({ icon: 'icon-99', link: { icon: 'icon-99' } })
+
+  expect(content.value).toMatchObject({ icon: 'icon-1', link: { icon: 'icon-2' } })
+})
+
 it('keeps the sub-fields of an object field that a run answers empty', async () => {
   content.value = {
     ...content.value,

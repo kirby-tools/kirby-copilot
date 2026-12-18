@@ -102,6 +102,38 @@ describe('createValueNormalizer', () => {
     expect(block!.content).toEqual({ text: 'Hi', tone: '', width: 'wide' })
   })
 
+  it('drops a value outside the options of a select past the enum limit', () => {
+    const options = Array.from({ length: 51 }, (_, index) => ({ value: `icon-${index}` }))
+    const icon = field({ type: 'select', name: 'icon', options })
+    const tags = field({ type: 'multiselect', name: 'tags', options })
+    const normalizeValue = createValueNormalizer()
+
+    const [block] = normalizeValue(blocksField('list', { item: { icon, tags } }), [
+      { type: 'item', content: { icon: 'icon-99', tags: ['icon-1', 'icon-99'] } },
+    ] as Partial<KirbyBlock>[])
+
+    expect(block!.content).toEqual({ icon: '', tags: ['icon-1'] })
+    expect(normalizeValue(icon, 'icon-50')).toBe('icon-50')
+  })
+
+  it('keeps a new tag of a tags field with accept: all past the enum limit', () => {
+    const options = Array.from({ length: 51 }, (_, index) => ({ value: `tag-${index}` }))
+    const tags = field({ type: 'tags', name: 'tags', accept: 'all', options })
+
+    expect(createValueNormalizer()(tags, ['tag-1', 'new'])).toEqual(['tag-1', 'new'])
+  })
+
+  it('drops an entry outside the options of a select entry field past the enum limit', () => {
+    const options = Array.from({ length: 51 }, (_, index) => ({ value: `icon-${index}` }))
+    const icons = field({
+      type: 'entries',
+      name: 'icons',
+      field: field({ type: 'select', name: 'icon', options }),
+    })
+
+    expect(createValueNormalizer()(icons, ['icon-1', 'icon-99'])).toEqual(['icon-1'])
+  })
+
   it('gives the blocks in a block their IDs', () => {
     const normalizeValue = createValueNormalizer()
     const sections = blocksField('sections', { accordion: { body } })

@@ -124,6 +124,12 @@ export const SUPPORTED_IMAGE_MIME_TYPES = ['image/gif', 'image/jpeg', 'image/png
 export const SUPPORTED_FILE_MIME_TYPES = [...SUPPORTED_IMAGE_MIME_TYPES, 'application/pdf']
 
 /**
+ * Most options a schema lists as an enum. Past it they go into the
+ * description, since Gemini refuses an enum that branches too far.
+ */
+export const MAX_ENUM_OPTIONS = 50
+
+/**
  * Field types excluded from AI generation:
  * - UI elements without content: gap, headline, info, line
  * - Reference types the model cannot resolve: filepicker, pagepicker, userpicker
