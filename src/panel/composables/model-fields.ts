@@ -1,6 +1,7 @@
 import type { KirbyFieldProps } from 'kirby-types'
 import { useContent, usePanel } from 'kirbyuse'
-import { EXCLUDED_FIELD_TYPES, PLUGIN_MODEL_FIELDS_API_ROUTE } from '../constants'
+import { PLUGIN_MODEL_FIELDS_API_ROUTE } from '../constants'
+import { isReadableField } from '../utils/fields'
 
 const modelFieldsCache = new Map<string, KirbyFieldProps[]>()
 
@@ -23,9 +24,7 @@ export function useModelFields() {
       { silent: true },
     )
 
-    const filteredFields = Object.values(fields).filter(
-      (field) => field.saveable !== false && !EXCLUDED_FIELD_TYPES.has(field.type) && !field.hidden,
-    )
+    const filteredFields = Object.values(fields).filter(isReadableField)
 
     modelFieldsCache.set(cacheKey, filteredFields)
     return filteredFields

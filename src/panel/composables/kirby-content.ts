@@ -10,6 +10,7 @@ import type {
 } from 'kirby-types'
 import type { SchemaContext } from '../schemas/types'
 import { loadAIModule } from '../utils/ai'
+import { isGeneratedField } from '../utils/fields'
 import { usePluginContext } from './plugin'
 
 export async function createConfiguredSchemaContext() {
@@ -59,6 +60,18 @@ export function createValueNormalizer() {
 
     for (const tab of Object.values(fieldsets[block.type!]?.tabs ?? {})) {
       for (const field of Object.values(tab.fields)) {
+        // A block the editor adds starts with these defaults too. A picker's
+        // default comes in a shape only Kirby resolves.
+        if (
+          block.content &&
+          field.saveable !== false &&
+          !isGeneratedField(field) &&
+          field.default != null &&
+          typeof field.default !== 'object'
+        ) {
+          block.content[field.name] ??= field.default
+        }
+
         normalizeValue(field, block.content?.[field.name], `${path}/${field.name}`)
       }
     }

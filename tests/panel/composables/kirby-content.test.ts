@@ -86,6 +86,22 @@ describe('createValueNormalizer', () => {
     expect(new Set(blocks.map((block) => block.id)).size).toBe(6)
   })
 
+  it('gives a block the default of a field the schema leaves out', () => {
+    const card = blocksField('cards', {
+      card: {
+        text,
+        tone: field({ type: 'select', name: 'tone', default: 'muted' }),
+        width: field({ type: 'select', name: 'width', default: 'wide', disabled: true }),
+      },
+    })
+
+    const [block] = createValueNormalizer()(card, [
+      { type: 'card', content: { text: 'Hi', tone: '' } },
+    ] as Partial<KirbyBlock>[])
+
+    expect(block!.content).toEqual({ text: 'Hi', tone: '', width: 'wide' })
+  })
+
   it('gives the blocks in a block their IDs', () => {
     const normalizeValue = createValueNormalizer()
     const sections = blocksField('sections', { accordion: { body } })

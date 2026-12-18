@@ -1,7 +1,7 @@
 import type { KirbyBlocksFieldProps } from 'kirby-types'
 import type { BlockSchemaOptions, DescribedFieldset, SchemaContext } from './types'
 import { z } from 'zod'
-import { EXCLUDED_FIELD_TYPES } from '../constants'
+import { isGeneratedField } from '../utils/fields'
 import { describeItem, fieldToZodSchema } from './fields'
 
 /**
@@ -57,8 +57,7 @@ function generateBlockSchema(fieldset: DescribedFieldset, context: SchemaContext
 
   for (const tab of Object.values(fieldset.tabs)) {
     for (const field of Object.values(tab.fields)) {
-      if (field.saveable === false || field.disabled || field.hidden) continue
-      if (EXCLUDED_FIELD_TYPES.has(field.type)) continue
+      if (!isGeneratedField(field)) continue
 
       const fieldSchema = fieldToZodSchema(field, context)
       if (fieldSchema) contentSchema[field.name] = fieldSchema

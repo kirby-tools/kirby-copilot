@@ -17,7 +17,7 @@ import type {
 import type { SchemaBuilder, SchemaContext } from './types'
 import { z } from 'zod'
 import fieldHints from '../../field-hints.json'
-import { EXCLUDED_FIELD_TYPES } from '../constants'
+import { isGeneratedField } from '../utils/fields'
 
 type LinkType = KirbyLinkFieldProps['options'][number]
 
@@ -342,10 +342,7 @@ function createNestedFieldsSchema(
   const nestedContentSchema: Record<string, z.ZodType> = {}
 
   for (const [fieldName, subField] of Object.entries(field.fields)) {
-    if (subField.saveable === false || subField.disabled || subField.hidden) {
-      continue
-    }
-    if (EXCLUDED_FIELD_TYPES.has(subField.type)) continue
+    if (!isGeneratedField(subField)) continue
 
     const schema = fieldToZodSchema(
       {
