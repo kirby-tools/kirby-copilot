@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 import { createFieldsSink } from '../../../src/panel/extensions/fields-sink'
 import { toReferencedJsonSchema } from '../../../src/panel/schemas/json-schema'
-import { blocksField, field, structureField } from '../utils'
+import { blocksField, field, objectField, structureField } from '../utils'
 
 vi.mock('../../../src/panel/utils/ai', () => ({
   loadAIModule: () => import('../../../src/assets/ai'),
@@ -37,6 +37,15 @@ beforeEach(() => {
       field({ name: 'tags', type: 'tags', label: 'Tags' }),
       body,
       structureField('faq', { body }),
+      objectField('seo', {
+        metatitle: field({ name: 'metatitle', type: 'text', label: 'Meta Title' }),
+        metadescription: field({
+          name: 'metadescription',
+          type: 'textarea',
+          label: 'Meta Description',
+        }),
+        priority: field({ name: 'priority', type: 'number', label: 'Priority' }),
+      }),
     ],
     selectedFieldNames,
     content,
@@ -130,6 +139,61 @@ it('keeps a field as it is for a run that answers it with null or an empty array
   await run({ price: null, tags: [] })
 
   expect(content.value).toMatchObject({ price: 42, tags: ['kirby'] })
+})
+
+it('keeps the sub-fields of an object field that a run answers empty', async () => {
+  content.value = {
+    ...content.value,
+    seo: { metatitle: 'Shop', metadescription: 'Bikes on Main Street', priority: 0.8 },
+  }
+  selectedFieldNames.value = ['seo']
+
+  await run({ seo: { metatitle: 'Bike Shop', metadescription: '', priority: null } })
+
+  expect(content.value.seo).toEqual({
+    metatitle: 'Bike Shop',
+    metadescription: 'Bikes on Main Street',
+    priority: 0.8,
+  })
+})
+
+it('keeps an object field as it is for a run that answers all its sub-fields empty', async () => {
+  content.value = { ...content.value, seo: [] }
+  selectedFieldNames.value = ['seo']
+
+  await run({ seo: { metatitle: '', metadescription: '', priority: null } })
+
+  expect(content.value.seo).toEqual([])
+})
+
+it('keeps the sub-fields of an earlier result that a follow-up answers empty', async () => {
+  content.value = { ...content.value, seo: { priority: 0.8 } }
+  selectedFieldNames.value = ['seo']
+
+  const result = await run({
+    seo: { metatitle: 'Bike Shop', metadescription: 'Bikes on Main Street', priority: null },
+  })
+  await run({ seo: { metatitle: 'Bikes', metadescription: '', priority: null } }, result)
+
+  expect(content.value.seo).toEqual({
+    metatitle: 'Bikes',
+    metadescription: 'Bikes on Main Street',
+    priority: 0.8,
+  })
+})
+
+it('keeps the sub-fields of an earlier result off an object field that joins again after a change by hand', async () => {
+  content.value = { ...content.value, seo: [] }
+  selectedFieldNames.value = ['seo']
+  const result = await run({
+    seo: { metatitle: 'Bike Shop', metadescription: 'Bikes on Main Street', priority: null },
+  })
+  content.value = { ...content.value, seo: { metatitle: 'Bike Shop', metadescription: 'Mine' } }
+
+  selectedFieldNames.value = ['seo']
+  await run({ seo: { metatitle: 'Bikes', metadescription: '', priority: null } }, result)
+
+  expect(content.value.seo).toEqual({ metatitle: 'Bikes', metadescription: 'Mine' })
 })
 
 it('saves a final result and no partial one', async () => {

@@ -3,6 +3,7 @@ import type { Ref } from 'vue'
 import type { z } from 'zod'
 import type { SessionSink } from '../composables'
 import type { SchemaContext } from '../schemas/types'
+import { isObject } from 'utilful'
 import { shallowReactive, watch } from 'vue'
 import {
   createConfiguredSchemaContext,
@@ -33,6 +34,9 @@ export function createFieldsSink({
   update: (values: Record<string, unknown>, shouldSave: boolean) => Promise<boolean | void>
 }): FieldsSink {
   const normalizeValue = createValueNormalizer()
+  const objectFieldNames = new Set(
+    fields.filter((field) => field.type === 'object').map((field) => field.name),
+  )
   const schemas: Record<string, z.ZodType | undefined> = {}
   /** Shared by all fields of the session, so a block type two fields allow gets one schema. */
   let schemaContext: SchemaContext | undefined
@@ -82,14 +86,24 @@ export function createFieldsSink({
 
       return z.object(Object.fromEntries(runFieldNames.map((name) => [name, schemas[name]!])))
     },
-    // An empty value keeps a field as it is.
     merge(revisedResult, output) {
       const result = { ...(revisedResult as FieldsResult | undefined) }
 
       for (const name of runFieldNames) {
-        const value = (output as Record<string, unknown> | undefined)?.[name]
-        if (value == null || value === '' || (Array.isArray(value) && value.length === 0)) {
-          continue
+        let value = (output as Record<string, unknown> | undefined)?.[name]
+        if (isEmptyValue(value)) continue
+
+        if (objectFieldNames.has(name)) {
+          const filledSubValues = Object.fromEntries(
+            Object.entries(toRecord(value)).filter(([, subValue]) => !isEmptyValue(subValue)),
+          )
+          if (Object.keys(filledSubValues).length === 0) continue
+
+          const revisedField = result[name]
+          value = {
+            ...(revisedField?.joinCount === joinCounts[name] ? toRecord(revisedField!.value) : {}),
+            ...filledSubValues,
+          }
         }
 
         result[name] = { value, joinCount: joinCounts[name]! }
@@ -118,10 +132,13 @@ export function createFieldsSink({
           `${field.name}#${joinCounts[field.name]}`,
         )
 
-        fieldsContent[field.name] =
-          field.type === 'layout' || field.type === 'blocks'
-            ? [...(fieldBase as unknown[]), ...(value as unknown[])]
-            : value
+        if (field.type === 'layout' || field.type === 'blocks') {
+          fieldsContent[field.name] = [...(fieldBase as unknown[]), ...(value as unknown[])]
+        } else if (field.type === 'object') {
+          fieldsContent[field.name] = { ...toRecord(fieldBase), ...toRecord(value) }
+        } else {
+          fieldsContent[field.name] = value
+        }
       }
 
       isRendering = true
@@ -152,4 +169,13 @@ export function createFieldsSink({
         { flush: 'sync' },
       ),
   }
+}
+
+function isEmptyValue(value: unknown) {
+  return value == null || value === '' || (Array.isArray(value) && value.length === 0)
+}
+
+/** An object field without content holds an empty array. */
+function toRecord(value: unknown): Record<string, unknown> {
+  return isObject(value) ? value : {}
 }
