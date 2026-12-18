@@ -3,7 +3,7 @@ import type { Ref } from 'vue'
 import type { z } from 'zod'
 import type { SessionSink } from '../composables'
 import type { SchemaContext } from '../schemas/types'
-import { isObject } from 'utilful'
+import { isObject, toArray } from 'utilful'
 import { shallowReactive, watch } from 'vue'
 import {
   createConfiguredSchemaContext,
@@ -11,6 +11,8 @@ import {
   getItemSchema,
 } from '../composables/kirby-content'
 import { loadAIModule } from '../utils/ai'
+
+const APPENDED_FIELD_TYPES = new Set(['blocks', 'layout', 'structure', 'entries'])
 
 /** Field values of a result, each with the count of its field's joins when the run wrote it. */
 type FieldsResult = Record<string, { value: unknown; joinCount: number }>
@@ -132,8 +134,8 @@ export function createFieldsSink({
           `${field.name}#${joinCounts[field.name]}`,
         )
 
-        if (field.type === 'layout' || field.type === 'blocks') {
-          fieldsContent[field.name] = [...(fieldBase as unknown[]), ...(value as unknown[])]
+        if (APPENDED_FIELD_TYPES.has(field.type)) {
+          fieldsContent[field.name] = [...toArray(fieldBase), ...toArray(value)]
         } else if (field.type === 'object') {
           fieldsContent[field.name] = { ...toRecord(fieldBase), ...toRecord(value) }
         } else {

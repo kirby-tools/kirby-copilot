@@ -207,6 +207,33 @@ it('saves a final result and no partial one', async () => {
   expect(saves).toEqual([{ title: 'Us' }])
 })
 
+it('appends the rows of a structure field to the rows it holds', async () => {
+  const storedRow = { body: [{ id: 'stored', type: 'text', content: { text: 'Mine' } }] }
+  content.value = { ...content.value, faq: [storedRow] }
+  selectedFieldNames.value = ['faq']
+
+  await run({ faq: [{ body: [{ type: 'text', content: { text: 'New' } }] }] })
+
+  const rows = content.value.faq as { body: KirbyBlock[] }[]
+  expect(rows).toHaveLength(2)
+  expect(rows[0]).toEqual(storedRow)
+  expect(rows[1]!.body[0]!.content).toEqual({ text: 'New' })
+})
+
+it('replaces the rows of an earlier result in a follow-up and keeps the rows the field held', async () => {
+  const storedRow = { body: [{ id: 'stored', type: 'text', content: { text: 'Mine' } }] }
+  content.value = { ...content.value, faq: [storedRow] }
+  selectedFieldNames.value = ['faq']
+
+  const result = await run({ faq: [{ body: [{ type: 'text', content: { text: 'New' } }] }] })
+  await run({ faq: [{ body: [{ type: 'text', content: { text: 'Newer' } }] }] }, result)
+
+  const rows = content.value.faq as { body: KirbyBlock[] }[]
+  expect(rows).toHaveLength(2)
+  expect(rows[0]).toEqual(storedRow)
+  expect(rows[1]!.body[0]!.content).toEqual({ text: 'Newer' })
+})
+
 it('gives the blocks in a row of a structure field their IDs', async () => {
   selectedFieldNames.value = ['faq']
 
