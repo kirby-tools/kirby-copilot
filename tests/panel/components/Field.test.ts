@@ -204,6 +204,22 @@ it('writes the result over what the field held with insertMode `replace`', async
   await generate(wrapper, 'Welcome.')
 })
 
+it('separates the result from text that ends without whitespace by a space', async () => {
+  model.current = createAnswerModel('Welcome.')
+  content.value = { text: 'Hello.' }
+  const wrapper = mountField()
+
+  await generate(wrapper, 'Hello. Welcome.')
+})
+
+it('adds no space after text that ends on a tag', async () => {
+  model.current = createAnswerModel('Welcome.')
+  content.value = { text: '<p>Hello.</p>' }
+  const wrapper = mountField({ field: field({ name: 'Text', type: 'writer' }) })
+
+  await generate(wrapper, '<p>Hello.</p>Welcome.')
+})
+
 it('saves only the final result of a run', async () => {
   model.current = createAnswerModel('Welcome.')
   const wrapper = mountField()

@@ -221,6 +221,8 @@ function createSessionOptions(field: KirbyFieldProps): SessionOptions {
   const isStructured = fieldType === 'layout' || fieldType === 'blocks'
   const baseContent = currentContent.value[fieldName]
   const keptContent = props.insertMode === 'replace' ? undefined : baseContent
+  // Text that ends on a tag, like a writer's paragraph or a list, takes no space.
+  const separator = !isStructured && /[^\s>]$/.test(String(keptContent ?? '')) ? ' ' : ''
   const normalizeValue = createValueNormalizer()
   let isRendering = false
 
@@ -253,7 +255,7 @@ function createSessionOptions(field: KirbyFieldProps): SessionOptions {
                   ...((keptContent ?? []) as unknown[]),
                   ...normalizeValue(field, Array.isArray(result) ? result : []),
                 ]
-              : (keptContent ?? '') + String(result)
+              : (keptContent ?? '') + separator + String(result)
 
         isRendering = true
 
