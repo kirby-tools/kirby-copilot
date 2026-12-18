@@ -178,7 +178,9 @@ final class ActiveContent
 
         foreach (self::nestedForms($field, $value) as $form) {
             foreach ($form->fields() as $nestedField) {
-                $urls += self::scriptUrls($nestedField, $nestedField->toFormValue(), $parentName ?? $field->name());
+                if ($nestedField->hasValue()) {
+                    $urls += self::scriptUrls($nestedField, $nestedField->toFormValue(), $parentName ?? $field->name());
+                }
             }
         }
 
