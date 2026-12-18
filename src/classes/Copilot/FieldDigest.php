@@ -81,6 +81,7 @@ final class FieldDigest
     public static function for(ModelWithContent $model, Language|string|null $language = null): array
     {
         $props = array_diff_key(Fields::for($model, $language)->toProps(), array_flip(self::EXCLUDED_FIELD_NAMES));
+        $props = CopilotOptions::merge($props, $model->blueprint()->fields());
         $digest = new self($model);
         $fields = $digest->digestFields($props);
         $digestedNames = array_column($fields, 'name');
@@ -324,6 +325,7 @@ final class FieldDigest
             $keys[] = $this->addFieldset(array_filter([
                 'type' => $type,
                 'name' => $fieldset['name'],
+                'description' => $fieldset['description'] ?? null,
                 'fields' => $this->digestFields($fields),
                 'info' => self::infoOf($fields) ?: null
             ], fn (mixed $value) => $value !== null));

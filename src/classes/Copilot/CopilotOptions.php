@@ -7,6 +7,7 @@ namespace JohannSchopplich\Copilot;
 use Kirby\Blueprint\Blueprint;
 use Kirby\Cms\App;
 use Kirby\Cms\Fieldsets;
+use Kirby\Toolkit\I18n;
 
 /**
  * Kirby exports only the props a field or fieldset class declares, so the
@@ -96,8 +97,15 @@ final class CopilotOptions
                 continue;
             }
 
-            if (isset($definition['description'])) {
-                $fieldsets[$type]['description'] = $definition['description'];
+            $description = $definition['description'] ?? null;
+
+            // Translated as Kirby translates a label: by key or per language.
+            if (is_string($description) || is_array($description)) {
+                $description = I18n::translate($description, $description);
+            }
+
+            if (is_string($description)) {
+                $fieldsets[$type]['description'] = $description;
             }
 
             if (is_array($fieldsets[$type]['tabs'] ?? null)) {

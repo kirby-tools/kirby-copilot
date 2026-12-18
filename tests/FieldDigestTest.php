@@ -159,6 +159,26 @@ final class FieldDigestTest extends ApiRouteTestCase
     }
 
     #[Test]
+    public function describes_a_block_type_with_the_description_of_its_blueprint(): void
+    {
+        $page = self::bootApp([
+            'blueprints' => [
+                'blocks/teaser' => ['name' => 'Teaser', 'description' => ['en' => 'One sentence that links to another page.'], 'fields' => ['text' => ['type' => 'text']]],
+                'pages/default' => [
+                    'fields' => [
+                        'body' => ['type' => 'blocks', 'fieldsets' => ['teaser', 'text']]
+                    ]
+                ]
+            ],
+            'site' => ['children' => [['slug' => 'test']]]
+        ])->page('test');
+
+        $fieldsets = FieldDigest::for($page)['fieldsets'];
+
+        $this->assertSame('One sentence that links to another page.', $fieldsets['teaser']['description']);
+    }
+
+    #[Test]
     public function leaves_out_the_block_types_in_excludedBlocks(): void
     {
         $page = self::bootApp([
