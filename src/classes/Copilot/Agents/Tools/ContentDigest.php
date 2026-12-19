@@ -35,6 +35,9 @@ final class ContentDigest
     /** @var array<string, array> */
     public readonly array $fieldsets;
 
+    /** @var array<string, array> */
+    private readonly array $hiddenFieldsets;
+
     /** @var list<array{name: string, type: string, label: string|null}> */
     public readonly array $unhinted;
 
@@ -46,6 +49,7 @@ final class ContentDigest
         $this->fields = array_column($digest['fields'], null, 'name');
         $this->info = $digest['info'];
         $this->fieldsets = $digest['fieldsets'];
+        $this->hiddenFieldsets = $digest['hiddenFieldsets'];
         $this->unhinted = $digest['unhinted'];
     }
 
@@ -98,11 +102,30 @@ final class ContentDigest
         return null;
     }
 
-    public function fieldset(array $field, mixed $type): array|null
+    /**
+     * Finds the fieldset a new block of the type follows, none for a hidden
+     * type.
+     */
+    public function listedFieldset(array $field, mixed $type): array|null
     {
         $key = $this->fieldsetKey($field, $type);
 
         return $key === null ? null : $this->fieldsets[$key];
+    }
+
+    /**
+     * Finds the fieldset a block of the type follows, so stored blocks of a
+     * hidden type stay editable.
+     */
+    public function fieldset(array $field, mixed $type): array|null
+    {
+        foreach ($field['hiddenFieldsets'] ?? [] as $key) {
+            if ($this->hiddenFieldsets[$key]['type'] === $type) {
+                return $this->hiddenFieldsets[$key];
+            }
+        }
+
+        return $this->listedFieldset($field, $type);
     }
 
     /**

@@ -245,6 +245,8 @@ final class GetContent
     private static function slimFields(array $fields, array &$hints): array
     {
         return array_map(function (array $field) use (&$hints) {
+            unset($field['hiddenFieldsets']);
+
             foreach (self::DEFAULT_FLAGS as $flag => $default) {
                 if (($field[$flag] ?? null) === $default) {
                     unset($field[$flag]);

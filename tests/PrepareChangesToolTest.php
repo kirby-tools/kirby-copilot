@@ -553,7 +553,10 @@ final class PrepareChangesToolTest extends McpToolTestCase
     }
 
     #[Test]
-    public function keeps_a_stored_block_of_a_type_in_excludedBlocks(): void
+    #[TestWith([['operation' => 'replace', 'field' => 'body', 'id' => 'b2', 'old' => 'Intro', 'new' => 'Opening'], ['text', 'heading'], 'Opening'], 'replace')]
+    #[TestWith([['operation' => 'set', 'field' => 'body', 'id' => 'b2', 'name' => 'text', 'value' => 'Opening'], ['text', 'heading'], 'Opening'], 'set')]
+    #[TestWith([['operation' => 'move', 'field' => 'body', 'id' => 'b2', 'before' => 'b1'], ['heading', 'text'], 'Intro'], 'move')]
+    public function edits_a_stored_block_of_a_type_in_excludedBlocks(array $edit, array $types, string $headingText): void
     {
         $props = $this->props(['options' => ['johannschopplich.copilot' => ['excludedBlocks' => ['heading']]]]);
         self::writeContent(self::CHANGES, ['Title' => 'First note', 'Body' => json_encode([
@@ -562,14 +565,54 @@ final class PrepareChangesToolTest extends McpToolTestCase
         ])]);
         $etag = $this->read()['etag'];
 
+        $result = $this->callTool('prepare_changes', ['model' => 'notes/first', 'etag' => $etag, 'edits' => [$edit]], $props);
+
+        $this->assertFalse($result['isError'], $result['content'][0]['text']);
+        $blocks = $this->storedBlocks()->toArray();
+        $this->assertSame($types, array_column($blocks, 'type'));
+        $this->assertSame($headingText, $blocks[array_search('heading', $types, true)]['content']['text']);
+    }
+
+    #[Test]
+    public function refuses_a_new_block_inside_a_block_of_a_type_in_excludedBlocks(): void
+    {
+        $props = $this->props([
+            'options' => ['johannschopplich.copilot' => ['excludedBlocks' => ['columns']]],
+            'blueprints' => ['pages/note' => ['fields' => ['body' => ['fieldsets' => ['columns' => ['fields' => ['blocks' => ['type' => 'blocks', 'fieldsets' => ['text']]]]]]]]]
+        ]);
+        self::writeContent(self::CHANGES, ['Title' => 'First note', 'Body' => json_encode([
+            ['id' => 'c1', 'type' => 'columns', 'isHidden' => false, 'content' => ['blocks' => [
+                ['id' => 'n1', 'type' => 'text', 'isHidden' => false, 'content' => ['text' => '<p>Hello</p>']]
+            ]]]
+        ])]);
+        $etag = $this->read()['etag'];
+
         $result = $this->callTool('prepare_changes', [
             'model' => 'notes/first',
             'etag' => $etag,
-            'edits' => [['operation' => 'replace', 'field' => 'body', 'id' => 'b1', 'old' => 'Hello', 'new' => 'Hi']]
+            'edits' => [['operation' => 'insert', 'field' => 'body', 'after' => 'n1', 'type' => 'text', 'content' => ['text' => '<p>New</p>']]]
         ], $props);
 
-        $this->assertFalse($result['isError'], $result['content'][0]['text']);
-        $this->assertSame(['text', 'heading'], array_column($this->storedBlocks()->toArray(), 'type'));
+        $this->assertTrue($result['isError']);
+        $this->assertSame('edit 1: blocks takes no block of the type text.', $result['content'][0]['text']);
+    }
+
+    #[Test]
+    #[TestWith([['edits' => [['operation' => 'insert', 'field' => 'body', 'type' => 'heading', 'content' => ['text' => 'New']]]], 'edit 1: body takes no block of the type heading. Its types: text, markdown, button.'], 'insert')]
+    #[TestWith([['fields' => ['body' => [['type' => 'heading', 'content' => ['text' => 'New']]]]], 'body takes no block of the type heading. Its types: text, markdown, button.'], 'whole value')]
+    public function refuses_a_new_block_of_a_type_in_excludedBlocks(array $changes, string $message): void
+    {
+        $props = $this->props(['options' => ['johannschopplich.copilot' => ['excludedBlocks' => ['heading']]]]);
+        self::writeContent(self::CHANGES, ['Title' => 'First note', 'Body' => json_encode([
+            ['id' => 'b2', 'type' => 'heading', 'isHidden' => false, 'content' => ['level' => 'h2', 'text' => 'Intro']]
+        ])]);
+        $etag = $this->read()['etag'];
+
+        $result = $this->callTool('prepare_changes', ['model' => 'notes/first', 'etag' => $etag, ...$changes], $props);
+
+        $this->assertTrue($result['isError']);
+        $this->assertSame($message, $result['content'][0]['text']);
+        $this->assertSame(['heading'], array_column($this->storedBlocks()->toArray(), 'type'));
     }
 
     #[Test]

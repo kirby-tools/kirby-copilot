@@ -114,6 +114,16 @@ final class GetContentToolTest extends McpToolTestCase
     }
 
     #[Test]
+    public function leaves_the_block_types_in_excludedBlocks_out_of_a_field(): void
+    {
+        $props = array_replace_recursive($this->props(), ['options' => ['johannschopplich.copilot' => ['excludedBlocks' => ['image']]]]);
+        $body = $this->getContent(['model' => 'notes/first'], props: $props)['fields'][3];
+
+        $this->assertSame(['heading'], $body['fieldsets']);
+        $this->assertArrayNotHasKey('hiddenFieldsets', $body);
+    }
+
+    #[Test]
     public function compacts_the_blocks_in_the_columns_of_a_layout(): void
     {
         $sections = $this->getContent(['model' => 'notes/first'])['fields'][5];

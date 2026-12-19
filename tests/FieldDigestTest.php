@@ -179,14 +179,15 @@ final class FieldDigestTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function leaves_out_the_block_types_in_excludedBlocks(): void
+    public function hides_the_block_types_in_excludedBlocks(): void
     {
         $page = self::bootApp([
             'options' => ['johannschopplich.copilot' => ['excludedBlocks' => ['quote']]],
             'blueprints' => [
                 'pages/default' => [
                     'fields' => [
-                        'body' => ['type' => 'blocks', 'fieldsets' => ['text', 'quote']]
+                        'body' => ['type' => 'blocks', 'fieldsets' => ['text', 'quote']],
+                        'aside' => ['type' => 'blocks', 'fieldsets' => ['heading']]
                     ]
                 ]
             ],
@@ -195,12 +196,14 @@ final class FieldDigestTest extends ApiRouteTestCase
 
         $digest = FieldDigest::for($page);
 
-        $this->assertSame([['text']], array_column($digest['fields'], 'fieldsets'));
-        $this->assertSame(['text'], array_keys($digest['fieldsets']));
+        $this->assertSame([['text'], ['heading']], array_column($digest['fields'], 'fieldsets'));
+        $this->assertSame(['text', 'heading'], array_keys($digest['fieldsets']));
+        $this->assertSame([['quote']], array_column($digest['fields'], 'hiddenFieldsets'));
+        $this->assertSame(['text', 'citation'], array_column($digest['hiddenFieldsets']['quote']['fields'], 'name'));
     }
 
     #[Test]
-    public function leaves_out_a_block_type_with_copilot_false(): void
+    public function hides_a_block_type_with_copilot_false(): void
     {
         $page = self::bootApp([
             'blueprints' => [
@@ -214,7 +217,37 @@ final class FieldDigestTest extends ApiRouteTestCase
             'site' => ['children' => [['slug' => 'test']]]
         ])->page('test');
 
-        $this->assertSame(['text'], array_keys(FieldDigest::for($page)['fieldsets']));
+        $digest = FieldDigest::for($page);
+
+        $this->assertSame(['text'], array_keys($digest['fieldsets']));
+        $this->assertSame(['divider'], array_keys($digest['hiddenFieldsets']));
+    }
+
+    #[Test]
+    public function hides_the_block_types_nested_in_a_hidden_one(): void
+    {
+        $page = self::bootApp([
+            'options' => ['johannschopplich.copilot' => ['excludedBlocks' => ['columns']]],
+            'blueprints' => [
+                'pages/default' => [
+                    'fields' => [
+                        'body' => [
+                            'type' => 'blocks',
+                            'fieldsets' => [
+                                'columns' => ['name' => 'Columns', 'fields' => ['blocks' => ['type' => 'blocks', 'fieldsets' => ['text' => ['name' => 'Lead', 'fields' => ['text' => ['type' => 'textarea']]]]]]],
+                                'text'
+                            ]
+                        ]
+                    ]
+                ]
+            ],
+            'site' => ['children' => [['slug' => 'test']]]
+        ])->page('test');
+
+        $digest = FieldDigest::for($page);
+
+        $this->assertSame(['text'], array_keys($digest['fieldsets']));
+        $this->assertSame('Lead', $digest['hiddenFieldsets']['text']['name']);
     }
 
     #[Test]

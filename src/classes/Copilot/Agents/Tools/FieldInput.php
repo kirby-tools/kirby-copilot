@@ -87,7 +87,7 @@ final class FieldInput
     {
         $types = array_map(fn (string $key) => $digest->fieldsets[$key]['type'], $field['fieldsets'] ?? []);
 
-        return "{$field['name']} takes no block of the type {$type}. Its types: " . implode(', ', $types) . '.';
+        return "{$field['name']} takes no block of the type {$type}." . ($types === [] ? '' : ' Its types: ' . implode(', ', $types) . '.');
     }
 
     /**
@@ -220,7 +220,7 @@ final class FieldInput
                 throw new ToolError("Each block in {$parentField['name']} needs a `type` and its `content`, as get_content returns them.");
             }
 
-            if ($digest->fieldset($parentField, $type) === null && (!is_string($item['id']) || ($storedTypes[$item['id']] ?? null) !== $type)) {
+            if ($digest->listedFieldset($parentField, $type) === null && (!is_string($item['id']) || ($storedTypes[$item['id']] ?? null) !== $type)) {
                 throw new ToolError(self::unknownBlockTypeReason($digest, $parentField, $type));
             }
         }
