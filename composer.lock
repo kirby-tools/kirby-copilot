@@ -8,16 +8,16 @@
     "packages": [
         {
             "name": "anthropic-ai/sdk",
-            "version": "v1.22.0",
+            "version": "v1.23.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/anthropics/anthropic-sdk-php.git",
-                "reference": "69c50e3ad56f10fd71a74c420a0c68dc79963f7b"
+                "reference": "6ed93c731698f8c7a971c85ef832e6093e631a3f"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/anthropics/anthropic-sdk-php/zipball/69c50e3ad56f10fd71a74c420a0c68dc79963f7b",
-                "reference": "69c50e3ad56f10fd71a74c420a0c68dc79963f7b",
+                "url": "https://api.github.com/repos/anthropics/anthropic-sdk-php/zipball/6ed93c731698f8c7a971c85ef832e6093e631a3f",
+                "reference": "6ed93c731698f8c7a971c85ef832e6093e631a3f",
                 "shasum": ""
             },
             "require": {
@@ -67,10 +67,10 @@
             "description": "Anthropic PHP SDK",
             "support": {
                 "issues": "https://github.com/anthropics/anthropic-sdk-php/issues",
-                "source": "https://github.com/anthropics/anthropic-sdk-php/tree/v1.22.0"
+                "source": "https://github.com/anthropics/anthropic-sdk-php/tree/v1.23.0"
             },
-            "time": "2026-12-16T16:39:09+00:00",
-            "published-time": "2026-12-16T16:41:09+00:00"
+            "time": "2026-12-18T18:42:06+00:00",
+            "published-time": "2026-12-18T18:44:04+00:00"
         },
         {
             "name": "getkirby/composer-installer",
@@ -457,16 +457,16 @@
         },
         {
             "name": "johannschopplich/kirby-tools-licensing",
-            "version": "1.1.1",
+            "version": "1.2.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/kirby-tools/licensing-backend.git",
-                "reference": "45106f3d50da29733d33cd237c6776c5ff4f426d"
+                "reference": "0b45c2803651a1a47c69cf81f3b3ef35f5465a3e"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/kirby-tools/licensing-backend/zipball/45106f3d50da29733d33cd237c6776c5ff4f426d",
-                "reference": "45106f3d50da29733d33cd237c6776c5ff4f426d",
+                "url": "https://api.github.com/repos/kirby-tools/licensing-backend/zipball/0b45c2803651a1a47c69cf81f3b3ef35f5465a3e",
+                "reference": "0b45c2803651a1a47c69cf81f3b3ef35f5465a3e",
                 "shasum": ""
             },
             "require": {
@@ -477,7 +477,7 @@
             },
             "require-dev": {
                 "getkirby/cms": "^6.0",
-                "phpunit/phpunit": "^12"
+                "phpunit/phpunit": "^13"
             },
             "type": "library",
             "extra": {
@@ -503,10 +503,10 @@
             "homepage": "https://github.com/kirby-tools/licensing-backend#readme",
             "support": {
                 "issues": "https://github.com/kirby-tools/licensing-backend/issues",
-                "source": "https://github.com/kirby-tools/licensing-backend/tree/v1.1.1"
+                "source": "https://github.com/kirby-tools/licensing-backend/tree/v1.2.0"
             },
-            "time": "2026-11-27T15:38:44+00:00",
-            "published-time": "2026-11-27T15:39:50+00:00"
+            "time": "2026-12-19T07:17:52+00:00",
+            "published-time": "2026-12-19T07:21:26+00:00"
         },
         {
             "name": "open-telemetry/api",
