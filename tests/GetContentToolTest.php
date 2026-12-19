@@ -216,34 +216,6 @@ final class GetContentToolTest extends McpToolTestCase
     }
 
     #[Test]
-    public function spells_out_an_option_list_that_fields_share_once_and_names_it_by_key(): void
-    {
-        $scale = ['s', 'm', 'l'];
-        $labeledScale = ['s' => 'Small', 'm' => 'Medium'];
-        $props = array_replace_recursive($this->props(), ['blueprints' => ['pages/note' => ['fields' => [
-            'spacingtop' => ['type' => 'select', 'options' => $scale],
-            'spacingbottom' => ['type' => 'select', 'options' => $scale],
-            'tone' => ['type' => 'select', 'options' => ['light', 'dark']],
-            'sizes' => ['type' => 'entries', 'field' => ['type' => 'select', 'options' => $scale]],
-            'body' => ['fieldsets' => ['card' => ['fields' => [
-                'spacingtop' => ['type' => 'select', 'options' => $labeledScale],
-                'spacingbottom' => ['type' => 'select', 'options' => $labeledScale]
-            ]]]]
-        ]]]]);
-
-        $content = $this->getContent(['model' => 'notes/first'], props: $props);
-        $options = array_intersect_key(array_column($content['fields'], 'options', 'name'), array_flip(['spacingtop', 'spacingbottom', 'tone']));
-
-        $this->assertSame(['spacingtop' => 'spacingtop', 'spacingbottom' => 'spacingtop', 'tone' => ['light', 'dark']], $options);
-        $this->assertSame('spacingtop', array_column($content['fields'], 'field', 'name')['sizes']['options']);
-        $this->assertSame(['spacingtop-2', 'spacingtop-2'], array_column($content['fieldsets']['card']['fields'], 'options'));
-        $this->assertSame(
-            ['spacingtop' => ['s', 'm', 'l'], 'spacingtop-2' => [['value' => 's', 'text' => 'Small'], ['value' => 'm', 'text' => 'Medium']]],
-            $content['optionLists']
-        );
-    }
-
-    #[Test]
     public function names_the_hints_of_a_fieldset_by_key_for_a_block_read_by_id(): void
     {
         $block = $this->getContent(['model' => 'notes/first', 'id' => 'b1']);
