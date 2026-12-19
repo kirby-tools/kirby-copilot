@@ -12,9 +12,15 @@ use Kirby\Cms\Page;
 use Kirby\Cms\Site;
 use Kirby\Data\Data;
 use Kirby\Data\Json;
+use Kirby\Form\Field;
+use Kirby\Form\Field\BlocksField;
 use Kirby\Form\Field\EntriesField;
+use Kirby\Form\Field\LayoutField;
+use Kirby\Form\Field\ObjectField;
+use Kirby\Form\Field\StructureField;
 use Kirby\Form\Fields;
 use Kirby\Form\Form;
+use Throwable;
 
 final class FieldInput
 {
@@ -22,6 +28,8 @@ final class FieldInput
 
     /** Validations of a value outside the field's options. */
     private const OPTION_VALIDATIONS = ['accepted', 'option', 'options'];
+
+    private const DROP_REFUSAL = "Nothing was written, since Kirby would drop values its fields don't take: ";
 
     public const UPDATE_REFUSAL = "The account may not change this content – its role or the blueprint's options don't allow it.";
 
@@ -118,15 +126,178 @@ final class FieldInput
                 ($field instanceof EntriesField && self::hasEntryOutsideOptions($field, $keptValue));
 
             if ($isDropped) {
-                $options = $digestField['options'] ?? $digestField['field']['options'] ?? null;
-                $reasons[] = "{$name} doesn't take " . Json::encode($sent[$name]) . '.'
-                    . ($options !== null ? ' Its options: ' . implode(', ', array_column($options, 'value')) . '.' : '');
+                $reasons[] = self::dropReason($name, $sent[$name], $digestField);
             }
         }
 
         if ($reasons !== []) {
-            throw new ToolError("Nothing was written, since Kirby would drop values its fields don't take: " . implode(' ', $reasons));
+            throw new ToolError(self::DROP_REFUSAL . implode(' ', $reasons));
         }
+    }
+
+    /**
+     * Refuses an option that a field inside a block, a layout row, a
+     * structure row, or an object doesn't have. Kirby keeps such a value and
+     * reports it only as an error of the whole field. A value the content
+     * already holds in such a field stays, so content written for an earlier
+     * blueprint can still be edited.
+     *
+     * @param array<string, mixed> $sentValues
+     * @param array<string, mixed> $storedValues The form values before the write
+     */
+    public static function refuseUnknownOptions(ContentDigest $digest, Fields $fields, array $sentValues, array $storedValues = []): void
+    {
+        $reasons = [];
+
+        foreach (array_keys($sentValues) as $name) {
+            $field = $digest->fields[$name] ?? null;
+
+            if ($field !== null) {
+                $kirbyField = $fields->field($name);
+                $storedReasons = self::optionReasons($digest, $field, $kirbyField, $storedValues[$name] ?? null, $name);
+                $sentReasons = self::optionReasons($digest, $field, $kirbyField, $kirbyField->toFormValue(), $name);
+                $reasons = [...$reasons, ...array_values(array_diff_key($sentReasons, $storedReasons))];
+            }
+        }
+
+        if ($reasons !== []) {
+            throw new ToolError(self::DROP_REFUSAL . implode(' ', $reasons));
+        }
+    }
+
+    /**
+     * @return array<string, string> The reasons, by the field and the value each is about
+     */
+    private static function optionReasons(ContentDigest $digest, array $field, Field $kirbyField, mixed $value, string $place): array
+    {
+        if (!is_array($value)) {
+            return [];
+        }
+
+        return match (true) {
+            $kirbyField instanceof LayoutField => self::layoutOptionReasons($digest, $field, $kirbyField, $value, $place),
+            $kirbyField instanceof BlocksField => self::blockOptionReasons($digest, $field, $kirbyField, $value, $place),
+            $kirbyField instanceof StructureField => self::rowOptionReasons($digest, $field, $kirbyField, $value, $place),
+            $kirbyField instanceof ObjectField => self::formOptionReasons($digest, $field['fields'] ?? [], $kirbyField->form(), $value, $place, $field['name']),
+            default => []
+        };
+    }
+
+    private static function layoutOptionReasons(ContentDigest $digest, array $field, LayoutField $kirbyField, array $rows, string $place): array
+    {
+        $reasons = [];
+        $attrsForm = $kirbyField->attrsForm();
+
+        foreach (array_values($rows) as $index => $row) {
+            $rowPlace = 'layout row ' . ($index + 1) . " of {$place}";
+            $reasons += self::formOptionReasons($digest, $field['settings'] ?? [], $attrsForm, $row['attrs'] ?? null, $rowPlace, "{$field['name']}.attrs");
+
+            foreach (array_values(is_array($row['columns'] ?? null) ? $row['columns'] : []) as $columnIndex => $column) {
+                $reasons += self::blockOptionReasons($digest, $field, $kirbyField, is_array($column['blocks'] ?? null) ? $column['blocks'] : [], 'column ' . ($columnIndex + 1) . " in {$rowPlace}");
+            }
+        }
+
+        return $reasons;
+    }
+
+    private static function rowOptionReasons(ContentDigest $digest, array $field, StructureField $kirbyField, array $rows, string $place): array
+    {
+        $reasons = [];
+
+        foreach (array_values($rows) as $index => $row) {
+            $reasons += self::formOptionReasons($digest, $field['fields'] ?? [], $kirbyField->form(), $row, 'row ' . ($index + 1) . " of {$place}", $field['name']);
+        }
+
+        return $reasons;
+    }
+
+    private static function blockOptionReasons(ContentDigest $digest, array $field, BlocksField $kirbyField, array $blocks, string $place): array
+    {
+        $reasons = [];
+        $forms = [];
+
+        foreach (array_values($blocks) as $index => $block) {
+            $type = is_array($block) ? $block['type'] ?? null : null;
+            $fieldset = $digest->fieldset($field, $type);
+
+            if ($fieldset === null) {
+                continue;
+            }
+
+            try {
+                $forms[$type] ??= $kirbyField->form($kirbyField->fields($type));
+            } catch (Throwable) {
+                continue;
+            }
+
+            $reasons += self::formOptionReasons($digest, $fieldset['fields'], $forms[$type], $block['content'] ?? null, 'block ' . ($index + 1) . " of {$place}", "{$field['name']}.{$type}");
+        }
+
+        return $reasons;
+    }
+
+    private static function formOptionReasons(ContentDigest $digest, array $digestFields, Form $form, mixed $content, string $place, string $scope): array
+    {
+        if (!is_array($content)) {
+            return [];
+        }
+
+        $content = array_change_key_case($content);
+        $form->reset()->fill($content);
+        $reasons = [];
+
+        foreach ($digestFields as $digestField) {
+            $name = $digestField['name'];
+
+            if (!array_key_exists($name, $content)) {
+                continue;
+            }
+
+            $kirbyField = $form->field($name);
+            $value = $kirbyField->toFormValue();
+
+            if (self::hasOptionError($kirbyField->errors()) || ($kirbyField instanceof EntriesField && self::hasEntryOutsideOptions($kirbyField, $value))) {
+                foreach (self::valuesOutsideOptions($content[$name], $digestField) as $outsideValue) {
+                    $reasons["{$scope}.{$name}=" . Json::encode($outsideValue)] ??= self::dropReason("{$name} in {$place}", $outsideValue, $digestField);
+                }
+            }
+
+            $reasons += self::optionReasons($digest, $digestField, $kirbyField, $value, "{$name} in {$place}");
+        }
+
+        return $reasons;
+    }
+
+    /**
+     * @return list<mixed> Each entry of a list that the field's options don't hold, else the value whole
+     */
+    private static function valuesOutsideOptions(mixed $sentValue, array $digestField): array
+    {
+        $options = self::optionValues($digestField);
+
+        if ($options === null || !is_array($sentValue) || !array_is_list($sentValue)) {
+            return [$sentValue];
+        }
+
+        return array_values(array_filter($sentValue, fn (mixed $entry) => !is_scalar($entry) || !in_array((string)$entry, $options, true))) ?: [$sentValue];
+    }
+
+    private static function dropReason(string $subject, mixed $sentValue, array $digestField): string
+    {
+        $options = self::optionValues($digestField);
+
+        return "{$subject} doesn't take " . Json::encode($sentValue) . '.'
+            . ($options !== null ? ' Its options: ' . implode(', ', $options) . '.' : '');
+    }
+
+    /**
+     * @return list<string>|null
+     */
+    private static function optionValues(array $digestField): array|null
+    {
+        $options = $digestField['options'] ?? $digestField['field']['options'] ?? null;
+
+        return $options === null ? null : array_map(strval(...), array_column($options, 'value'));
     }
 
     /**

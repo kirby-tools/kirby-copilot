@@ -91,6 +91,7 @@ final class CreateDraft
         $fields->fill(['title' => $title]);
         ActiveContent::refuseIntroduced($fields, [...array_keys($values), 'title']);
         FieldInput::refuseDropped($fields, $values, $digest->fields);
+        FieldInput::refuseUnknownOptions($digest, $fields, $values);
 
         $page = $parent->createChild([
             'slug' => $resolvedInput['slug'] ?: $title,

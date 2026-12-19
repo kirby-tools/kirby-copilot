@@ -2,6 +2,8 @@
 
 declare(strict_types = 1);
 
+use Kirby\Data\Data;
+use Kirby\Form\Field\InputField;
 use Kirby\Form\Field\StringField;
 use Kirby\Form\Field\StructureField;
 use Kirby\Form\Field\TextareaField;
@@ -12,6 +14,16 @@ use Kirby\Form\Field\TextField;
  */
 final class PluginField extends StringField
 {
+}
+
+final class PluginRowsField extends InputField
+{
+    protected array $value = [];
+
+    public function fill(mixed $value): static
+    {
+        return parent::fill(value: Data::decode($value, 'yaml'));
+    }
 }
 
 final class CustomTextField extends TextField

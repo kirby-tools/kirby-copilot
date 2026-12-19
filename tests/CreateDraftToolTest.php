@@ -156,6 +156,7 @@ final class CreateDraftToolTest extends McpToolTestCase
     #[TestWith([['topics' => ['news', 'nonsense']], 'topics doesn\'t take ["news","nonsense"]. Its options: news, events.'], 'one unknown option')]
     #[TestWith([['topics' => 'nonsense'], 'topics doesn\'t take "nonsense". Its options: news, events.'], 'unknown option as a string')]
     #[TestWith([['rating' => 'ten'], 'rating doesn\'t take "ten".'], 'number Kirby stores as empty')]
+    #[TestWith([['body' => [['type' => 'heading', 'content' => ['level' => 'h9']]]], 'level in block 1 of body doesn\'t take "h9". Its options: h1, h2, h3, h4, h5, h6.'], 'unknown option inside a block')]
     public function refuses_a_value_kirby_would_drop(array $fields, string $reason): void
     {
         $result = $this->createResult(['parent' => 'notes', 'template' => 'note', 'title' => 'Hello', 'fields' => $fields]);
@@ -222,7 +223,7 @@ final class CreateDraftToolTest extends McpToolTestCase
                         'featured' => ['type' => 'toggle'],
                         'topics' => ['type' => 'checkboxes', 'options' => ['news', 'events']],
                         'website' => ['type' => 'url'],
-                        'body' => ['type' => 'blocks', 'fieldsets' => ['markdown']]
+                        'body' => ['type' => 'blocks', 'fieldsets' => ['markdown', 'heading']]
                     ]
                 ],
                 'pages/listed-note' => ['title' => 'Listed note', 'create' => ['status' => 'listed']],

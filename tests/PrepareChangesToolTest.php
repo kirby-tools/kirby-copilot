@@ -18,6 +18,14 @@ final class PrepareChangesToolTest extends McpToolTestCase
 {
     private const CHANGES = 'notes/first/_changes/note.txt';
 
+    /** Fields with an option field at each place a whole value nests one. */
+    private const NESTED_FIELDS = [
+        'grid' => ['type' => 'layout', 'fieldsets' => ['heading'], 'settings' => ['fields' => ['tone' => ['type' => 'select', 'options' => ['light', 'dark']]]]],
+        'faq' => ['type' => 'structure', 'fields' => ['tone' => ['type' => 'select', 'options' => ['light', 'dark']]]],
+        'card' => ['type' => 'object', 'fields' => ['tone' => ['type' => 'select', 'options' => ['light', 'dark']]]],
+        'nest' => ['type' => 'blocks', 'fieldsets' => ['stack' => ['fields' => ['items' => ['type' => 'blocks', 'fieldsets' => ['heading']]]]]]
+    ];
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -157,6 +165,25 @@ final class PrepareChangesToolTest extends McpToolTestCase
 
         $this->assertSame(['stars'], array_column($result['changed'], 'name'));
         $this->assertSame(['map'], array_column($result['ignored'], 'name'));
+    }
+
+    #[Test]
+    public function writes_a_field_whose_plugin_maps_its_type_onto_structure_without_extending_it(): void
+    {
+        App::plugin('test/table', extends: [
+            'fields' => ['table' => PluginRowsField::class],
+            'johannschopplich.copilot' => ['fieldTypes' => ['table' => 'structure']]
+        ]);
+        $props = $this->props(['blueprints' => ['pages/note' => ['fields' => ['grid' => ['type' => 'table']]]]]);
+
+        $result = $this->callTool('prepare_changes', [
+            'model' => 'notes/first',
+            'etag' => $this->read(props: $props)['etag'],
+            'fields' => ['grid' => [['cell' => 'A1']]]
+        ], $props);
+
+        $this->assertFalse($result['isError'], $result['content'][0]['text']);
+        $this->assertSame(['grid'], array_column($result['structuredContent']['changed'], 'name'));
     }
 
     #[Test]
@@ -646,6 +673,57 @@ final class PrepareChangesToolTest extends McpToolTestCase
     }
 
     #[Test]
+    #[TestWith([['body' => [['type' => 'heading', 'content' => ['level' => 'h9', 'text' => 'Intro']]]], 'level in block 1 of body doesn\'t take "h9". Its options: h1, h2, h3, h4, h5, h6.'], 'a block')]
+    #[TestWith([['grid' => [['columns' => [['width' => '1/1', 'blocks' => [['type' => 'heading', 'content' => ['level' => 'h9']]]]]]]], 'level in block 1 of column 1 in layout row 1 of grid doesn\'t take "h9". Its options: h1, h2, h3, h4, h5, h6.'], 'a block in a layout column')]
+    #[TestWith([['grid' => [['attrs' => ['tone' => 'neon'], 'columns' => [['width' => '1/1', 'blocks' => []]]]]], 'tone in layout row 1 of grid doesn\'t take "neon". Its options: light, dark.'], 'a layout row setting')]
+    #[TestWith([['faq' => [['tone' => 'light'], ['tone' => 'neon']]], 'tone in row 2 of faq doesn\'t take "neon". Its options: light, dark.'], 'a structure row')]
+    #[TestWith([['card' => ['tone' => 'neon']], 'tone in card doesn\'t take "neon". Its options: light, dark.'], 'an object')]
+    #[TestWith([['nest' => [['type' => 'stack', 'content' => ['items' => [['type' => 'heading', 'content' => ['level' => 'h9']]]]]]], 'level in block 1 of items in block 1 of nest doesn\'t take "h9". Its options: h1, h2, h3, h4, h5, h6.'], 'a block inside a block')]
+    public function refuses_an_unknown_option_inside_a_value_sent_whole(array $fields, string $reason): void
+    {
+        $props = $this->props(['blueprints' => ['pages/note' => ['fields' => self::NESTED_FIELDS]]]);
+        $result = $this->callTool('prepare_changes', ['model' => 'notes/first', 'etag' => $this->read(props: $props)['etag'], 'fields' => $fields], $props);
+
+        $this->assertTrue($result['isError']);
+        $this->assertSame("Nothing was written, since Kirby would drop values its fields don't take: {$reason}", $result['content'][0]['text']);
+        $this->assertFalse($this->app()->page('notes/first')->version('changes')->exists());
+    }
+
+    #[Test]
+    public function edits_a_field_whose_stored_block_holds_an_option_the_blueprint_dropped(): void
+    {
+        self::writeBlocks([
+            ['id' => 'h1', 'type' => 'heading', 'isHidden' => false, 'content' => ['level' => 'h9', 'text' => 'Old']],
+            self::block('b1', '<p>Welcome</p>')
+        ]);
+
+        $result = $this->editResult([['operation' => 'replace', 'field' => 'body', 'old' => 'Welcome', 'new' => 'Hello']]);
+
+        $this->assertFalse($result['isError'], $result['content'][0]['text']);
+        $this->assertSame(['h9', null], array_map(fn (array $block) => $block['content']['level'] ?? null, $this->storedBlocks()->toArray()));
+    }
+
+    #[Test]
+    #[TestWith([['red', 'blue'], ['red', 'old'], ['red', 'blue', 'old']], 'named options')]
+    #[TestWith([[1, 2], [1, 3], [1, 2, 3]], 'numbered options')]
+    public function adds_an_option_to_a_nested_field_that_holds_one_the_blueprint_dropped(array $options, array $stored, array $sent): void
+    {
+        $result = $this->prepareMarks($options, $stored, $sent);
+
+        $this->assertFalse($result['isError'], $result['content'][0]['text']);
+        $this->assertSame(['card'], array_column($result['structuredContent']['changed'], 'name'));
+    }
+
+    #[Test]
+    public function refuses_another_unknown_option_in_a_nested_field_that_holds_one_the_blueprint_dropped(): void
+    {
+        $result = $this->prepareMarks(['red', 'blue'], ['red', 'old'], ['red', 'old', 'neon']);
+
+        $this->assertTrue($result['isError']);
+        $this->assertSame("Nothing was written, since Kirby would drop values its fields don't take: marks in card doesn't take \"neon\". Its options: red, blue.", $result['content'][0]['text']);
+    }
+
+    #[Test]
     public function writes_entries_within_the_options_of_an_entries_field(): void
     {
         $this->prepare(['sizes' => ['small', 'large']]);
@@ -830,6 +908,17 @@ final class PrepareChangesToolTest extends McpToolTestCase
     private function app(): App
     {
         return self::bootApp($this->props());
+    }
+
+    /**
+     * Sends the marks of a card that stores some already.
+     */
+    private function prepareMarks(array $options, array $stored, array $sent): array
+    {
+        $props = $this->props(['blueprints' => ['pages/note' => ['fields' => ['card' => ['type' => 'object', 'fields' => ['marks' => ['type' => 'checkboxes', 'options' => $options]]]]]]]);
+        self::writeContent('notes/first/note.txt', ['Title' => 'First note', 'Card' => Yaml::encode(['marks' => $stored])]);
+
+        return $this->callTool('prepare_changes', ['model' => 'notes/first', 'etag' => $this->read(props: $props)['etag'], 'fields' => ['card' => ['marks' => $sent]]], $props);
     }
 
     private function props(array $props = []): array

@@ -122,6 +122,7 @@ final class PrepareChanges
             $fields->submit($values);
             ActiveContent::refuseIntroduced($fields, array_keys($values), $current);
             FieldInput::refuseDropped($fields, $values, $digest->fields);
+            FieldInput::refuseUnknownOptions($digest, $fields, $values, $current);
 
             // Kirby refuses changes another user holds open, but hands over the ones they left –
             // without a name once the Panel unlocked them on leaving the view, or when the account may not list the user.
