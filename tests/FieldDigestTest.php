@@ -326,6 +326,30 @@ final class FieldDigestTest extends ApiRouteTestCase
     }
 
     #[Test]
+    public function leaves_out_a_field_and_hides_a_block_type_with_copilot_agents_false_but_not_with_copilot_generate_false(): void
+    {
+        $page = self::bootApp([
+            'blueprints' => [
+                'blocks/divider' => ['name' => 'Divider', 'copilot' => ['agents' => false], 'fields' => ['style' => ['type' => 'text']]],
+                'blocks/spacer' => ['name' => 'Spacer', 'copilot' => ['generate' => false], 'fields' => ['size' => ['type' => 'text']]],
+                'pages/default' => [
+                    'fields' => [
+                        'body' => ['type' => 'blocks', 'fieldsets' => ['divider', 'spacer']],
+                        'theme' => ['type' => 'text', 'copilot' => ['agents' => false]],
+                        'tone' => ['type' => 'text', 'copilot' => ['generate' => false]]
+                    ]
+                ]
+            ],
+            'site' => ['children' => [['slug' => 'test']]]
+        ])->page('test');
+
+        $digest = FieldDigest::for($page);
+
+        $this->assertSame(['body', 'tone'], array_column($digest['fields'], 'name'));
+        $this->assertSame(['spacer'], array_keys($digest['fieldsets']));
+    }
+
+    #[Test]
     public function describes_reference_fields_as_uuid_lists(): void
     {
         $kirby = self::bootApp([

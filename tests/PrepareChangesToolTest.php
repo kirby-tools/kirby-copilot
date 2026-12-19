@@ -568,9 +568,11 @@ final class PrepareChangesToolTest extends McpToolTestCase
     }
 
     #[Test]
-    public function ignores_a_field_with_copilot_false(): void
+    #[TestWith([false], 'from Copilot')]
+    #[TestWith([['agents' => false]], 'from agents alone')]
+    public function ignores_a_field_the_blueprint_keeps_from_agents(array|bool $copilot): void
     {
-        $props = $this->props(['blueprints' => ['pages/note' => ['fields' => ['theme' => ['type' => 'text', 'copilot' => false]]]]]);
+        $props = $this->props(['blueprints' => ['pages/note' => ['fields' => ['theme' => ['type' => 'text', 'copilot' => $copilot]]]]]);
 
         $result = $this->callTool('prepare_changes', [
             'model' => 'notes/first',

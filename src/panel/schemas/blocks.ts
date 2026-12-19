@@ -1,7 +1,7 @@
 import type { KirbyBlocksFieldProps } from 'kirby-types'
 import type { BlockSchemaOptions, DescribedFieldset, SchemaContext } from './types'
 import { z } from 'zod'
-import { isGeneratedField } from '../utils/fields'
+import { isGeneratedField, isWithheldFromGenerations } from '../utils/fields'
 import { describeItem, fieldToZodSchema } from './fields'
 
 /**
@@ -22,7 +22,7 @@ export function createSchemaContext({ excludedBlocks = [] }: BlockSchemaOptions 
         .filter(
           (fieldset) =>
             !fieldset.disabled &&
-            fieldset.copilot !== false &&
+            !isWithheldFromGenerations(fieldset.copilot) &&
             !excludedBlocks.includes(fieldset.type),
         )
         .map((fieldset) => {

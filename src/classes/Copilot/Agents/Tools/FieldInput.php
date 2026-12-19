@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace JohannSchopplich\Copilot\Agents\Tools;
 
 use JohannSchopplich\Copilot\Agents\ToolError;
+use JohannSchopplich\Copilot\CopilotOptions;
 use Kirby\Cms\Blocks;
 use Kirby\Cms\File;
 use Kirby\Cms\Language;
@@ -56,7 +57,7 @@ final class FieldInput
             $reason = match (true) {
                 $name === 'title' => self::titleIgnoreReason($model, $value),
                 $name === 'slug' => 'The slug isn\'t a field. change_slug changes it.',
-                $field === null && ($blueprintField['copilot'] ?? null) === false => 'The blueprint keeps the field from agents; tell the user to edit it in the Panel.',
+                $field === null && CopilotOptions::isWithheldFromAgents($blueprintField['copilot'] ?? null) => 'The blueprint keeps the field from agents; tell the user to edit it in the Panel.',
                 $field === null && $blueprintField !== null => "Agents can't write fields of the type {$blueprintField['type']}; tell the user to edit it in the Panel.",
                 $field === null => 'There is no such field. get_content lists the fields.',
                 !$field['translate'] && !$language->isDefault() => self::SHARED_FIELD_REASON,

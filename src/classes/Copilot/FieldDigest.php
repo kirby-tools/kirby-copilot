@@ -70,17 +70,17 @@ final class FieldDigest
      * Each blocks and layout field names its fieldsets by key, and
      * `fieldsets` describes each once. A fieldset type that two fields
      * define differently gets a suffixed key, like `text-2`. The types in
-     * the `excludedBlocks` option and those with `copilot: false` in their
-     * blueprint are hidden, as are the types nested in them: a field names
-     * them in `hiddenFieldsets`, and `hiddenFieldsets` describes them, for
-     * the blocks the content already holds.
+     * the `excludedBlocks` option and those their blueprint keeps from agents
+     * are hidden, as are the types nested in them: a field names them in
+     * `hiddenFieldsets`, and `hiddenFieldsets` describes them, for the blocks
+     * the content already holds.
      *
      * Nested fields follow Kirby's current language, as in `Fields::for()`,
      * so a caller digesting another language sets it as current first.
      *
      * `unhinted` names the fields that hold a value but whose type, such as
      * a plugin's, has no hint, so an AI can't write them. A field its
-     * blueprint keeps from Copilot with `copilot: false` is in neither list.
+     * blueprint keeps from agents is in neither list.
      *
      * `info` holds the texts of the info fields of all tabs; nested info
      * stays with its fieldset or field.
@@ -330,7 +330,7 @@ final class FieldDigest
         $isParentHidden = $this->isInHiddenFieldset;
 
         foreach ($fieldsets as $type => $fieldset) {
-            $isHidden = $isParentHidden || in_array($type, $this->excludedBlocks, true) || ($fieldset['copilot'] ?? null) === false;
+            $isHidden = $isParentHidden || in_array($type, $this->excludedBlocks, true) || CopilotOptions::isWithheldFromAgents($fieldset['copilot'] ?? null);
             $this->isInHiddenFieldset = $isHidden;
             $fields = self::mergeTabFields($fieldset['tabs'] ?? []);
             $digest = array_filter([
@@ -419,7 +419,7 @@ final class FieldDigest
 
     private static function isReadableField(array $props): bool
     {
-        return ($props['saveable'] ?? false) === true && ($props['hidden'] ?? false) !== true && ($props['copilot'] ?? null) !== false;
+        return ($props['saveable'] ?? false) === true && ($props['hidden'] ?? false) !== true && !CopilotOptions::isWithheldFromAgents($props['copilot'] ?? null);
     }
 
     private static function hint(string $type, array $props): string|null

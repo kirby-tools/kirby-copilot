@@ -47,3 +47,17 @@ it('getModelFields drops a field with copilot: false', async () => {
 
   expect((await useModelFields().getModelFields()).map((field) => field.name)).toEqual(['text'])
 })
+
+it('getModelFields drops a field with copilot.generate: false and keeps one with copilot.agents: false', async () => {
+  panel.language.code = 'pt'
+  api.get.mockResolvedValue({
+    text: field({ type: 'textarea', name: 'text' }),
+    theme: field({ type: 'text', name: 'theme', copilot: { generate: false } }),
+    tone: field({ type: 'text', name: 'tone', copilot: { agents: false } }),
+  })
+
+  expect((await useModelFields().getModelFields()).map((field) => field.name)).toEqual([
+    'text',
+    'tone',
+  ])
+})

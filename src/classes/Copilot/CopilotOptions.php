@@ -16,6 +16,11 @@ use Kirby\Toolkit\I18n;
  */
 final class CopilotOptions
 {
+    public static function isWithheldFromAgents(mixed $copilot): bool
+    {
+        return $copilot === false || (is_array($copilot) && ($copilot['agents'] ?? null) === false);
+    }
+
     /**
      * Merges the `copilot` options of the blueprint fields into their
      * exported props, down through structure, object, block and layout

@@ -621,6 +621,42 @@ describe('generateKirbyBlocksSchema', () => {
       expect(() => schema.parse({ type: 'heading', content: { text: 'Hi' } })).toThrow()
     })
 
+    it('leaves out a field and a block type with copilot.generate: false, and keeps those with copilot.agents: false', () => {
+      const schema = generateKirbyBlocksSchema(
+        withFieldsets([
+          fieldset({
+            type: 'note',
+            name: 'Note',
+            copilot: { agents: false },
+            fields: {
+              text: field({ type: 'text', label: 'Text', name: 'text' }),
+              tone: field({
+                type: 'text',
+                label: 'Tone',
+                name: 'tone',
+                copilot: { generate: false },
+              }),
+              style: field({
+                type: 'text',
+                label: 'Style',
+                name: 'style',
+                copilot: { agents: false },
+              }),
+            },
+          }),
+          { ...headingBlock, copilot: { generate: false } },
+        ]),
+      )
+
+      expect(() =>
+        schema.parse({ type: 'note', content: { text: 'Hi', style: 'bold' } }),
+      ).not.toThrow()
+      expect(() =>
+        schema.parse({ type: 'note', content: { text: 'Hi', style: 'bold', tone: 'calm' } }),
+      ).toThrow()
+      expect(() => schema.parse({ type: 'heading', content: { text: 'Hi' } })).toThrow()
+    })
+
     it('leaves out an excluded block type, in a nested blocks field too', () => {
       const schema = generateKirbyBlocksSchema(
         withFieldsets([noteBlock, headingBlock, sectionBlock]),
