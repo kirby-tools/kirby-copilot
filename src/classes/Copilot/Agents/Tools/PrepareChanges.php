@@ -104,6 +104,8 @@ final class PrepareChanges
             throw new ToolError(FieldInput::UPDATE_REFUSAL);
         }
 
+        self::refuseUnknownEditKeys($edits);
+
         $digest = new ContentDigest($model, $language);
         $editResult = FieldEdits::apply($digest, $edits, $digest->mapFields($digest->fields, $input, FieldInput::paragraph(...)));
         [$values, $ignored] = FieldInput::split($digest, $editResult['values']);
@@ -170,6 +172,27 @@ final class PrepareChanges
 
             return $result;
         });
+    }
+
+    /**
+     * An edit would be applied without the part a misnamed key holds, such
+     * as the settings of a layout row under `attrs`, the name get_content
+     * returns them by.
+     *
+     * @param list<array<string, mixed>> $edits
+     */
+    private static function refuseUnknownEditKeys(array $edits): void
+    {
+        $keys = array_keys(self::tool()->inputSchema['properties']['edits']['items']['properties']);
+
+        foreach ($edits as $index => $edit) {
+            $unknown = array_diff(array_keys($edit), $keys);
+
+            if ($unknown !== []) {
+                throw new ToolError('edit ' . ($index + 1) . ': An edit has no key ' . implode(', ', $unknown) . '. It takes ' . implode(', ', $keys) . '.'
+                    . (in_array('attrs', $unknown, true) ? ' The settings of a layout row go in `content`.' : ''));
+            }
+        }
     }
 
     /**

@@ -452,6 +452,8 @@ final class PrepareChangesToolTest extends McpToolTestCase
     #[TestWith([[['operation' => 'insert', 'field' => 'text', 'type' => 'text']], 'edit 1: text holds no blocks or layout rows. Send it whole in `fields`.'])]
     #[TestWith([[['operation' => 'replace', 'field' => 'nope', 'old' => 'x', 'new' => 'y']], 'edit 1: nope: There is no such field. get_content lists the fields.'])]
     #[TestWith([[['operation' => 'set', 'field' => 'body', 'id' => 'b1', 'name' => 'text', 'value' => '<p>Hi</p>'], ['operation' => 'insert', 'field' => 'body', 'type' => 'heading', 'content' => ['level' => 'h9', 'text' => 'Intro']]], 'edit 2: Nothing was written, since Kirby would drop values its fields don\'t take: level doesn\'t take "h9". Its options: h1, h2, h3, h4, h5, h6.'])]
+    #[TestWith([[['operation' => 'insert', 'field' => 'layout', 'attrs' => ['note' => 'Hi'], 'columns' => [['width' => '1/1']]]], 'edit 1: An edit has no key attrs. It takes operation, field, id, old, new, name, value, type, content, columns, after, before, into. The settings of a layout row go in `content`.'])]
+    #[TestWith([[['operation' => 'set', 'field' => 'body', 'id' => 'b1', 'name' => 'text', 'value' => '<p>Hi</p>'], ['operation' => 'remove', 'field' => 'body', 'id' => 'b1', 'block' => 'b1']], 'edit 2: An edit has no key block. It takes operation, field, id, old, new, name, value, type, content, columns, after, before, into.'])]
     public function refuses_an_edit_it_cant_apply(array $edits, string $message): void
     {
         $result = $this->editResult($edits);
