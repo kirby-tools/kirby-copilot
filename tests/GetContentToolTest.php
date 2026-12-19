@@ -236,12 +236,7 @@ final class GetContentToolTest extends McpToolTestCase
     #[Test]
     public function leaves_out_the_fields_of_block_types_past_their_budget_and_returns_them_with_fieldsets(): void
     {
-        $props = array_replace_recursive($this->props(), ['blueprints' => ['pages/note' => ['fields' => ['body' => ['fieldsets' => [
-            'heading',
-            'icon' => ['name' => 'Icon', 'description' => 'A pictogram.', 'fields' => [
-                'icon' => ['type' => 'select', 'options' => array_map(fn (int $index) => "pictogram-{$index}", range(1, 1_000))]
-            ]]
-        ]]]]]]);
+        $props = array_replace_recursive(self::iconProps($this->props()), ['blueprints' => ['pages/note' => ['fields' => ['body' => ['fieldsets' => ['icon' => ['description' => 'A pictogram.']]]]]]]);
 
         $content = $this->getContent(['model' => 'notes/first'], props: $props);
 
@@ -255,8 +250,33 @@ final class GetContentToolTest extends McpToolTestCase
         $blockTypes = $this->getContent(['model' => 'notes/first', 'fieldsets' => ['icon']], props: $props);
 
         $this->assertSame(['icon'], array_keys($blockTypes['fieldsets']));
-        $this->assertCount(1_000, $blockTypes['fieldsets']['icon']['fields'][0]['options']);
+        $this->assertCount(6_000, $blockTypes['fieldsets']['icon']['fields'][0]['options']);
         $this->assertArrayNotHasKey('fields', $blockTypes);
+        $this->assertArrayNotHasKey('notices', $blockTypes);
+    }
+
+    #[Test]
+    public function returns_the_requested_block_types_that_fit_and_names_the_ones_left_out(): void
+    {
+        $props = self::iconProps($this->props());
+
+        $blockTypes = $this->getContent(['model' => 'notes/first', 'fieldsets' => ['image', 'icon', 'heading']], props: $props);
+
+        $this->assertSame(['image', 'heading'], array_keys($blockTypes['fieldsets']));
+        $this->assertSame(['Left out the block types icon to keep the result small. Call get_content with `fieldsets` again for them.'], $blockTypes['notices']);
+    }
+
+    #[Test]
+    public function keeps_a_result_that_names_many_block_types_left_out_within_its_size(): void
+    {
+        $types = array_map(fn (int $index) => "section{$index}", range(1, 300));
+        $fieldsets = array_map(fn (string $type) => ['name' => $type, 'fields' => ['text' => ['type' => 'text', 'help' => str_repeat('a', 300)]]], array_combine($types, $types));
+        $props = array_replace_recursive($this->props(), ['blueprints' => ['pages/note' => ['fields' => ['body' => ['fieldsets' => $fieldsets]]]]]);
+
+        $result = $this->callTool('get_content', ['model' => 'notes/first', 'fieldsets' => $types], $props);
+
+        $this->assertLessThanOrEqual(80_000, strlen($result['content'][0]['text']));
+        $this->assertStringStartsWith('Left out the block types section', $result['structuredContent']['notices'][0]);
     }
 
     #[Test]
@@ -304,6 +324,68 @@ final class GetContentToolTest extends McpToolTestCase
             [['id' => 'l1', 'columns' => [['id' => 'c1', 'width' => '1/2', 'blocks' => [['id' => 'b3', 'type' => 'image', 'text' => str_repeat('a', 80) . '…']]]]]],
             $content['fields'][5]['outline']
         );
+    }
+
+    #[Test]
+    public function leaves_out_the_fields_of_block_types_past_their_budget_for_a_block_read_by_id(): void
+    {
+        $block = $this->getContent(['model' => 'notes/first', 'id' => 'b9'], function (App $kirby) {
+            $kirby->page('notes/first')->version('changes')->save([
+                'title' => 'First note',
+                'body' => json_encode([['id' => 'b9', 'type' => 'icon', 'isHidden' => false, 'content' => ['icon' => 'pictogram-1']]])
+            ]);
+        }, self::iconProps($this->props()));
+
+        $this->assertSame('pictogram-1', $block['item']['content']['icon']);
+        $this->assertSame(['type' => 'icon', 'name' => 'Icon'], $block['fieldsets']['icon']);
+        $this->assertSame(
+            ['Left out the fields of the block types to keep the result small. get_content with `fieldsets` returns the fields of the types you name; read them before you write a block of a type.'],
+            $block['notices']
+        );
+    }
+
+    #[Test]
+    public function outlines_a_layout_row_or_column_read_by_id_that_outgrows_the_result(): void
+    {
+        $prepare = function (App $kirby) {
+            $kirby->page('notes/first')->version('changes')->save([
+                'title' => 'First note',
+                'sections' => json_encode([['id' => 'l1', 'attrs' => [], 'columns' => [
+                    ['id' => 'c1', 'width' => '1/2', 'blocks' => [
+                        ['id' => 'b3', 'type' => 'image', 'isHidden' => false, 'content' => ['caption' => str_repeat('a', 50_000)]],
+                        ['id' => 'b5', 'type' => 'image', 'isHidden' => false, 'content' => ['caption' => str_repeat('c', 50_000)]]
+                    ]],
+                    ['id' => 'c2', 'width' => '1/2', 'blocks' => [['id' => 'b4', 'type' => 'image', 'isHidden' => false, 'content' => ['caption' => str_repeat('b', 50_000)]]]]
+                ]]])
+            ]);
+        };
+
+        $row = $this->getContent(['model' => 'notes/first', 'id' => 'l1'], $prepare);
+
+        $this->assertArrayNotHasKey('item', $row);
+        $this->assertSame(
+            ['attrs' => [], 'columns' => [
+                ['blocks' => [['id' => 'b3', 'type' => 'image', 'text' => str_repeat('a', 80) . '…'], ['id' => 'b5', 'type' => 'image', 'text' => str_repeat('c', 80) . '…']], 'id' => 'c1', 'width' => '1/2'],
+                ['blocks' => [['id' => 'b4', 'type' => 'image', 'text' => str_repeat('b', 80) . '…']], 'id' => 'c2', 'width' => '1/2']
+            ], 'id' => 'l1'],
+            $row['outline']
+        );
+        $this->assertSame(
+            ['Left out the blocks of the layout row to keep the result small. They come as an outline instead: get_content with the `id` of a block returns it whole.'],
+            $row['notices']
+        );
+
+        $column = $this->getContent(['model' => 'notes/first', 'id' => 'c1'], $prepare);
+
+        $this->assertSame($row['outline']['columns'][0], $column['outline']);
+        $this->assertSame(
+            ['Left out the blocks of the layout column to keep the result small. They come as an outline instead: get_content with the `id` of a block returns it whole.'],
+            $column['notices']
+        );
+
+        $fitting = $this->getContent(['model' => 'notes/first', 'id' => 'c2'], $prepare);
+
+        $this->assertSame(str_repeat('b', 50_000), $fitting['item']['blocks'][0]['content']['caption']);
     }
 
     #[Test]
@@ -475,6 +557,20 @@ final class GetContentToolTest extends McpToolTestCase
         $this->assertFalse($result['isError'], $result['content'][0]['text']);
 
         return $result['structuredContent'];
+    }
+
+    /**
+     * Adds a block type to `body` whose fields alone outgrow a result.
+     */
+    private static function iconProps(array $props): array
+    {
+        return array_replace_recursive($props, ['blueprints' => ['pages/note' => ['fields' => ['body' => ['fieldsets' => [
+            'heading',
+            'image',
+            'icon' => ['name' => 'Icon', 'fields' => [
+                'icon' => ['type' => 'select', 'options' => array_map(fn (int $index) => "pictogram-{$index}", range(1, 6_000))]
+            ]]
+        ]]]]]]);
     }
 
     private function props(): array

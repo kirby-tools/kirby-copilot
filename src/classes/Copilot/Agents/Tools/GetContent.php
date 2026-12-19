@@ -98,7 +98,7 @@ final class GetContent
         }
 
         if ($fieldsetKeys !== null) {
-            return self::partialResult($result, ['fieldsets' => self::pickFieldsets($digest, $fieldsetKeys)], $notices);
+            return self::fieldsetsResult($result, self::pickFieldsets($digest, $fieldsetKeys), $notices);
         }
 
         $fieldsets = $digest->fieldsetsOf($fields);
@@ -107,7 +107,7 @@ final class GetContent
         $fields = array_map(fn (array $field) => [...$field, 'value' => $values[$field['name']]], $fields);
 
         if ($id !== null) {
-            return self::partialResult($result, self::item($digest, $fields, $id), $notices);
+            return self::itemResult($result, $digest, self::item($digest, $fields, $id), $notices);
         }
 
         if ($digest->info !== [] && $names === null) {
@@ -120,11 +120,8 @@ final class GetContent
             $result['changedFields'] = self::changedFields($model, $language);
         }
 
-        // The size depends on the blueprint alone, so a page answers in the same shape whatever content it holds.
-        if (strlen(Json::encode(self::slim(['fieldsets' => $fieldsets]))) > self::MAX_FIELDSETS_LENGTH) {
-            $fieldsets = array_map(fn (array $fieldset) => array_intersect_key($fieldset, array_flip(['type', 'name', 'description'])), $fieldsets);
-            $notices[] = 'Left out the fields of the block types to keep the result small. get_content with `fieldsets` returns the fields of the types you name; read them before you write a block of a type.';
-        }
+        // Measured on the block types alone, so a page's block types come in one shape whatever its content.
+        $fieldsets = self::fitFieldsets($fieldsets, $notices);
 
         if ($fieldsets !== []) {
             $result['fieldsets'] = $fieldsets;
@@ -183,7 +180,90 @@ final class GetContent
             throw new ToolError('Unknown block types: ' . implode(', ', $unknown) . '. The block types are: ' . implode(', ', array_keys($digest->fieldsets)) . '.');
         }
 
-        return array_intersect_key($digest->fieldsets, array_flip($keys));
+        $fieldsets = [];
+
+        foreach ($keys as $key) {
+            $fieldsets[$key] = $digest->fieldsets[$key];
+        }
+
+        return $fieldsets;
+    }
+
+    /**
+     * @param array<string, array> $fieldsets
+     * @param list<string> $notices
+     * @return array<string, array>
+     */
+    private static function fitFieldsets(array $fieldsets, array &$notices): array
+    {
+        if (strlen(Json::encode(self::slim(['fieldsets' => $fieldsets]))) <= self::MAX_FIELDSETS_LENGTH) {
+            return $fieldsets;
+        }
+
+        $notices[] = 'Left out the fields of the block types to keep the result small. get_content with `fieldsets` returns the fields of the types you name; read them before you write a block of a type.';
+
+        return array_map(fn (array $fieldset) => array_intersect_key($fieldset, array_flip(['type', 'name', 'description'])), $fieldsets);
+    }
+
+    /**
+     * @param array{field: array, item: array, fieldsets: array<string, array>} $foundItem
+     * @param list<string> $notices
+     */
+    private static function itemResult(array $head, ContentDigest $digest, array $foundItem, array $notices): array
+    {
+        ['field' => $field, 'item' => $item] = $foundItem;
+        $fieldsets = self::fitFieldsets($foundItem['fieldsets'], $notices);
+        $part = fn (string $key, array $value) => array_filter(
+            ['field' => $field['name'], $key => $value, 'fieldsets' => $fieldsets],
+            fn (mixed $value) => $value !== []
+        );
+        $result = self::partialResult($head, $part('item', $item['value']), $notices);
+
+        if ($item['kind'] === 'block' || strlen(Json::encode($result)) <= self::MAX_RESULT_LENGTH) {
+            return $result;
+        }
+
+        $outlineBlocks = fn (array $column) => [...$column, 'blocks' => array_map(fn (array $block) => self::outlineBlock($digest, $item['parentField'], $block), $column['blocks'] ?? [])];
+        $outline = $item['kind'] === 'column'
+            ? $outlineBlocks($item['value'])
+            : [...$item['value'], 'columns' => array_map($outlineBlocks, $item['value']['columns'] ?? [])];
+        $notices[] = "Left out the blocks of the {$item['label']} to keep the result small. They come as an outline instead: get_content with the `id` of a block returns it whole.";
+
+        return self::partialResult($head, $part('outline', $outline), $notices);
+    }
+
+    /**
+     * Returns the block types in the order asked for: the first one however
+     * large, and each further one that still fits the result.
+     *
+     * @param array<string, array> $fieldsets
+     * @param list<string> $notices
+     */
+    private static function fieldsetsResult(array $head, array $fieldsets, array $notices): array
+    {
+        $keptFieldsets = [];
+        $resultWith = fn (array $keptFieldsets) => self::partialResult($head, ['fieldsets' => $keptFieldsets], [...$notices, ...self::leftOutNotice(array_keys(array_diff_key($fieldsets, $keptFieldsets)))]);
+
+        foreach ($fieldsets as $key => $fieldset) {
+            $candidateFieldsets = $keptFieldsets;
+            $candidateFieldsets[$key] = $fieldset;
+
+            // Measured with every other type named as left out, the longest the notice gets.
+            if ($keptFieldsets === [] || strlen(Json::encode($resultWith($candidateFieldsets))) <= self::MAX_RESULT_LENGTH) {
+                $keptFieldsets = $candidateFieldsets;
+            }
+        }
+
+        return $resultWith($keptFieldsets);
+    }
+
+    /**
+     * @param list<string> $types
+     * @return list<string>
+     */
+    private static function leftOutNotice(array $types): array
+    {
+        return $types === [] ? [] : ['Left out the block types ' . implode(', ', $types) . ' to keep the result small. Call get_content with `fieldsets` again for them.'];
     }
 
     /**
@@ -313,6 +393,7 @@ final class GetContent
      * or holds.
      *
      * @param list<array> $fields Fields of the digest with their values
+     * @return array{field: array, item: array, fieldsets: array<string, array>}
      */
     private static function item(ContentDigest $digest, array $fields, string $id): array
     {
@@ -337,7 +418,7 @@ final class GetContent
             if ($fieldsetKeys !== null) {
                 $fieldsets = array_intersect_key($digest->fieldsets, array_flip(array_filter($fieldsetKeys)));
 
-                return array_filter(['field' => $field['name'], 'item' => $foundItem['value'], 'fieldsets' => $fieldsets], fn (mixed $value) => $value !== []);
+                return ['field' => $field, 'item' => $foundItem, 'fieldsets' => $fieldsets];
             }
         }
 
