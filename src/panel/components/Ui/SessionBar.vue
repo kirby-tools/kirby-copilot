@@ -29,7 +29,7 @@ const emit = defineEmits<{
   (event: 'done'): void
 }>()
 
-const position = computed(() =>
+const positionLabel = computed(() =>
   props.index < 0 ? props.labels.original : `${props.index + 1} / ${props.count}`,
 )
 </script>
@@ -69,7 +69,7 @@ const position = computed(() =>
         <k-button
           element="span"
           size="xs"
-          :text="position"
+          :text="positionLabel"
           class="kai-[--button-padding:0] kai-text-[length:var(--text-xs)]"
         />
         <k-button

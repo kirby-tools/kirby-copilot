@@ -71,11 +71,11 @@ final class UploadFile
 
         $filename = F::safeName($arguments->requiredString('filename'));
         $url = $arguments->string('url');
-        $data = $arguments->string('data');
+        $base64Data = $arguments->string('data');
         $template = $arguments->string('template');
         $templates = self::templates($parent);
 
-        if (($url === null) === ($data === null)) {
+        if (($url === null) === ($base64Data === null)) {
             throw new ToolError('Pass exactly one of `url` and `data`.');
         }
 
@@ -101,19 +101,19 @@ final class UploadFile
         }
 
         $root = sys_get_temp_dir() . '/copilot-upload-' . bin2hex(random_bytes(8));
-        $source = $root . '/' . $filename;
+        $sourcePath = $root . '/' . $filename;
 
         try {
             if ($url !== null) {
                 Dir::make($root);
-                self::download($url, $source, (int)($file->blueprint()->accept()['maxsize'] ?? self::MAX_SIZE));
+                self::download($url, $sourcePath, (int)($file->blueprint()->accept()['maxsize'] ?? self::MAX_SIZE));
             } else {
-                F::write($source, self::decode($data));
+                F::write($sourcePath, self::decode($base64Data));
             }
 
             $file = $parent->createFile([
                 'content' => ['sort' => $templates[$template]],
-                'source' => $source,
+                'source' => $sourcePath,
                 'filename' => $filename,
                 'template' => $template
             ]);
@@ -133,21 +133,21 @@ final class UploadFile
     {
         $fetcher = new PublicUrlFetcher(
             maxBytes: $maxSize,
-            accept: '*/*',
+            acceptHeader: '*/*',
             timeout: self::DOWNLOAD_TIMEOUT,
             maxRedirects: self::MAX_REDIRECTS
         );
 
-        $failure = $fetcher->download($url, $path);
+        $failureReason = $fetcher->download($url, $path);
 
-        if ($failure !== null) {
-            throw new ToolError("Couldn't fetch {$url}: {$failure}. Pass a public HTTPS URL that answers with the file itself, directly or after up to " . self::MAX_REDIRECTS . ' redirects, for a file of at most ' . F::niceSize($maxSize, false) . '.');
+        if ($failureReason !== null) {
+            throw new ToolError("Couldn't fetch {$url}: {$failureReason}. Pass a public HTTPS URL that answers with the file itself, directly or after up to " . self::MAX_REDIRECTS . ' redirects, for a file of at most ' . F::niceSize($maxSize, false) . '.');
         }
     }
 
-    private static function decode(string $data): string
+    private static function decode(string $base64Data): string
     {
-        $content = base64_decode($data, true);
+        $content = base64_decode($base64Data, true);
 
         if ($content === false) {
             throw new ToolError('`data` must be the file\'s content in base64.');

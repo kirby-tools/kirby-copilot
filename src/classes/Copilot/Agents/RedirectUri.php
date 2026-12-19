@@ -75,18 +75,18 @@ final class RedirectUri
      * Native apps listen on a random loopback port, so the port of a loopback
      * URI doesn't count (RFC 8252).
      */
-    public static function matches(string $registered, string $requested): bool
+    public static function matches(string $registeredUri, string $requestedUri): bool
     {
-        if ($registered === $requested) {
+        if ($registeredUri === $requestedUri) {
             return true;
         }
 
-        if (!self::isLoopback($registered) || !self::isLoopback($requested)) {
+        if (!self::isLoopback($registeredUri) || !self::isLoopback($requestedUri)) {
             return false;
         }
 
-        $registeredParts = parse_url($registered);
-        $requestedParts = parse_url($requested);
+        $registeredParts = parse_url($registeredUri);
+        $requestedParts = parse_url($requestedUri);
         unset($registeredParts['port'], $requestedParts['port']);
 
         return $registeredParts === $requestedParts;

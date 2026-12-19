@@ -21,9 +21,9 @@ final class ActiveContentTest extends ApiRouteTestCase
 
     #[Test]
     #[DataProvider('newMarkup')]
-    public function finds_new_active_markup(mixed $value, mixed $current = null): void
+    public function finds_new_active_markup(mixed $value, mixed $storedValue = null): void
     {
-        $this->assertNotNull(ActiveContent::refusal($value, $current));
+        $this->assertNotNull(ActiveContent::refusal($value, $storedValue));
     }
 
     public static function newMarkup(): iterable
@@ -114,9 +114,9 @@ final class ActiveContentTest extends ApiRouteTestCase
 
     #[Test]
     #[DataProvider('harmlessChanges')]
-    public function lets_harmless_changes_and_existing_markup_pass(mixed $value, mixed $current = null): void
+    public function lets_harmless_changes_and_existing_markup_pass(mixed $value, mixed $storedValue = null): void
     {
-        $this->assertNull(ActiveContent::refusal($value, $current));
+        $this->assertNull(ActiveContent::refusal($value, $storedValue));
     }
 
     public static function harmlessChanges(): iterable

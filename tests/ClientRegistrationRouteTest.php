@@ -54,9 +54,9 @@ final class ClientRegistrationRouteTest extends ApiRouteTestCase
         $response = $this->authorize($clientId, $redirectUri, $kirby);
 
         $this->assertSame(302, $response->code());
-        $pending = PendingAuthorization::find($kirby->session(), basename((string)$response->headers()['Location']));
-        $this->assertSame(['id' => $clientId, 'name' => 'Cursor', 'host' => null, 'isVerified' => false], $pending->client->toArray());
-        $this->assertSame($redirectUri, $pending->redirectUri);
+        $pendingAuthorization = PendingAuthorization::find($kirby->session(), basename((string)$response->headers()['Location']));
+        $this->assertSame(['id' => $clientId, 'name' => 'Cursor', 'host' => null, 'isVerified' => false], $pendingAuthorization->client->toArray());
+        $this->assertSame($redirectUri, $pendingAuthorization->redirectUri);
     }
 
     public static function redirectUris(): iterable

@@ -44,8 +44,8 @@ export function getResponseFormat(fieldType: string): OutputFormat {
   return FIELD_TYPE_RESPONSE_FORMAT[fieldType] ?? 'text'
 }
 
-export function isWithheldFromGenerations(copilot: unknown) {
-  return copilot === false || (isObject(copilot) && copilot.generate === false)
+export function isWithheldFromGenerations(copilotOption: unknown) {
+  return copilotOption === false || (isObject(copilotOption) && copilotOption.generate === false)
 }
 
 export function isReadableField(field: KirbyFieldProps & { copilot?: unknown }) {

@@ -24,10 +24,10 @@ export function useModelFields() {
       { silent: true },
     )
 
-    const filteredFields = Object.values(fields).filter(isReadableField)
+    const readableFields = Object.values(fields).filter(isReadableField)
 
-    modelFieldsCache.set(cacheKey, filteredFields)
-    return filteredFields
+    modelFieldsCache.set(cacheKey, readableFields)
+    return readableFields
   }
 
   async function getWritableFields() {

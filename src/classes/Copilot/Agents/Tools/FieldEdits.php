@@ -26,10 +26,10 @@ final class FieldEdits
     private Fields|null $form = null;
 
     /** @var list<array{edit: int, id: string, columns?: list<array{id: string, blocks: list<string>}>}> */
-    private array $inserted = [];
+    private array $insertedItems = [];
 
     /** @var array<string, string> The id of the item last placed after each id, keyed by that id */
-    private array $placedAfter = [];
+    private array $lastPlacedIds = [];
 
     private function __construct(
         private readonly ContentDigest $digest
@@ -65,7 +65,7 @@ final class FieldEdits
             }
         }
 
-        return ['values' => [...$input, ...$values], 'inserted' => $fieldEdits->inserted];
+        return ['values' => [...$input, ...$values], 'inserted' => $fieldEdits->insertedItems];
     }
 
     private function edit(array $edit, int $number, string $name, mixed $value): mixed
@@ -77,7 +77,7 @@ final class FieldEdits
         }
 
         if ($operation === 'replace') {
-            return $this->replace($name, $value, self::string($edit, 'old'), self::string($edit, 'new', allowEmpty: true), isset($edit['id']) ? self::string($edit, 'id') : null);
+            return $this->replace($name, $value, self::string($edit, 'old'), self::string($edit, 'new', isEmptyAllowed: true), isset($edit['id']) ? self::string($edit, 'id') : null);
         }
 
         $field = $this->digest->fields[$name] ?? null;
@@ -88,7 +88,7 @@ final class FieldEdits
 
         if (in_array($operation, ['move', 'remove'], true)) {
             // A moved or removed item no longer marks the place after its id.
-            $this->placedAfter = array_diff($this->placedAfter, [self::string($edit, 'id')]);
+            $this->lastPlacedIds = array_diff($this->lastPlacedIds, [self::string($edit, 'id')]);
         }
 
         return match ($operation) {
@@ -114,26 +114,26 @@ final class FieldEdits
         $field = $this->digest->fields[$name] ?? null;
 
         if ($field === null) {
-            [, $ignored] = FieldInput::split($this->digest, [$name => null]);
+            [, $ignoredFields] = FieldInput::split($this->digest, [$name => null]);
 
-            throw new ToolError("{$name}: {$ignored[0]['reason']}");
+            throw new ToolError("{$name}: {$ignoredFields[0]['reason']}");
         }
 
         return $this->digest->values([$field])[$name];
     }
 
-    private function replace(string $name, mixed $value, string $old, string $new, string|null $id): mixed
+    private function replace(string $name, mixed $value, string $oldText, string $newText, string|null $id): mixed
     {
         $field = $this->digest->fields[$name] ?? ['name' => $name, 'type' => 'text'];
-        $count = 0;
-        $replaceText = function (string $text) use ($old, $new, &$count) {
-            $text = str_replace($old, $new, $text, $replacements);
-            $count += $replacements;
+        $replacementCount = 0;
+        $replaceText = function (string $text) use ($oldText, $newText, &$replacementCount) {
+            $text = str_replace($oldText, $newText, $text, $replacements);
+            $replacementCount += $replacements;
 
             return $text;
         };
         // Leaves out ids, references, and choices.
-        $replace = fn (array $field, mixed $value) => match (true) {
+        $replaceInValue = fn (array $field, mixed $value) => match (true) {
             FieldDigest::isTextless($field) => $value,
             is_string($value) => $replaceText($value),
             $field['type'] === 'entries' && is_array($value) => array_map(fn (mixed $entry) => is_string($entry) ? $replaceText($entry) : $entry, $value),
@@ -145,20 +145,20 @@ final class FieldEdits
         }
 
         if ($id === null) {
-            $where = $name;
-            $value = $this->digest->map($field, $value, $replace);
+            $searchedPlace = $name;
+            $value = $this->digest->map($field, $value, $replaceInValue);
         } elseif (!is_array($value)) {
             throw new ToolError("{$name} holds no blocks. Leave out `id`.");
         } else {
             $item = $this->locate($field, $value, $id, ['block']);
-            $where = "the block {$id} of {$name}";
-            $value = self::replaceAt($value, $item['path'], $this->digest->mapBlock($item['parentField'], $item['value'], $replace));
+            $searchedPlace = "the block {$id} of {$name}";
+            $value = self::replaceAt($value, $item['path'], $this->digest->mapBlock($item['parentField'], $item['value'], $replaceInValue));
         }
 
-        if ($count !== 1) {
-            throw new ToolError($count === 0
-                ? "`old` doesn't occur in {$where}. get_content returns its current value."
-                : "`old` occurs {$count} times in {$where}. Make it longer" . ($id === null && in_array($field['type'], ['blocks', 'layout'], true) ? ', or pass the `id` of its block,' : '') . ' so it occurs once.');
+        if ($replacementCount !== 1) {
+            throw new ToolError($replacementCount === 0
+                ? "`old` doesn't occur in {$searchedPlace}. get_content returns its current value."
+                : "`old` occurs {$replacementCount} times in {$searchedPlace}. Make it longer" . ($id === null && in_array($field['type'], ['blocks', 'layout'], true) ? ', or pass the `id` of its block,' : '') . ' so it occurs once.');
         }
 
         return $value;
@@ -193,14 +193,14 @@ final class FieldEdits
         }
 
         $this->refuseSharedFields([$name => $edit['value']], $subFields);
-        $sent = $this->digest->mapFields($subFields, [$name => $edit['value']], FieldInput::paragraph(...));
+        $sentValues = $this->digest->mapFields($subFields, [$name => $edit['value']], FieldInput::paragraph(...));
         $kirbyField = $this->kirbyField($field['name'], $item['steps']);
         $form = $isBlock ? $kirbyField->form($kirbyField->fields($target['type'])) : $kirbyField->attrsForm();
-        $form->submit(input: $sent);
-        FieldInput::refuseDropped($form, $sent, $subFields);
+        $form->submit(input: $sentValues);
+        FieldInput::refuseDropped($form, $sentValues, $subFields);
 
         $key = $isBlock ? 'content' : 'attrs';
-        $target[$key] = [...($target[$key] ?? []), ...$sent];
+        $target[$key] = [...($target[$key] ?? []), ...$sentValues];
 
         return self::replaceAt($value, $item['path'], $target);
     }
@@ -212,10 +212,10 @@ final class FieldEdits
 
         if ($place['kind'] === 'layout') {
             $item = $this->newLayoutRow($place['parentField'], $kirbyField, $edit);
-            $this->inserted[] = ['edit' => $number, 'id' => $item['id'], 'columns' => array_map(fn (array $column) => ['id' => $column['id'], 'blocks' => array_column($column['blocks'], 'id')], $item['columns'])];
+            $this->insertedItems[] = ['edit' => $number, 'id' => $item['id'], 'columns' => array_map(fn (array $column) => ['id' => $column['id'], 'blocks' => array_column($column['blocks'], 'id')], $item['columns'])];
         } else {
             $item = $this->newBlock($place['parentField'], $kirbyField, self::string($edit, 'type'), self::content($edit));
-            $this->inserted[] = ['edit' => $number, 'id' => $item['id']];
+            $this->insertedItems[] = ['edit' => $number, 'id' => $item['id']];
         }
 
         $this->notePlacedAfter($edit, $item['id']);
@@ -258,7 +258,7 @@ final class FieldEdits
         foreach (['after', 'before'] as $key) {
             if (isset($edit[$key])) {
                 $id = self::string($edit, $key);
-                $item = $this->locate($field, $value, $key === 'after' ? $this->placedAfter[$id] ?? $id : $id, ['block', 'layout']);
+                $item = $this->locate($field, $value, $key === 'after' ? $this->lastPlacedIds[$id] ?? $id : $id, ['block', 'layout']);
                 $index = array_pop($item['path']);
 
                 return [...$item, 'index' => $key === 'after' ? $index + 1 : $index];
@@ -283,7 +283,7 @@ final class FieldEdits
     private function notePlacedAfter(array $edit, string $id): void
     {
         if (isset($edit['after'])) {
-            $this->placedAfter[self::string($edit, 'after')] = $id;
+            $this->lastPlacedIds[self::string($edit, 'after')] = $id;
         }
     }
 
@@ -412,10 +412,10 @@ final class FieldEdits
     private static function refuseUnknownNames(array $content, array $fields, string $subject): void
     {
         $names = array_column($fields, 'name');
-        $unknown = array_diff(array_map('strtolower', array_keys($content)), $names);
+        $unknownNames = array_diff(array_map('strtolower', array_keys($content)), $names);
 
-        if ($unknown !== []) {
-            throw new ToolError("{$subject} has no field " . implode(', ', $unknown) . '. Its fields: ' . ($names === [] ? 'none' : implode(', ', $names)) . '.');
+        if ($unknownNames !== []) {
+            throw new ToolError("{$subject} has no field " . implode(', ', $unknownNames) . '. Its fields: ' . ($names === [] ? 'none' : implode(', ', $names)) . '.');
         }
     }
 
@@ -469,12 +469,12 @@ final class FieldEdits
         return $content;
     }
 
-    private static function string(array $edit, string $key, bool $allowEmpty = false): string
+    private static function string(array $edit, string $key, bool $isEmptyAllowed = false): string
     {
         $value = $edit[$key] ?? null;
 
-        if (!is_string($value) || (!$allowEmpty && $value === '')) {
-            throw new ToolError("`{$key}` must be " . ($allowEmpty ? 'a string' : 'a non-empty string') . '.');
+        if (!is_string($value) || (!$isEmptyAllowed && $value === '')) {
+            throw new ToolError("`{$key}` must be " . ($isEmptyAllowed ? 'a string' : 'a non-empty string') . '.');
         }
 
         return $value;

@@ -55,7 +55,7 @@ final class FindFiles
 
         $template = $arguments->string('template');
         $type = $arguments->oneOf('type', array_keys(F::$types));
-        $missing = $arguments->string('missing');
+        $missingFieldName = $arguments->string('missing');
         $hasChanges = $arguments->boolean('hasChanges');
         $hasTranslation = $arguments->boolean('hasTranslation');
         $query = $arguments->string('query');
@@ -74,15 +74,15 @@ final class FindFiles
 
         $files = $files->filter(fn (File $file) => $file->isListable());
 
-        if ($missing !== null && $files->filter(fn (File $file) => $file->blueprint()->field($missing) !== null)->count() === 0 && $files->count() > 0) {
+        if ($missingFieldName !== null && $files->filter(fn (File $file) => $file->blueprint()->field($missingFieldName) !== null)->count() === 0 && $files->count() > 0) {
             $names = array_unique(array_merge(...$files->values(fn (File $file) => array_keys($file->blueprint()->fields()))));
-            throw new ToolError("No file here has the field {$missing}. Their fields: " . (implode(', ', $names) ?: 'none') . '.');
+            throw new ToolError("No file here has the field {$missingFieldName}. Their fields: " . (implode(', ', $names) ?: 'none') . '.');
         }
 
         $files = $files->filter(fn (File $file) =>
             ($template === null || $file->template() === $template) &&
             ($type === null || $file->type() === $type) &&
-            ($missing === null || ($file->blueprint()->field($missing) !== null && ContentVersion::source($file, $language)->content($language)->get($missing)->isEmpty())) &&
+            ($missingFieldName === null || ($file->blueprint()->field($missingFieldName) !== null && ContentVersion::source($file, $language)->content($language)->get($missingFieldName)->isEmpty())) &&
             ($hasChanges === null || $file->version('changes')->exists($changesLanguage) === $hasChanges) &&
             ($hasTranslation === null || ContentVersion::hasTranslation(ContentVersion::source($file, $language), $language) === $hasTranslation));
 

@@ -142,7 +142,7 @@ function createSuggestionPlugin(mark: CopilotSuggestionsMark): PluginSpec<Sugges
       init() {
         return { ...EMPTY_PLUGIN_STATE }
       },
-      apply(tr, value) {
+      apply(tr, pluginState) {
         const meta = tr.getMeta(SUGGESTION_PLUGIN_NAME) as SuggestionMeta | undefined
 
         if (meta) {
@@ -180,7 +180,7 @@ function createSuggestionPlugin(mark: CopilotSuggestionsMark): PluginSpec<Sugges
           return { ...EMPTY_PLUGIN_STATE }
         }
 
-        return value
+        return pluginState
       },
     },
 
@@ -189,7 +189,7 @@ function createSuggestionPlugin(mark: CopilotSuggestionsMark): PluginSpec<Sugges
       // not the shortcut, which stays available on demand.
       triggerHandles.set(editorView, () => {
         clearTimeout(debounceTimer)
-        generateSuggestion(editorView, { includeSuffix: true })
+        generateSuggestion(editorView, { shouldIncludeSuffix: true })
       })
 
       if (suggestionConfig === undefined) {
@@ -240,7 +240,7 @@ function createSuggestionPlugin(mark: CopilotSuggestionsMark): PluginSpec<Sugges
         const pluginState = getSuggestionState(state)
 
         if (pluginState?.isLoading && !pluginState?.suggestion && pluginState.position !== null) {
-          const loader = Decoration.widget(
+          const loadingIndicator = Decoration.widget(
             pluginState.position,
             () => {
               const span = document.createElement('span')
@@ -249,7 +249,7 @@ function createSuggestionPlugin(mark: CopilotSuggestionsMark): PluginSpec<Sugges
             },
             { side: 1 },
           )
-          return DecorationSet.create(state.doc, [loader])
+          return DecorationSet.create(state.doc, [loadingIndicator])
         }
 
         if (pluginState?.suggestion && pluginState.position !== null) {
@@ -283,7 +283,7 @@ function createSuggestionPlugin(mark: CopilotSuggestionsMark): PluginSpec<Sugges
     },
   }
 
-  async function generateSuggestion(view: EditorView, { includeSuffix = false } = {}) {
+  async function generateSuggestion(view: EditorView, { shouldIncludeSuffix = false } = {}) {
     // Loaded first: a request that started while the asset loaded is aborted below.
     try {
       editorModule ??= await loadEditorModule()
@@ -300,7 +300,7 @@ function createSuggestionPlugin(mark: CopilotSuggestionsMark): PluginSpec<Sugges
     const position = state.selection.head
 
     const { prefix, suffix } = getCursorContext(state, {
-      suffixLength: includeSuffix ? SUGGESTION_SUFFIX_LENGTH : 0,
+      suffixLength: shouldIncludeSuffix ? SUGGESTION_SUFFIX_LENGTH : 0,
     })
     if (!prefix.trim()) return
 
@@ -409,9 +409,9 @@ function getCursorContext(
   } = {},
 ) {
   const { $head } = state.selection
-  const cursorPos = $head.pos
+  const cursorPosition = $head.pos
 
-  const prefix = state.doc.textBetween(0, cursorPos, '\n\n').slice(-prefixLength)
+  const prefix = state.doc.textBetween(0, cursorPosition, '\n\n').slice(-prefixLength)
 
   const blockText = $head.parent.textContent
   const offset = $head.parentOffset

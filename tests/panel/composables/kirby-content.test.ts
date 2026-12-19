@@ -35,18 +35,18 @@ describe('getItemSchema', () => {
 describe('createValueNormalizer', () => {
   const text = field({ type: 'text', name: 'text', label: 'Text' })
   const body = blocksField('body', { text: { text } })
-  const partial = (): Partial<KirbyBlock>[] => [{ type: 'text' }, { type: 'text' }]
+  const partialBlocks = (): Partial<KirbyBlock>[] => [{ type: 'text' }, { type: 'text' }]
 
   it('gives the block at a position the same ID in every partial of a run', () => {
     const normalizeValue = createValueNormalizer()
 
-    const first = normalizeValue(body, partial())
-    const second = normalizeValue(body, partial())
-    const [otherField] = normalizeValue(blocksField('intro', { text: { text } }), partial())
+    const firstBlocks = normalizeValue(body, partialBlocks())
+    const secondBlocks = normalizeValue(body, partialBlocks())
+    const [otherField] = normalizeValue(blocksField('intro', { text: { text } }), partialBlocks())
 
-    expect(second.map((block) => block.id)).toEqual(first.map((block) => block.id))
-    expect(first[1]!.id).not.toBe(first[0]!.id)
-    expect(otherField!.id).not.toBe(first[0]!.id)
+    expect(secondBlocks.map((block) => block.id)).toEqual(firstBlocks.map((block) => block.id))
+    expect(firstBlocks[1]!.id).not.toBe(firstBlocks[0]!.id)
+    expect(otherField!.id).not.toBe(firstBlocks[0]!.id)
   })
 
   it('gives a layout, its columns, and their blocks the same IDs in every partial of a run', () => {
@@ -55,32 +55,34 @@ describe('createValueNormalizer', () => {
     const layouts = () =>
       [{ columns: [{ blocks: [{ type: 'text' }] }, { blocks: [] }] }] as unknown as [KirbyLayout]
 
-    const [first] = normalizeValue(layout, layouts())
-    const [second] = normalizeValue(layout, layouts())
+    const [firstLayout] = normalizeValue(layout, layouts())
+    const [secondLayout] = normalizeValue(layout, layouts())
 
-    expect(second.id).toBe(first.id)
-    expect(second.columns.map((column) => column.id)).toEqual(
-      first.columns.map((column) => column.id),
+    expect(secondLayout.id).toBe(firstLayout.id)
+    expect(secondLayout.columns.map((column) => column.id)).toEqual(
+      firstLayout.columns.map((column) => column.id),
     )
-    expect(second.columns[0]!.blocks[0]!.id).toBe(first.columns[0]!.blocks[0]!.id)
-    expect(new Set([first.id, ...first.columns.map((column) => column.id)]).size).toBe(3)
+    expect(secondLayout.columns[0]!.blocks[0]!.id).toBe(firstLayout.columns[0]!.blocks[0]!.id)
+    expect(new Set([firstLayout.id, ...firstLayout.columns.map((column) => column.id)]).size).toBe(
+      3,
+    )
   })
 
   it('starts a new session with new IDs', () => {
-    const [first] = createValueNormalizer()(body, partial())
-    const [second] = createValueNormalizer()(body, partial())
+    const [firstBlock] = createValueNormalizer()(body, partialBlocks())
+    const [secondBlock] = createValueNormalizer()(body, partialBlocks())
 
-    expect(second!.id).not.toBe(first!.id)
+    expect(secondBlock!.id).not.toBe(firstBlock!.id)
   })
 
   it('gives the blocks in a row of a structure field and in an object field their IDs', () => {
     const normalizeValue = createValueNormalizer()
 
     const rows = normalizeValue(structureField('faq', { body }), [
-      { body: partial() },
-      { body: partial() },
+      { body: partialBlocks() },
+      { body: partialBlocks() },
     ])
-    const object = normalizeValue(objectField('teaser', { body }), { body: partial() })
+    const object = normalizeValue(objectField('teaser', { body }), { body: partialBlocks() })
 
     const blocks = [...rows.flatMap((row) => row.body), ...object.body]
     expect(new Set(blocks.map((block) => block.id)).size).toBe(6)
@@ -139,7 +141,7 @@ describe('createValueNormalizer', () => {
     const sections = blocksField('sections', { accordion: { body } })
 
     const [block] = normalizeValue(sections, [
-      { type: 'accordion', content: { body: partial() } },
+      { type: 'accordion', content: { body: partialBlocks() } },
       // A partial may end before the content of a block.
       { type: 'accordion' },
     ] as Partial<KirbyBlock>[])

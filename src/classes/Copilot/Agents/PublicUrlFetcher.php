@@ -47,7 +47,7 @@ final class PublicUrlFetcher implements ClientMetadataFetcher
     public function __construct(
         private readonly Closure|null $resolve = null,
         private readonly int $maxBytes = 10 * 1024,
-        private readonly string $accept = 'application/json',
+        private readonly string $acceptHeader = 'application/json',
         private readonly int $timeout = 5,
         private readonly int $maxRedirects = 0
     ) {
@@ -174,9 +174,9 @@ final class PublicUrlFetcher implements ClientMetadataFetcher
 
         $headers = [];
         $bytes = 0;
-        $handle = curl_init($url);
+        $curlHandle = curl_init($url);
 
-        curl_setopt_array($handle, [
+        curl_setopt_array($curlHandle, [
             CURLOPT_RESOLVE => ["{$host}:{$port}:" . (str_contains($ip, ':') ? "[{$ip}]" : $ip)],
             // A proxy from the environment would connect past the checked address.
             CURLOPT_PROXY => '',
@@ -184,10 +184,10 @@ final class PublicUrlFetcher implements ClientMetadataFetcher
             CURLOPT_FOLLOWLOCATION => false,
             CURLOPT_CONNECTTIMEOUT => self::CONNECT_TIMEOUT,
             CURLOPT_TIMEOUT_MS => $timeoutMs,
-            CURLOPT_HTTPHEADER => ["Accept: {$this->accept}"],
+            CURLOPT_HTTPHEADER => ["Accept: {$this->acceptHeader}"],
             // Some hosts, like Wikimedia's, refuse a request without one.
             CURLOPT_USERAGENT => 'Kirby Copilot (+' . App::instance()->site()->url() . ')',
-            CURLOPT_HEADERFUNCTION => function ($handle, string $header) use (&$headers) {
+            CURLOPT_HEADERFUNCTION => function ($curlHandle, string $header) use (&$headers) {
                 $parts = explode(':', $header, 2);
 
                 if (count($parts) === 2) {
@@ -197,7 +197,7 @@ final class PublicUrlFetcher implements ClientMetadataFetcher
                 return strlen($header);
             },
             // Returning less than the chunk length aborts the transfer.
-            CURLOPT_WRITEFUNCTION => function ($handle, string $chunk) use ($stream, &$bytes) {
+            CURLOPT_WRITEFUNCTION => function ($curlHandle, string $chunk) use ($stream, &$bytes) {
                 $bytes += strlen($chunk);
 
                 return $bytes > $this->maxBytes ? 0 : (int)fwrite($stream, $chunk);
@@ -208,18 +208,18 @@ final class PublicUrlFetcher implements ClientMetadataFetcher
         $systemCaInfo = ini_get('curl.cainfo');
 
         if ($systemCaInfo === false || $systemCaInfo === '' || !@is_file($systemCaInfo)) {
-            curl_setopt($handle, CURLOPT_CAINFO, App::instance()->root('kirby') . '/cacert.pem');
+            curl_setopt($curlHandle, CURLOPT_CAINFO, App::instance()->root('kirby') . '/cacert.pem');
         }
 
-        if (curl_exec($handle) === false) {
+        if (curl_exec($curlHandle) === false) {
             return $bytes > $this->maxBytes ? 'the file is larger than the limit' : 'the connection failed';
         }
 
         // The `Location` header, resolved against the URL as a client following it would.
-        $location = curl_getinfo($handle, CURLINFO_REDIRECT_URL);
+        $location = curl_getinfo($curlHandle, CURLINFO_REDIRECT_URL);
 
         return [
-            'status' => curl_getinfo($handle, CURLINFO_RESPONSE_CODE),
+            'status' => curl_getinfo($curlHandle, CURLINFO_RESPONSE_CODE),
             'headers' => $headers,
             'location' => is_string($location) && $location !== '' ? $location : null
         ];
@@ -241,20 +241,20 @@ final class PublicUrlFetcher implements ClientMetadataFetcher
 
     private static function isPublicIp(string $ip): bool
     {
-        $packed = @inet_pton($ip);
+        $packedIp = @inet_pton($ip);
 
-        if ($packed === false) {
+        if ($packedIp === false) {
             return false;
         }
 
-        $ipv4 = strlen($packed) === 16 ? self::embeddedIpv4($packed) : null;
+        $ipv4 = strlen($packedIp) === 16 ? self::embeddedIpv4($packedIp) : null;
 
         if ($ipv4 !== null) {
             return self::isPublicIp(inet_ntop($ipv4));
         }
 
         foreach (self::NON_PUBLIC_RANGES as $range) {
-            if (self::isInRange($packed, $range)) {
+            if (self::isInRange($packedIp, $range)) {
                 return false;
             }
         }
@@ -266,29 +266,29 @@ final class PublicUrlFetcher implements ClientMetadataFetcher
      * Returns the IPv4 address an IPv6 address reaches: IPv4-mapped
      * (::ffff:0:0/96), NAT64 (64:ff9b::/96), or 6to4 (2002::/16).
      */
-    private static function embeddedIpv4(string $packed): string|null
+    private static function embeddedIpv4(string $packedIp): string|null
     {
         return match (true) {
-            str_starts_with($packed, str_repeat("\0", 10) . "\xff\xff"),
-            str_starts_with($packed, "\x00\x64\xff\x9b" . str_repeat("\0", 8)) => substr($packed, 12),
-            str_starts_with($packed, "\x20\x02") => substr($packed, 2, 4),
+            str_starts_with($packedIp, str_repeat("\0", 10) . "\xff\xff"),
+            str_starts_with($packedIp, "\x00\x64\xff\x9b" . str_repeat("\0", 8)) => substr($packedIp, 12),
+            str_starts_with($packedIp, "\x20\x02") => substr($packedIp, 2, 4),
             default => null
         };
     }
 
-    private static function isInRange(string $packed, string $range): bool
+    private static function isInRange(string $packedIp, string $range): bool
     {
         [$network, $bits] = explode('/', $range);
         $packedNetwork = inet_pton($network);
 
-        if (strlen($packedNetwork) !== strlen($packed)) {
+        if (strlen($packedNetwork) !== strlen($packedIp)) {
             return false;
         }
 
         $prefixBytes = intdiv((int)$bits, 8);
         $mask = (0xff << (8 - (int)$bits % 8)) & 0xff;
 
-        return strncmp($packed, $packedNetwork, $prefixBytes) === 0 &&
-            ($mask === 0 || (ord($packed[$prefixBytes]) & $mask) === (ord($packedNetwork[$prefixBytes]) & $mask));
+        return strncmp($packedIp, $packedNetwork, $prefixBytes) === 0 &&
+            ($mask === 0 || (ord($packedIp[$prefixBytes]) & $mask) === (ord($packedNetwork[$prefixBytes]) & $mask));
     }
 }

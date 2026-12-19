@@ -154,24 +154,24 @@ const FIELD_TYPE_TO_SCHEMA: Record<string, SchemaBuilder> = {
   },
 
   entries: (field) => {
-    const _field = field as KirbyEntriesFieldProps
-    const innerField = _field.field
+    const entriesField = field as KirbyEntriesFieldProps
+    const innerField = entriesField.field
 
-    const tempField: KirbyFieldProps = {
+    const entryField: KirbyFieldProps = {
       ...innerField,
       name: 'entry',
       label: field.label || 'Entry',
     }
 
-    const innerSchema = FIELD_TYPE_TO_SCHEMA[innerField.type]!(tempField)
+    const innerSchema = FIELD_TYPE_TO_SCHEMA[innerField.type]!(entryField)
     if (!innerSchema) return
 
     let arraySchema = z.array(
-      innerSchema.describe([innerSchema.description, ...describeLimits(tempField)].join('\n')),
+      innerSchema.describe([innerSchema.description, ...describeLimits(entryField)].join('\n')),
     )
 
-    if (_field.min != null) arraySchema = arraySchema.min(_field.min)
-    if (_field.max != null) arraySchema = arraySchema.max(_field.max)
+    if (entriesField.min != null) arraySchema = arraySchema.min(entriesField.min)
+    if (entriesField.max != null) arraySchema = arraySchema.max(entriesField.max)
 
     return arraySchema.describe(`"${field.label}", ${fieldHints.entries}`)
   },
@@ -305,13 +305,15 @@ function describeFormatting(field: KirbyWriterFieldProps | KirbyListFieldProps):
 }
 
 /** Returns the names a `marks` or `nodes` prop allows, or nothing when it allows all. */
-function resolveExtensions(prop: KirbyWriterFieldProps['marks']): string[] | undefined {
-  if (prop == null || prop === true) return
-  if (prop === false) return []
+function resolveExtensions(extensionsOption: KirbyWriterFieldProps['marks']): string[] | undefined {
+  if (extensionsOption == null || extensionsOption === true) return
+  if (extensionsOption === false) return []
 
-  const names = Array.isArray(prop)
-    ? prop
-    : Object.keys(prop).filter((name) => prop[name as keyof typeof prop] !== false)
+  const names = Array.isArray(extensionsOption)
+    ? extensionsOption
+    : Object.keys(extensionsOption).filter(
+        (name) => extensionsOption[name as keyof typeof extensionsOption] !== false,
+      )
 
   return names.filter((name) => name !== 'clear')
 }

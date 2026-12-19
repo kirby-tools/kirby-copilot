@@ -100,9 +100,9 @@ final class CopilotFieldTest extends ApiRouteTestCase
             ]]],
             'site' => ['children' => [['slug' => 'test']]]
         ]);
-        $disabledIn = fn (string $language) => Form::for($app->page('test'), $language)->fields()->toProps()['copilot']['disabled'] ?? false;
+        $isDisabledIn = fn (string $language) => Form::for($app->page('test'), $language)->fields()->toProps()['copilot']['disabled'] ?? false;
 
-        $this->assertSame([false, true], [$disabledIn('en'), $disabledIn('de')]);
+        $this->assertSame([false, true], [$isDisabledIn('en'), $isDisabledIn('de')]);
     }
 
     #[Test]

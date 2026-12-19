@@ -284,11 +284,11 @@ final class PrepareChangesToolTest extends McpToolTestCase
         $sentences = str_repeat('An unchanged sentence. ', 30);
         self::writeContent('notes/first/note.txt', ['Title' => 'First note', 'Text' => $sentences . 'Old middle. ' . $sentences, 'Uuid' => 'first-uuid']);
 
-        $changed = $this->prepare(['text' => $sentences . 'New middle. ' . $sentences])['changed'][0];
+        $changedField = $this->prepare(['text' => $sentences . 'New middle. ' . $sentences])['changed'][0];
 
-        $this->assertStringStartsWith('…', $changed['before']);
-        $this->assertStringContainsString('Old middle.', $changed['before']);
-        $this->assertStringContainsString('New middle.', $changed['after']);
+        $this->assertStringStartsWith('…', $changedField['before']);
+        $this->assertStringContainsString('Old middle.', $changedField['before']);
+        $this->assertStringContainsString('New middle.', $changedField['after']);
     }
 
     #[Test]
@@ -473,11 +473,11 @@ final class PrepareChangesToolTest extends McpToolTestCase
             'Uuid' => 'first-uuid'
         ]);
 
-        $inBlocks = $this->editResult([['operation' => 'replace', 'field' => 'body', 'old' => 'Hi', 'new' => 'Hey']]);
-        $inStructure = $this->editResult([['operation' => 'replace', 'field' => 'links', 'old' => 'example.com', 'new' => 'example.org']]);
+        $blocksEditResult = $this->editResult([['operation' => 'replace', 'field' => 'body', 'old' => 'Hi', 'new' => 'Hey']]);
+        $structureEditResult = $this->editResult([['operation' => 'replace', 'field' => 'links', 'old' => 'example.com', 'new' => 'example.org']]);
 
-        $this->assertSame('edit 1: `old` occurs 2 times in body. Make it longer, or pass the `id` of its block, so it occurs once.', $inBlocks['content'][0]['text']);
-        $this->assertSame('edit 1: `old` occurs 2 times in links. Make it longer so it occurs once.', $inStructure['content'][0]['text']);
+        $this->assertSame('edit 1: `old` occurs 2 times in body. Make it longer, or pass the `id` of its block, so it occurs once.', $blocksEditResult['content'][0]['text']);
+        $this->assertSame('edit 1: `old` occurs 2 times in links. Make it longer so it occurs once.', $structureEditResult['content'][0]['text']);
     }
 
     #[Test]
@@ -710,9 +710,9 @@ final class PrepareChangesToolTest extends McpToolTestCase
     #[Test]
     #[TestWith([['red', 'blue'], ['red', 'old'], ['red', 'blue', 'old']], 'named options')]
     #[TestWith([[1, 2], [1, 3], [1, 2, 3]], 'numbered options')]
-    public function adds_an_option_to_a_nested_field_that_holds_one_the_blueprint_dropped(array $options, array $stored, array $sent): void
+    public function adds_an_option_to_a_nested_field_that_holds_one_the_blueprint_dropped(array $options, array $storedMarks, array $sentMarks): void
     {
-        $result = $this->prepareMarks($options, $stored, $sent);
+        $result = $this->prepareMarks($options, $storedMarks, $sentMarks);
 
         $this->assertFalse($result['isError'], $result['content'][0]['text']);
         $this->assertSame(['card'], array_column($result['structuredContent']['changed'], 'name'));
@@ -917,12 +917,12 @@ final class PrepareChangesToolTest extends McpToolTestCase
     /**
      * Sends the marks of a card that stores some already.
      */
-    private function prepareMarks(array $options, array $stored, array $sent): array
+    private function prepareMarks(array $options, array $storedMarks, array $sentMarks): array
     {
         $props = $this->props(['blueprints' => ['pages/note' => ['fields' => ['card' => ['type' => 'object', 'fields' => ['marks' => ['type' => 'checkboxes', 'options' => $options]]]]]]]);
-        self::writeContent('notes/first/note.txt', ['Title' => 'First note', 'Card' => Yaml::encode(['marks' => $stored])]);
+        self::writeContent('notes/first/note.txt', ['Title' => 'First note', 'Card' => Yaml::encode(['marks' => $storedMarks])]);
 
-        return $this->callTool('prepare_changes', ['model' => 'notes/first', 'etag' => $this->read(props: $props)['etag'], 'fields' => ['card' => ['marks' => $sent]]], $props);
+        return $this->callTool('prepare_changes', ['model' => 'notes/first', 'etag' => $this->read(props: $props)['etag'], 'fields' => ['card' => ['marks' => $sentMarks]]], $props);
     }
 
     private function props(array $props = []): array

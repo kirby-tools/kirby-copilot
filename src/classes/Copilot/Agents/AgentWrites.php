@@ -40,8 +40,8 @@ final class AgentWrites
 
         return self::lock(function () use ($model, $language, $etag, $write) {
             if ($etag !== ContentVersion::etag($model, $language)) {
-                $read = App::instance()->multilang() ? "get_content with `language` \"{$language->code()}\"" : 'get_content';
-                throw new ToolError("The content changed since your etag. Read it again with {$read} and base the call on what it holds now.");
+                $readCall = App::instance()->multilang() ? "get_content with `language` \"{$language->code()}\"" : 'get_content';
+                throw new ToolError("The content changed since your etag. Read it again with {$readCall} and base the call on what it holds now.");
             }
 
             $result = $write();

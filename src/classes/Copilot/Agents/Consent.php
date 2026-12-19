@@ -19,10 +19,10 @@ final class Consent
     public static function view(App $kirby, string $id): array
     {
         $user = $kirby->user();
-        $pending = PendingAuthorization::find($kirby->session(), $id);
-        $carriedPermissions = $pending !== null ? self::latestPermissionsOf($user, $pending->client) : null;
+        $pendingAuthorization = PendingAuthorization::find($kirby->session(), $id);
+        $carriedPermissions = $pendingAuthorization !== null ? self::latestPermissionsOf($user, $pendingAuthorization->client) : null;
         $requestedValues = ConnectionPermission::values(self::requestedBeyond(
-            $pending?->requestedPermissions ?? [],
+            $pendingAuthorization?->requestedPermissions ?? [],
             $carriedPermissions ?? ConnectionPermission::defaults()
         ));
         $options = array_map(
@@ -39,10 +39,10 @@ final class Consent
                 'id' => $id,
                 'site' => Agents::siteName(),
                 'account' => $user->email(),
-                'client' => $pending?->client->toArray(),
-                'redirect' => $pending !== null ? self::describeRedirect($pending->redirectUri) : null,
+                'client' => $pendingAuthorization?->client->toArray(),
+                'redirect' => $pendingAuthorization !== null ? self::describeRedirect($pendingAuthorization->redirectUri) : null,
                 'permissions' => $options,
-                'defaultPermissions' => ConnectionPermission::values($carriedPermissions ?? self::defaultPermissions($user, $pending?->requestedPermissions))
+                'defaultPermissions' => ConnectionPermission::values($carriedPermissions ?? self::defaultPermissions($user, $pendingAuthorization?->requestedPermissions))
             ]
         ];
     }
@@ -62,37 +62,37 @@ final class Consent
         }
 
         $session = $kirby->session();
-        $pending = PendingAuthorization::find($session, $id);
+        $pendingAuthorization = PendingAuthorization::find($session, $id);
 
-        if ($pending === null) {
+        if ($pendingAuthorization === null) {
             throw new NotFoundException(message: I18n::translate('johannschopplich.copilot.agents.authorize.expired'));
         }
 
         if (!$isApproved) {
-            $pending->remove($session);
-            return self::authorizationResponse($pending, ['error' => 'access_denied']);
+            $pendingAuthorization->remove($session);
+            return self::authorizationResponse($pendingAuthorization, ['error' => 'access_denied']);
         }
 
         $code = ConnectionStore::for($user)->create(
-            $pending->client,
-            $pending->redirectUri,
+            $pendingAuthorization->client,
+            $pendingAuthorization->redirectUri,
             Agents::mcpUrl(),
             ConnectionPermission::chosenBy($user, $permissionValues),
-            $pending->codeChallenge
+            $pendingAuthorization->codeChallenge
         );
-        $pending->remove($session);
+        $pendingAuthorization->remove($session);
 
-        return self::authorizationResponse($pending, ['code' => $code->value]);
+        return self::authorizationResponse($pendingAuthorization, ['code' => $code->value]);
     }
 
     /**
      * Builds the client's redirect URI with the result, the client's
      * `state`, and the issuer (RFC 9207).
      */
-    private static function authorizationResponse(PendingAuthorization $pending, array $parameters): string
+    private static function authorizationResponse(PendingAuthorization $pendingAuthorization, array $parameters): string
     {
-        return RedirectUri::withParameters($pending->redirectUri, array_filter(
-            [...$parameters, 'state' => $pending->state, 'iss' => Agents::issuer()],
+        return RedirectUri::withParameters($pendingAuthorization->redirectUri, array_filter(
+            [...$parameters, 'state' => $pendingAuthorization->state, 'iss' => Agents::issuer()],
             fn (string|null $value) => $value !== null
         ));
     }

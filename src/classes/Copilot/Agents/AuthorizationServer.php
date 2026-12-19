@@ -103,11 +103,11 @@ final class AuthorizationServer
             return self::errorPage($error);
         }
 
-        $pending = PendingAuthorization::create($client, $redirectUri, $state, $codeChallenge, $requestedPermissions);
-        $pending->store($this->kirby->session());
+        $pendingAuthorization = PendingAuthorization::create($client, $redirectUri, $state, $codeChallenge, $requestedPermissions);
+        $pendingAuthorization->store($this->kirby->session());
 
         // The id goes in the path: the Panel drops the query string after login.
-        return Response::redirect($this->kirby->url('panel') . '/copilot-agents/authorize/' . $pending->id);
+        return Response::redirect($this->kirby->url('panel') . '/copilot-agents/authorize/' . $pendingAuthorization->id);
     }
 
     public function token(Request $request): Response
@@ -170,10 +170,10 @@ final class AuthorizationServer
         $code = self::stringParameter($body, 'code');
         $clientId = self::stringParameter($body, 'client_id');
         $redirectUri = self::stringParameter($body, 'redirect_uri');
-        $verifier = self::stringParameter($body, 'code_verifier');
+        $codeVerifier = self::stringParameter($body, 'code_verifier');
         $resource = self::stringParameter($body, 'resource');
 
-        if ($code === null || $clientId === null || $verifier === null) {
+        if ($code === null || $clientId === null || $codeVerifier === null) {
             return self::oauthError('invalid_request', 'Send code, client_id, and code_verifier.');
         }
 
@@ -186,10 +186,10 @@ final class AuthorizationServer
 
         $tokens = $store?->redeemCode(
             $token,
-            fn (Connection $connection, string $challenge) =>
+            fn (Connection $connection, string $codeChallenge) =>
                 $connection->client->id === $clientId &&
                 ($redirectUri === null || $connection->redirectUri === $redirectUri) &&
-                self::isPkceVerified($verifier, $challenge)
+                self::isPkceVerified($codeVerifier, $codeChallenge)
         );
 
         if ($tokens === null) {
@@ -231,8 +231,8 @@ final class AuthorizationServer
 
     private static function isRegistered(Client $client, string $redirectUri): bool
     {
-        foreach ($client->redirectUris as $registered) {
-            if (RedirectUri::matches($registered, $redirectUri)) {
+        foreach ($client->redirectUris as $registeredUri) {
+            if (RedirectUri::matches($registeredUri, $redirectUri)) {
                 return true;
             }
         }
@@ -252,12 +252,12 @@ final class AuthorizationServer
             substr($resource, $pathStart) === substr($mcpUrl, $pathStart);
     }
 
-    private static function isSubset(mixed $values, array $supported): bool
+    private static function isSubset(mixed $values, array $supportedValues): bool
     {
         return is_array($values) &&
             array_is_list($values) &&
             array_filter($values, fn (mixed $value) => !is_string($value)) === [] &&
-            array_diff($values, $supported) === [];
+            array_diff($values, $supportedValues) === [];
     }
 
     private static function isPkceVerified(string $verifier, string $challenge): bool

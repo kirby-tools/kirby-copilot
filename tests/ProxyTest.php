@@ -207,8 +207,8 @@ final class ProxyTest extends ApiRouteTestCase
         $this->assertSame(strlen($earlyHints), $headerCallback(null, $earlyHints));
         $this->assertSame($statusCodeBefore, http_response_code());
 
-        $rateLimited = "HTTP/1.1 429 Too Many Requests\r\n";
-        $this->assertSame(strlen($rateLimited), $headerCallback(null, $rateLimited));
+        $rateLimitedStatusLine = "HTTP/1.1 429 Too Many Requests\r\n";
+        $this->assertSame(strlen($rateLimitedStatusLine), $headerCallback(null, $rateLimitedStatusLine));
         $this->assertSame(429, http_response_code());
 
         // Every branch must report the consumed length or cURL aborts the stream.

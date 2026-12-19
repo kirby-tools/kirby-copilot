@@ -88,10 +88,10 @@ function detectSkillSuggestion(
   const { selection, doc } = state
   if (!selection.empty) return { isOpen: false, query: '', from: 0, to: 0 }
 
-  const cursor = selection.head
-  const $pos = doc.resolve(cursor)
+  const cursorPosition = selection.head
+  const $pos = doc.resolve(cursorPosition)
   const blockStart = $pos.start()
-  const textBefore = doc.textBetween(blockStart, cursor, '\n')
+  const textBefore = doc.textBetween(blockStart, cursorPosition, '\n')
 
   const match = textBefore.match(createSkillTriggerRegex())
   if (!match) return { isOpen: false, query: '', from: 0, to: 0 }
@@ -99,17 +99,17 @@ function detectSkillSuggestion(
   return {
     isOpen: true,
     query: match[1] ?? '',
-    from: cursor - match[0].length,
-    to: cursor,
+    from: cursorPosition - match[0].length,
+    to: cursorPosition,
   }
 }
 
-export function createSkillSuggestPlugin(options: SkillSuggestHandlers) {
+export function createSkillSuggestPlugin(handlers: SkillSuggestHandlers) {
   return new Plugin<SkillSuggestPluginState>({
     key: skillSuggestPluginKey,
     state: {
       init: () => EMPTY_PLUGIN_STATE,
-      apply(tr, value, _oldState, newState) {
+      apply(tr, pluginState, _oldState, newState) {
         const meta = tr.getMeta(skillSuggestPluginKey) as SkillSuggestMeta | undefined
 
         if (meta) {
@@ -117,18 +117,18 @@ export function createSkillSuggestPlugin(options: SkillSuggestHandlers) {
             case 'dismiss':
               return EMPTY_PLUGIN_STATE
             case 'moveSelection': {
-              const count = options.getOptionCount(value.query)
-              if (count === 0) return value
+              const count = handlers.getOptionCount(pluginState.query)
+              if (count === 0) return pluginState
               return {
-                ...value,
-                selectedIndex: (value.selectedIndex + meta.delta + count) % count,
+                ...pluginState,
+                selectedIndex: (pluginState.selectedIndex + meta.delta + count) % count,
               }
             }
             case 'setSelectedIndex': {
-              const count = options.getOptionCount(value.query)
-              if (count === 0) return value
+              const count = handlers.getOptionCount(pluginState.query)
+              if (count === 0) return pluginState
               return {
-                ...value,
+                ...pluginState,
                 selectedIndex: Math.max(0, Math.min(meta.index, count - 1)),
               }
             }
@@ -143,17 +143,17 @@ export function createSkillSuggestPlugin(options: SkillSuggestHandlers) {
 
         // Suppress when there's no trigger, or a pure cursor movement landed
         // on an existing trigger (so cursor-into-existing-token doesn't pop).
-        const shouldSuppress = !trigger.isOpen || (!value.isOpen && !tr.docChanged)
+        const shouldSuppress = !trigger.isOpen || (!pluginState.isOpen && !tr.docChanged)
 
         if (shouldSuppress) {
           return EMPTY_PLUGIN_STATE
         }
 
-        const resetIndex = !value.isOpen || trigger.query !== value.query
+        const shouldResetIndex = !pluginState.isOpen || trigger.query !== pluginState.query
 
         return {
           ...trigger,
-          selectedIndex: resetIndex ? 0 : value.selectedIndex,
+          selectedIndex: shouldResetIndex ? 0 : pluginState.selectedIndex,
         }
       },
     },
@@ -167,12 +167,12 @@ export function createSkillSuggestPlugin(options: SkillSuggestHandlers) {
 
         if (event.key === 'Escape') {
           // Whatever holds the editor would take Escape as its own close request.
-          if (options.getOptionCount(state.query) > 0) event.stopPropagation()
+          if (handlers.getOptionCount(state.query) > 0) event.stopPropagation()
           dismissSkillSuggestion(view)
           return true
         }
 
-        if (options.getOptionCount(state.query) === 0) return false
+        if (handlers.getOptionCount(state.query) === 0) return false
 
         if (event.key === 'ArrowDown') {
           view.dispatch(
@@ -193,55 +193,56 @@ export function createSkillSuggestPlugin(options: SkillSuggestHandlers) {
           return true
         }
         if (event.key === 'Enter' || event.key === 'Tab') {
-          options.onCommit(state.selectedIndex)
+          handlers.onCommit(state.selectedIndex)
           return true
         }
         return false
       },
       attributes(state) {
-        if (!options.listboxId) return {}
+        if (!handlers.listboxId) return {}
 
         const pluginState = skillSuggestPluginKey.getState(state)
-        const isOpen = !!pluginState?.isOpen && options.getOptionCount(pluginState.query) > 0
-        const attrs: Record<string, string> = {
+        const isOpen = !!pluginState?.isOpen && handlers.getOptionCount(pluginState.query) > 0
+        const ariaAttributes: Record<string, string> = {
           'aria-autocomplete': 'list',
           'aria-expanded': isOpen ? 'true' : 'false',
         }
 
         if (isOpen) {
-          attrs['aria-controls'] = options.listboxId
-          attrs['aria-activedescendant'] = `${options.listboxId}-opt-${pluginState.selectedIndex}`
+          ariaAttributes['aria-controls'] = handlers.listboxId
+          ariaAttributes['aria-activedescendant'] =
+            `${handlers.listboxId}-opt-${pluginState.selectedIndex}`
         }
 
-        return attrs
+        return ariaAttributes
       },
     },
     view() {
       return {
-        update(view, prevState) {
+        update(view, previousEditorState) {
           // Skip during IME composition to avoid mid-character triggers.
           if (view.composing) return
 
           const state = skillSuggestPluginKey.getState(view.state)
           if (!state) return
 
-          const prevPluginState = skillSuggestPluginKey.getState(prevState)
+          const previousPluginState = skillSuggestPluginKey.getState(previousEditorState)
           if (
-            prevPluginState &&
-            prevPluginState.isOpen === state.isOpen &&
-            prevPluginState.from === state.from &&
-            prevPluginState.query === state.query &&
-            prevPluginState.selectedIndex === state.selectedIndex
+            previousPluginState &&
+            previousPluginState.isOpen === state.isOpen &&
+            previousPluginState.from === state.from &&
+            previousPluginState.query === state.query &&
+            previousPluginState.selectedIndex === state.selectedIndex
           ) {
             return
           }
 
           if (!state.isOpen) {
-            options.onStateChange({ isOpen: false })
+            handlers.onStateChange({ isOpen: false })
             return
           }
 
-          options.onStateChange({
+          handlers.onStateChange({
             isOpen: true,
             query: state.query,
             from: state.from,
@@ -255,15 +256,19 @@ export function createSkillSuggestPlugin(options: SkillSuggestHandlers) {
 }
 
 export function computeDropdownPosition(view: EditorView, from: number): DropdownPosition {
-  const coords = view.coordsAtPos(from)
-  const overflowsBelow =
-    coords.bottom + DROPDOWN_MAX_HEIGHT_PX > window.innerHeight - VIEWPORT_SAFE_SPACE_PX
-  const fitsAbove = coords.top - DROPDOWN_MAX_HEIGHT_PX > VIEWPORT_SAFE_SPACE_PX
-  const flipUp = overflowsBelow && fitsAbove
+  const triggerCoordinates = view.coordsAtPos(from)
+  const isOverflowingBelow =
+    triggerCoordinates.bottom + DROPDOWN_MAX_HEIGHT_PX > window.innerHeight - VIEWPORT_SAFE_SPACE_PX
+  const hasRoomAbove = triggerCoordinates.top - DROPDOWN_MAX_HEIGHT_PX > VIEWPORT_SAFE_SPACE_PX
+  const shouldFlipUp = isOverflowingBelow && hasRoomAbove
 
-  return flipUp
-    ? { top: null, bottom: window.innerHeight - coords.top, left: coords.left }
-    : { top: coords.bottom, bottom: null, left: coords.left }
+  return shouldFlipUp
+    ? {
+        top: null,
+        bottom: window.innerHeight - triggerCoordinates.top,
+        left: triggerCoordinates.left,
+      }
+    : { top: triggerCoordinates.bottom, bottom: null, left: triggerCoordinates.left }
 }
 
 function dismissSkillSuggestion(view: EditorView) {

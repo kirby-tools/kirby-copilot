@@ -32,11 +32,11 @@ export function whenAgentsEnabled(panel: Panel, guard: () => void) {
     async () => {
       if (hasAnswer) return
 
-      const context = await usePluginContext().catch(() => undefined)
-      if (!context || hasAnswer) return
+      const pluginContext = await usePluginContext().catch(() => undefined)
+      if (!pluginContext || hasAnswer) return
 
       hasAnswer = true
-      if (context.config.agents) guard()
+      if (pluginContext.config.agents) guard()
     },
     { immediate: true },
   )
@@ -63,11 +63,11 @@ export function keepAgentWrites(panel: Panel, modelPath: Readonly<Ref<string | u
     { immediate: true, flush: 'sync' },
   )
 
-  const request = content.request
+  const originalRequest = content.request
   content.request = async (method = 'save', values = {}, env) => {
     const knownValues = savedValues
     if (method !== 'save' || !knownValues || !content.isCurrent(env)) {
-      return request.call(content, method, values, env)
+      return originalRequest.call(content, method, values, env)
     }
 
     // The server takes the other fields from the content it holds.
@@ -76,7 +76,7 @@ export function keepAgentWrites(panel: Panel, modelPath: Readonly<Ref<string | u
         ([field, value]) => knownValues.get(field) !== JSON.stringify(value),
       ),
     )
-    const response = await request.call(content, method, changedValues, env)
+    const response = await originalRequest.call(content, method, changedValues, env)
 
     for (const [field, value] of Object.entries(changedValues)) {
       knownValues.set(field, JSON.stringify(value))
@@ -86,7 +86,7 @@ export function keepAgentWrites(panel: Panel, modelPath: Readonly<Ref<string | u
   }
 
   for (const action of ['publish', 'discard'] as const) {
-    const run = content[action] as (...args: unknown[]) => Promise<void>
+    const originalAction = content[action] as (...args: unknown[]) => Promise<void>
     content[action] = async (...args: unknown[]) => {
       if (await hasAgentWritten(panel, modelPath).catch(() => false)) {
         await reloadView(panel)
@@ -96,7 +96,7 @@ export function keepAgentWrites(panel: Panel, modelPath: Readonly<Ref<string | u
         throw new Error(panel.t('johannschopplich.copilot.agents.reloaded.instead'))
       }
 
-      return run.apply(content, args)
+      return originalAction.apply(content, args)
     }
   }
 }

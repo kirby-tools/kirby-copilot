@@ -71,9 +71,9 @@ export function usePromptTemplates() {
       }
 
       if (existingIndex !== -1) {
-        const selectedTemplate = existingTemplates.splice(existingIndex, 1)[0]!
+        const matchedTemplate = existingTemplates.splice(existingIndex, 1)[0]!
         result.push({
-          ...selectedTemplate,
+          ...matchedTemplate,
           label: trimmedLabel,
           prompt: trimmedPrompt,
         })

@@ -16,12 +16,12 @@ export function findPromptTokens(
 ): PromptToken[] {
   const tokens: PromptToken[] = []
 
-  function collect(regex: RegExp, className: (match: RegExpMatchArray) => string) {
+  function collect(regex: RegExp, toClassName: (match: RegExpMatchArray) => string) {
     for (const match of text.matchAll(regex)) {
       tokens.push({
         from: match.index!,
         to: match.index! + match[0].length,
-        className: className(match),
+        className: toClassName(match),
       })
     }
   }

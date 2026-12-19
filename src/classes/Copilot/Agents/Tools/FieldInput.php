@@ -47,7 +47,7 @@ final class FieldInput
         $model = $digest->model;
         $language = $digest->language;
         $values = [];
-        $ignored = [];
+        $ignoredFields = [];
 
         foreach ($input as $name => $value) {
             $name = strtolower((string)$name);
@@ -72,11 +72,11 @@ final class FieldInput
 
                 $values[$name] = $value;
             } else {
-                $ignored[] = ['name' => $name, 'reason' => $reason];
+                $ignoredFields[] = ['name' => $name, 'reason' => $reason];
             }
         }
 
-        return [$values, $ignored];
+        return [$values, $ignoredFields];
     }
 
     /**
@@ -104,30 +104,30 @@ final class FieldInput
      * field would lose without the agent noticing, and options the field
      * doesn't have, which Kirby keeps but reports as invalid.
      *
-     * @param array<string, mixed> $sent
+     * @param array<string, mixed> $sentValues
      * @param list<array> $digestFields The digest fields of the form
      */
-    public static function refuseDropped(Fields|Form $form, array $sent, array $digestFields): void
+    public static function refuseDropped(Fields|Form $form, array $sentValues, array $digestFields): void
     {
-        $sent = array_change_key_case($sent);
+        $sentValues = array_change_key_case($sentValues);
         $reasons = [];
 
         foreach ($digestFields as $digestField) {
             $name = $digestField['name'];
 
-            if (!array_key_exists($name, $sent)) {
+            if (!array_key_exists($name, $sentValues)) {
                 continue;
             }
 
             $field = $form->field($name);
             $keptValue = $field->toFormValue();
-            $isDropped = ($field->isEmptyValue($keptValue) && !$field->isEmptyValue($sent[$name])) ||
-                (is_array($sent[$name]) && is_array($keptValue) && count($keptValue) < count($sent[$name])) ||
+            $isDropped = ($field->isEmptyValue($keptValue) && !$field->isEmptyValue($sentValues[$name])) ||
+                (is_array($sentValues[$name]) && is_array($keptValue) && count($keptValue) < count($sentValues[$name])) ||
                 self::hasOptionError($field->errors()) ||
                 ($field instanceof EntriesField && self::hasEntryOutsideOptions($field, $keptValue));
 
             if ($isDropped) {
-                $reasons[] = self::dropReason($name, $sent[$name], $digestField);
+                $reasons[] = self::dropReason($name, $sentValues[$name], $digestField);
             }
         }
 

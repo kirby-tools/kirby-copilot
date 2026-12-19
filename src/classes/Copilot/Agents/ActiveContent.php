@@ -92,9 +92,9 @@ final class ActiveContent
      * JSON decoded, writer values sanitized.
      *
      * @param list<string> $names
-     * @param array<string, mixed> $current The form values before the submit
+     * @param array<string, mixed> $storedValues The form values before the submit
      */
-    public static function refuseIntroduced(Fields $fields, array $names, array $current = []): void
+    public static function refuseIntroduced(Fields $fields, array $names, array $storedValues = []): void
     {
         $values = $fields->toFormValues();
 
@@ -102,16 +102,16 @@ final class ActiveContent
             $field = $fields->get($name);
 
             if ($field !== null) {
-                $heldUrls = self::scriptUrls($field, $current[$name] ?? null);
+                $heldUrls = self::scriptUrls($field, $storedValues[$name] ?? null);
 
                 foreach (self::scriptUrls($field, $values[$name] ?? null) as $key => [$place, $scheme]) {
                     if (!isset($heldUrls[$key])) {
-                        throw new ToolError("{$place} " . sprintf(self::REFUSED, "a `{$scheme}` URL") . (isset($current[$name]) ? self::UNCHANGED_PASSES : ''));
+                        throw new ToolError("{$place} " . sprintf(self::REFUSED, "a `{$scheme}` URL") . (isset($storedValues[$name]) ? self::UNCHANGED_PASSES : ''));
                     }
                 }
             }
 
-            $refusal = self::refusal($values[$name] ?? null, $current[$name] ?? null);
+            $refusal = self::refusal($values[$name] ?? null, $storedValues[$name] ?? null);
 
             if ($refusal !== null) {
                 throw new ToolError("`{$name}` {$refusal}");
@@ -124,10 +124,10 @@ final class ActiveContent
      * active construct the current value doesn't contain as often, or for
      * markup it can't check – a value that can't be rendered or parsed.
      */
-    public static function refusal(mixed $value, mixed $current): string|null
+    public static function refusal(mixed $value, mixed $storedValue): string|null
     {
         $leaves = self::leaves($value);
-        $currentLeaves = self::leaves($current);
+        $currentLeaves = self::leaves($storedValue);
 
         if ($leaves === $currentLeaves) {
             return null;
@@ -139,13 +139,13 @@ final class ActiveContent
                 // Rendered without its model as the parent, since script URLs don't depend on which files resolve.
                 fn (array $leaves) => array_map(fn (array $leaf) => [$leaf[0], $leaf[1] === '' ? '' : App::instance()->kirbytext($leaf[1])], $leaves),
                 fn (array $leaves) => [['', implode("\n", array_column($leaves, 1))]]
-            ] as $form) {
-                $html = $form($leaves);
-                $currentCounts = self::constructCounts($form($currentLeaves));
+            ] as $toLeafForm) {
+                $formLeaves = $toLeafForm($leaves);
+                $currentCounts = self::constructCounts($toLeafForm($currentLeaves));
 
-                foreach (self::constructCounts($html) as $construct => $count) {
+                foreach (self::constructCounts($formLeaves) as $construct => $count) {
                     if ($count > ($currentCounts[$construct] ?? 0)) {
-                        return sprintf(self::REFUSED, strstr($construct, "\0", true)) . ($current === null ? '' : self::UNCHANGED_PASSES);
+                        return sprintf(self::REFUSED, strstr($construct, "\0", true)) . ($storedValue === null ? '' : self::UNCHANGED_PASSES);
                     }
                 }
             }
@@ -338,10 +338,10 @@ final class ActiveContent
      */
     private static function scriptScheme(string $url): string|null
     {
-        $normalized = strtolower(str_replace(["\t", "\n", "\r"], '', ltrim($url, "\x00..\x20")));
+        $normalizedUrl = strtolower(str_replace(["\t", "\n", "\r"], '', ltrim($url, "\x00..\x20")));
 
         foreach (self::SCRIPT_SCHEMES as $scheme) {
-            if (str_starts_with($normalized, $scheme)) {
+            if (str_starts_with($normalizedUrl, $scheme)) {
                 return $scheme;
             }
         }

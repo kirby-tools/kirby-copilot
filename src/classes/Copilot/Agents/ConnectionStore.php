@@ -328,16 +328,16 @@ final class ConnectionStore
         flock($handle, LOCK_EX);
 
         try {
-            $stored = $this->prune(
+            $storedRecords = $this->prune(
                 self::decode(is_file($file) ? @file_get_contents($file) : '')
                     ?? throw new Exception(message: 'The agent connections of this user can\'t be read, so they aren\'t changed.')
             );
-            $records = $stored;
+            $records = $storedRecords;
             $result = $callback($records);
             $records = $this->prune($records);
 
             // A request that changes nothing, like one with a forged code, writes nothing.
-            if ($records !== $stored) {
+            if ($records !== $storedRecords) {
                 $payload = $records === [] ? '{}' : json_encode($records, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
                 $temporaryFile = $file . '.' . bin2hex(random_bytes(4));
 

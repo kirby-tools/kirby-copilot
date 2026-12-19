@@ -425,9 +425,9 @@ final class GetContentToolTest extends McpToolTestCase
             $column['notices']
         );
 
-        $fitting = $this->getContent(['model' => 'notes/first', 'id' => 'c2'], $prepare);
+        $fittingResult = $this->getContent(['model' => 'notes/first', 'id' => 'c2'], $prepare);
 
-        $this->assertSame(str_repeat('b', 50_000), $fitting['item']['blocks'][0]['content']['caption']);
+        $this->assertSame(str_repeat('b', 50_000), $fittingResult['item']['blocks'][0]['content']['caption']);
     }
 
     #[Test]

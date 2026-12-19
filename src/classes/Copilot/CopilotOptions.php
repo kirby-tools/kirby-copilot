@@ -16,9 +16,9 @@ use Kirby\Toolkit\I18n;
  */
 final class CopilotOptions
 {
-    public static function isWithheldFromAgents(mixed $copilot): bool
+    public static function isWithheldFromAgents(mixed $copilotOption): bool
     {
-        return $copilot === false || (is_array($copilot) && ($copilot['agents'] ?? null) === false);
+        return $copilotOption === false || (is_array($copilotOption) && ($copilotOption['agents'] ?? null) === false);
     }
 
     /**

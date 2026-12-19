@@ -130,14 +130,14 @@ function createSession({
       const toResult = (output: unknown) =>
         sink.merge ? sink.merge(revisedResult, output) : output
 
-      let value: unknown
+      let savedResult: unknown
       let hasShown = false
       const show = (result: unknown, isFinal: boolean) => {
         hasShown = true
         return sink.render(result, { isFinal })
       }
       const save = async (result: unknown) => {
-        value = result
+        savedResult = result
         const isSaved = await show(result, true)
         // A lock or a newer save took the content over.
         if (isSaved === false) end()
@@ -181,7 +181,7 @@ function createSession({
         return false
       }
 
-      entries.push({ value, revisedIndex, messages })
+      entries.push({ value: savedResult, revisedIndex, messages })
       results.value = [...results.value, { prompt, isRetry }]
       index.value = entries.length - 1
 

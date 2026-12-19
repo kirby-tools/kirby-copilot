@@ -35,8 +35,8 @@ afterEach(() => {
 })
 
 async function loadComposable() {
-  const mod = await import('../../../src/panel/composables/templates')
-  return mod.usePromptTemplates()
+  const templatesModule = await import('../../../src/panel/composables/templates')
+  return templatesModule.usePromptTemplates()
 }
 
 async function seedStorage(templates: PromptTemplate[] | unknown) {
@@ -74,15 +74,15 @@ describe('usePromptTemplates', () => {
     it('prepends a new template with a generated id and current timestamp', async () => {
       const { addTemplate, templates } = await loadComposable()
 
-      const added = addTemplate('My Label', 'My prompt')
+      const addedTemplate = addTemplate('My Label', 'My prompt')
 
-      expect(added).toMatchObject({
+      expect(addedTemplate).toMatchObject({
         id: 'rand-1',
         label: 'My Label',
         prompt: 'My prompt',
         createdAt: 1_700_000_000_000,
       })
-      expect(templates.value[0]).toEqual(added)
+      expect(templates.value[0]).toEqual(addedTemplate)
     })
 
     it.each([

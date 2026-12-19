@@ -20,12 +20,12 @@ export const keepPlaygroundSettings: Plugin = () => {
 export function persistPlaygroundSettings(panel: Panel) {
   watch(
     () => [panel.view.props.versions, JSON.stringify(pickSettings(panel))] as const,
-    ([versions, settings], previous) => {
+    ([versions, settings], previousSources) => {
       if (!settings) return
 
       // Kirby replaces the versions with a view load and changes them in place
       // with an edit or a discard.
-      if (versions === previous?.[0]) {
+      if (versions === previousSources?.[0]) {
         sessionStorage.setItem(STORAGE_KEY, settings)
         return
       }

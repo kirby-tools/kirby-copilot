@@ -31,13 +31,13 @@ abstract class McpToolTestCase extends ApiRouteTestCase
      * Writes a content file below the content folder, for tools whose
      * writes outlive the app of one call.
      */
-    protected static function writeContent(string $path, array $content, int|null $modified = null): void
+    protected static function writeContent(string $path, array $content, int|null $modifiedAt = null): void
     {
         $file = static::indexRoot() . '/content/' . $path;
         Data::write($file, $content);
 
-        if ($modified !== null) {
-            touch($file, $modified);
+        if ($modifiedAt !== null) {
+            touch($file, $modifiedAt);
         }
     }
 

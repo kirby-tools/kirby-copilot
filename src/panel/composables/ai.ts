@@ -190,7 +190,7 @@ export async function resolveLanguageModel({
 
   const { provider, providerConfig, isPlayground, reasoningEffortOverride } =
     resolveProviderSelection(config, isInlineSuggestion)
-  const api = await createProviderClient({
+  const providerClient = await createProviderClient({
     provider,
     providerConfig,
     isPlayground,
@@ -206,8 +206,8 @@ export async function resolveLanguageModel({
   // e.g. Cloudflare AI Gateway.
   const providerModel =
     provider === 'openai' && providerConfig.api === 'chat'
-      ? (api as OpenAIProvider).chat(modelId)
-      : api.languageModel(modelId)
+      ? (providerClient as OpenAIProvider).chat(modelId)
+      : providerClient.languageModel(modelId)
   const { defaultOptions }: ProviderDefinition = PROVIDER_REGISTRY[provider]
   const reasoning: ReasoningEffort = isInlineSuggestion
     ? 'none'
@@ -268,7 +268,7 @@ export async function resolveEditorPrompt({
   }
 
   const skillBlocks = resolvedSkills.map(
-    (skill) => `<skill name="${escapeXmlAttr(skill.label)}">\n${skill.instructions}\n</skill>`,
+    (skill) => `<skill name="${escapeXmlAttribute(skill.label)}">\n${skill.instructions}\n</skill>`,
   )
 
   const systemPromptWithContext =
@@ -315,7 +315,7 @@ export async function resolveEditorPrompt({
     const pageContextBlocks = resolvedPages
       .map(
         ({ requestedPageId, page }) =>
-          `<reference_page id="${escapeXmlAttr(requestedPageId)}">\n${JSON.stringify(createReferencePageContent(page))}\n</reference_page>`,
+          `<reference_page id="${escapeXmlAttribute(requestedPageId)}">\n${JSON.stringify(createReferencePageContent(page))}\n</reference_page>`,
       )
       .join('\n\n')
 
@@ -458,8 +458,8 @@ async function createProviderClient({
   isPlayground: boolean
   panel: ReturnType<typeof usePanel>
 }) {
-  const sdk = await loadAIModule()
-  const createProvider = sdk[PROVIDER_REGISTRY[provider].factory]
+  const aiModule = await loadAIModule()
+  const createProvider = aiModule[PROVIDER_REGISTRY[provider].factory]
 
   if (!isPlayground && !providerConfig.hasApiKey) {
     throw new CopilotError(
@@ -509,20 +509,25 @@ function resolveModelId({
   providerConfig: ProviderConfig
   isInlineSuggestion: boolean
 }): string {
-  const prefix = parseGatewayPrefix(providerConfig.model ?? '')
+  const gatewayName = parseGatewayPrefix(providerConfig.model ?? '')
 
   // A default completion model derived behind another provider's gateway would 404.
-  if (isInlineSuggestion && !providerConfig.completionModel && prefix && prefix !== provider) {
+  if (
+    isInlineSuggestion &&
+    !providerConfig.completionModel &&
+    gatewayName &&
+    gatewayName !== provider
+  ) {
     throw new CopilotError(
       `Cannot derive a default completionModel for the "${provider}" provider with gateway-prefixed model "${providerConfig.model}". Set "completionModel" explicitly in "johannschopplich.copilot.providers.${provider}" in your Kirby config.`,
     )
   }
 
   // The default `completionModel` stays on the same AI gateway as the primary model.
-  const defaultCompletion = PROVIDER_REGISTRY[provider].defaultCompletionModel
-  const gatewayPrefix = prefix ? `${prefix}/` : ''
+  const defaultCompletionModel = PROVIDER_REGISTRY[provider].defaultCompletionModel
+  const gatewayPrefix = gatewayName ? `${gatewayName}/` : ''
   const modelId = isInlineSuggestion
-    ? providerConfig.completionModel || gatewayPrefix + defaultCompletion
+    ? providerConfig.completionModel || gatewayPrefix + defaultCompletionModel
     : providerConfig.model
 
   if (!modelId) {
@@ -538,7 +543,7 @@ function mergeHeaders(...headers: (HeadersInit | undefined)[]) {
   return new Headers(headers.filter(Boolean).flatMap((h) => [...new Headers(h)]))
 }
 
-function escapeXmlAttr(value: string) {
+function escapeXmlAttribute(value: string) {
   return value
     .replaceAll('&', '&amp;')
     .replaceAll('"', '&quot;')

@@ -228,8 +228,8 @@ describe('useStreamText', () => {
 
       await useStreamText({ userPrompt: 'Summarize this', files: [pdfFile] })
 
-      const call = mockStreamText.mock.calls[0]?.[0]
-      expect(call?.messages[0].content).toEqual([
+      const streamTextOptions = mockStreamText.mock.calls[0]?.[0]
+      expect(streamTextOptions?.messages[0].content).toEqual([
         { type: 'text', text: 'Summarize this' },
         {
           type: 'file',
@@ -245,9 +245,9 @@ describe('useStreamText', () => {
 
       await useStreamText({ userPrompt: 'Summarize this', files: [textFile] })
 
-      const call = mockStreamText.mock.calls[0]?.[0]
-      expect(call?.prompt).toBe('Summarize this')
-      expect(call?.messages).toBeUndefined()
+      const streamTextOptions = mockStreamText.mock.calls[0]?.[0]
+      expect(streamTextOptions?.prompt).toBe('Summarize this')
+      expect(streamTextOptions?.messages).toBeUndefined()
     })
   })
 
@@ -264,9 +264,9 @@ describe('useStreamText', () => {
         ],
       })
 
-      const call = mockStreamText.mock.calls[0]?.[0]
-      expect(call?.prompt).toBeUndefined()
-      expect(call?.messages).toEqual([
+      const streamTextOptions = mockStreamText.mock.calls[0]?.[0]
+      expect(streamTextOptions?.prompt).toBeUndefined()
+      expect(streamTextOptions?.messages).toEqual([
         {
           role: 'user',
           content: [

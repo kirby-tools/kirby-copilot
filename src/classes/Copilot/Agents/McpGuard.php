@@ -33,15 +33,15 @@ final class McpGuard
             return new Response('', 'text/plain', 403);
         }
 
-        $auth = $request->auth();
-        $connection = $auth instanceof BearerAuth ? $this->authenticate($auth->token()) : null;
+        $authorization = $request->auth();
+        $connection = $authorization instanceof BearerAuth ? $this->authenticate($authorization->token()) : null;
 
         if ($connection === null) {
             // No `scope`: ChatGPT keeps the scopes hinted here as the connector's only ones and refuses every step-up beyond them.
             $challenge = 'Bearer resource_metadata="' . Agents::resourceMetadataUrl() . '"';
 
             // RFC 6750 adds `invalid_token` only when a token arrived, so a setup check can tell that the `Authorization` header reaches PHP.
-            if ($auth instanceof BearerAuth) {
+            if ($authorization instanceof BearerAuth) {
                 $challenge .= ', error="invalid_token"';
             }
 

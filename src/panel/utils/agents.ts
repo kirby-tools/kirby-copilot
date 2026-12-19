@@ -22,10 +22,10 @@ const RELATIVE_TIME_UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
  * Joins the first labels and counts the rest, so a table cell stays short.
  */
 export function summarizeLabels(labels: string[], formatHiddenCount: (count: number) => string) {
-  const visible = labels.slice(0, VISIBLE_LABEL_COUNT)
-  const hiddenCount = labels.length - visible.length
+  const visibleLabels = labels.slice(0, VISIBLE_LABEL_COUNT)
+  const hiddenCount = labels.length - visibleLabels.length
 
-  return [...visible, ...(hiddenCount > 0 ? [formatHiddenCount(hiddenCount)] : [])].join(', ')
+  return [...visibleLabels, ...(hiddenCount > 0 ? [formatHiddenCount(hiddenCount)] : [])].join(', ')
 }
 
 /**
@@ -33,18 +33,18 @@ export function summarizeLabels(labels: string[], formatHiddenCount: (count: num
  * in the largest whole unit, in the language of a Panel translation code.
  */
 export function formatRelativeTime(timestamp: number, now: number, translationCode: string) {
-  const format = new Intl.RelativeTimeFormat(toIntlLocale(translationCode), {
+  const relativeTimeFormat = new Intl.RelativeTimeFormat(toIntlLocale(translationCode), {
     numeric: 'auto',
   })
-  const elapsed = now / 1000 - timestamp
+  const elapsedSeconds = now / 1000 - timestamp
 
   for (const [unit, seconds] of RELATIVE_TIME_UNITS) {
-    if (elapsed >= seconds) {
-      return format.format(-Math.floor(elapsed / seconds), unit)
+    if (elapsedSeconds >= seconds) {
+      return relativeTimeFormat.format(-Math.floor(elapsedSeconds / seconds), unit)
     }
   }
 
-  return format.format(0, 'second')
+  return relativeTimeFormat.format(0, 'second')
 }
 
 export type AgentsSetupProblem =
@@ -79,15 +79,15 @@ export async function checkAgentsSetup({
     return [{ type: 'unreachable', url: mcpUrl }]
   }
 
-  const problems: AgentsSetupProblem[] = []
+  const setupProblems: AgentsSetupProblem[] = []
   const { origin, pathname } = new URL(mcpUrl)
   const challenge =
     probeResponse.status === 401 ? probeResponse.headers.get('WWW-Authenticate') : null
 
   if (!challenge?.includes('resource_metadata=')) {
-    problems.push({ type: 'unreachable', url: mcpUrl })
+    setupProblems.push({ type: 'unreachable', url: mcpUrl })
   } else if (!challenge.includes('error="invalid_token"')) {
-    problems.push({ type: 'authorizationHeader' })
+    setupProblems.push({ type: 'authorizationHeader' })
   }
 
   const hintedUrl = challenge?.match(/resource_metadata="([^"]+)"/)?.[1]
@@ -95,7 +95,7 @@ export async function checkAgentsSetup({
   // the path in front of `/.well-known/`.
   const folder = hintedUrl ? new URL(hintedUrl).pathname.split('/.well-known/')[0]! : ''
   const reportUnloadable = (url: string) => {
-    problems.push(
+    setupProblems.push(
       folder && !new URL(url).pathname.startsWith(`${folder}/`)
         ? { type: 'subfolder', url, folder }
         : { type: 'wellKnown', url },
@@ -122,7 +122,7 @@ export async function checkAgentsSetup({
     reportUnloadable(authorizationServerMetadataUrl)
   }
 
-  return problems
+  return setupProblems
 }
 
 async function probe(mcpUrl: string, fetch: typeof globalThis.fetch) {

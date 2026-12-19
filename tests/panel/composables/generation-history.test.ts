@@ -9,8 +9,8 @@ beforeEach(() => {
 })
 
 async function loadComposable() {
-  const mod = await import('../../../src/panel/composables/generation-history')
-  return mod.useGenerationHistory()
+  const historyModule = await import('../../../src/panel/composables/generation-history')
+  return historyModule.useGenerationHistory()
 }
 
 async function seedStorage(entries: unknown) {

@@ -100,12 +100,12 @@ final class ConnectionStoreTest extends ApiRouteTestCase
     public function refresh_keeps_the_earlier_access_token_valid(): void
     {
         $store = ConnectionStore::for($this->user());
-        $first = $store->redeemCode($this->createConnection($store), fn () => true);
+        $firstTokens = $store->redeemCode($this->createConnection($store), fn () => true);
 
-        $second = $store->refresh($first['refreshToken']);
+        $secondTokens = $store->refresh($firstTokens['refreshToken']);
 
-        $this->assertNotNull($store->authenticate($first['accessToken']));
-        $this->assertNotNull($store->authenticate($second['accessToken']));
+        $this->assertNotNull($store->authenticate($firstTokens['accessToken']));
+        $this->assertNotNull($store->authenticate($secondTokens['accessToken']));
     }
 
     #[Test]
@@ -113,12 +113,12 @@ final class ConnectionStoreTest extends ApiRouteTestCase
     {
         $store = ConnectionStore::for($this->user());
         $tokens = $store->redeemCode($this->createConnection($store), fn () => true);
-        $rotated = $store->refresh($tokens['refreshToken']);
+        $rotatedTokens = $store->refresh($tokens['refreshToken']);
 
         $this->now += ConnectionStore::REFRESH_GRACE_PERIOD;
 
         $this->assertNotNull($store->refresh($tokens['refreshToken']));
-        $this->assertNotNull($store->refresh($rotated['refreshToken']));
+        $this->assertNotNull($store->refresh($rotatedTokens['refreshToken']));
     }
 
     #[Test]
@@ -126,12 +126,12 @@ final class ConnectionStoreTest extends ApiRouteTestCase
     {
         $store = ConnectionStore::for($this->user());
         $tokens = $store->redeemCode($this->createConnection($store), fn () => true);
-        $rotated = $store->refresh($tokens['refreshToken']);
+        $rotatedTokens = $store->refresh($tokens['refreshToken']);
 
         $this->now += ConnectionStore::REFRESH_GRACE_PERIOD + 1;
 
         $this->assertNull($store->refresh($tokens['refreshToken']));
-        $this->assertNull($store->refresh($rotated['refreshToken']));
+        $this->assertNull($store->refresh($rotatedTokens['refreshToken']));
         $this->assertSame([], $store->all());
     }
 
@@ -140,20 +140,20 @@ final class ConnectionStoreTest extends ApiRouteTestCase
     {
         $store = ConnectionStore::for($this->user());
         $tokens = $store->redeemCode($this->createConnection($store), fn () => true);
-        $replaced = [];
+        $replacedRefreshTokens = [];
 
         for ($i = 0; $i < 21; $i++) {
-            $replaced[] = $tokens['refreshToken'];
+            $replacedRefreshTokens[] = $tokens['refreshToken'];
             $tokens = $store->refresh($tokens['refreshToken']);
         }
 
         $this->now += ConnectionStore::REFRESH_GRACE_PERIOD + 1;
 
         // The forgotten token is no longer detected as a replay.
-        $this->assertNull($store->refresh($replaced[0]));
+        $this->assertNull($store->refresh($replacedRefreshTokens[0]));
         $this->assertNotNull($store->find($tokens['connection']->id));
 
-        $this->assertNull($store->refresh($replaced[1]));
+        $this->assertNull($store->refresh($replacedRefreshTokens[1]));
         $this->assertNull($store->find($tokens['connection']->id));
     }
 

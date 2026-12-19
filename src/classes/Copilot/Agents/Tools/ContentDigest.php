@@ -137,19 +137,19 @@ final class ContentDigest
     public function fieldsetsOf(array $fields): array
     {
         $usedKeys = [];
-        $pending = [$fields];
+        $pendingFieldLists = [$fields];
 
-        while ($pending !== []) {
-            foreach (array_pop($pending) as $field) {
+        while ($pendingFieldLists !== []) {
+            foreach (array_pop($pendingFieldLists) as $field) {
                 foreach ($field['fieldsets'] ?? [] as $key) {
                     if (!isset($usedKeys[$key])) {
                         $usedKeys[$key] = true;
-                        $pending[] = $this->fieldsets[$key]['fields'];
+                        $pendingFieldLists[] = $this->fieldsets[$key]['fields'];
                     }
                 }
 
-                $pending[] = $field['fields'] ?? [];
-                $pending[] = $field['settings'] ?? [];
+                $pendingFieldLists[] = $field['fields'] ?? [];
+                $pendingFieldLists[] = $field['settings'] ?? [];
             }
         }
 

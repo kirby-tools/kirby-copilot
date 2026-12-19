@@ -21,8 +21,8 @@ export function toReferencedJsonSchema<T>(schema: z.ZodType<T>) {
 }
 
 function moveDefinitionsToDefs({ definitions, ...rootSchema }: JSONSchema7): JSONSchema7 {
-  const rewriteRefs = (node: unknown): unknown => {
-    if (Array.isArray(node)) return node.map(rewriteRefs)
+  const rewriteReferences = (node: unknown): unknown => {
+    if (Array.isArray(node)) return node.map(rewriteReferences)
     if (node === null || typeof node !== 'object') return node
 
     return Object.fromEntries(
@@ -30,12 +30,12 @@ function moveDefinitionsToDefs({ definitions, ...rootSchema }: JSONSchema7): JSO
         key,
         key === '$ref' && typeof value === 'string'
           ? value.replace(/^#\/definitions\//, '#/$defs/')
-          : rewriteRefs(value),
+          : rewriteReferences(value),
       ]),
     )
   }
 
-  return rewriteRefs(
+  return rewriteReferences(
     definitions ? { ...rootSchema, $defs: definitions } : rootSchema,
   ) as JSONSchema7
 }

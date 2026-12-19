@@ -71,21 +71,21 @@ function parseHtmlElement(buffer: string): string | null {
   }
 
   if (buffer.startsWith('</')) {
-    const closeEnd = buffer.indexOf('>')
-    return closeEnd === -1 ? null : buffer.slice(0, closeEnd + 1)
+    const closeTagEnd = buffer.indexOf('>')
+    return closeTagEnd === -1 ? null : buffer.slice(0, closeTagEnd + 1)
   }
 
   const tagMatch = buffer.match(/^<([a-z][a-z0-9-]*)(?:\s[^>]*)?(\/?)>/i)
   if (!tagMatch) return null
 
-  const [fullMatch, tagName, selfClosing] = tagMatch
-  const tagLower = tagName!.toLowerCase()
+  const [fullMatch, tagName, selfClosingSlash] = tagMatch
+  const lowercaseTagName = tagName!.toLowerCase()
 
-  if (selfClosing || HTML_VOID_ELEMENTS.has(tagLower)) {
+  if (selfClosingSlash || HTML_VOID_ELEMENTS.has(lowercaseTagName)) {
     return fullMatch
   }
 
-  return findMatchingCloseTag(buffer, tagLower, fullMatch.length)
+  return findMatchingCloseTag(buffer, lowercaseTagName, fullMatch.length)
 }
 
 /**
@@ -101,7 +101,7 @@ function findMatchingCloseTag(
   tagName: string,
   startPosition: number,
 ): string | null {
-  const lowerBuffer = buffer.toLowerCase()
+  const lowercaseBuffer = buffer.toLowerCase()
   const openTag = `<${tagName}`
   const closeTag = `</${tagName}>`
   // The delimiter keeps a longer name from counting as a nested open tag,
@@ -109,25 +109,25 @@ function findMatchingCloseTag(
   const openTagPattern = new RegExp(`${openTag}(?=[\\s/>])`, 'g')
 
   let depth = 1
-  let pos = startPosition
+  let searchPosition = startPosition
 
   while (depth > 0) {
-    openTagPattern.lastIndex = pos
-    const nextOpen = openTagPattern.exec(lowerBuffer)?.index ?? -1
-    const nextClose = lowerBuffer.indexOf(closeTag, pos)
+    openTagPattern.lastIndex = searchPosition
+    const nextOpenTagIndex = openTagPattern.exec(lowercaseBuffer)?.index ?? -1
+    const nextCloseTagIndex = lowercaseBuffer.indexOf(closeTag, searchPosition)
 
     // Wait for more input rather than emitting a half element.
-    if (nextClose === -1) return null
+    if (nextCloseTagIndex === -1) return null
 
-    if (nextOpen !== -1 && nextOpen < nextClose) {
+    if (nextOpenTagIndex !== -1 && nextOpenTagIndex < nextCloseTagIndex) {
       depth++
-      pos = nextOpen + openTag.length
+      searchPosition = nextOpenTagIndex + openTag.length
     } else {
       depth--
       if (depth === 0) {
-        return buffer.slice(0, nextClose + closeTag.length)
+        return buffer.slice(0, nextCloseTagIndex + closeTag.length)
       }
-      pos = nextClose + closeTag.length
+      searchPosition = nextCloseTagIndex + closeTag.length
     }
   }
 

@@ -46,7 +46,7 @@ const contentContext = createContentContext()
 
 const { prompt, files } = composerDraft
 const selectedFieldNames = props.request.fieldSelection?.names ?? ref<string[]>([])
-const insertOption = ref<InsertMode>('replace')
+const insertMode = ref<InsertMode>('replace')
 const filePreviews = useFilePreviews(files)
 
 const dialogElement = ref<HTMLDialogElement>()
@@ -96,9 +96,9 @@ const placeholderFields = computed<PlaceholderField[]>(() =>
 )
 
 ;(async () => {
-  const context = await usePluginContext()
-  setConfigTemplates(context.config.promptTemplates ?? [])
-  setConfigSkills(context.config.skills ?? [])
+  const pluginContext = await usePluginContext()
+  setConfigTemplates(pluginContext.config.promptTemplates ?? [])
+  setConfigSkills(pluginContext.config.skills ?? [])
 
   modelFields.value = await getModelFields()
 })()
@@ -279,7 +279,7 @@ function getFieldPreview(fieldName: string) {
     <ComposerBody
       v-if="!session?.isPromptLocked"
       v-model:selected-field-names="selectedFieldNames"
-      v-model:insert-option="insertOption"
+      v-model:insert-option="insertMode"
       v-model:placeholder-search="placeholderSearch"
       :labels="isRevising ? { ...labels, generate: labels.revise } : labels"
       :prompt="prompt"
@@ -300,7 +300,7 @@ function getFieldPreview(fieldName: string) {
       @edit-templates="openEditTemplatesDialog()"
       @load-template="loadPrompt($event.prompt)"
       @load-prompt="loadPrompt($event)"
-      @submit="submitComposer({ insertMode: insertOption })"
+      @submit="submitComposer({ insertMode })"
     >
       <PromptEditor
         ref="editorComponent"
@@ -315,7 +315,7 @@ function getFieldPreview(fieldName: string) {
                 : '')
         "
         @input="prompt = $event"
-        @submit="submitComposer({ insertMode: insertOption })"
+        @submit="submitComposer({ insertMode })"
         @keydown="handleEditorKeydown"
       />
     </ComposerBody>

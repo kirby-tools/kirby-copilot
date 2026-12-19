@@ -132,9 +132,9 @@ final class PanelContext
      * throws in debug mode, else applies `$fallback` (or unsets when null).
      *
      * @param array<string, mixed> $config
-     * @param list<string> $allowed
+     * @param list<string> $allowedValues
      */
-    private static function validateEnum(array &$config, string $path, array $allowed, mixed $fallback = null): void
+    private static function validateEnum(array &$config, string $path, array $allowedValues, mixed $fallback = null): void
     {
         $keys = explode('.', $path);
         $lastKey = array_pop($keys);
@@ -151,7 +151,7 @@ final class PanelContext
             return;
         }
 
-        if (in_array($parent[$lastKey], $allowed, true)) {
+        if (in_array($parent[$lastKey], $allowedValues, true)) {
             return;
         }
 
@@ -160,7 +160,7 @@ final class PanelContext
 
             throw new InvalidArgumentException(
                 message: 'Invalid ' . $path . ': ' . (is_scalar($value) ? (string)$value : json_encode($value)) .
-                '. Must be one of: ' . implode(', ', $allowed)
+                '. Must be one of: ' . implode(', ', $allowedValues)
             );
         }
 

@@ -38,9 +38,9 @@ final class AnthropicProvider implements Provider
             'format' => ['type' => 'json_schema', 'schema' => $this->sanitizeSchema($schema)],
         ]);
         $content = $this->textOf($message);
-        $decoded = json_decode($content ?? '', associative: true);
+        $decodedContent = json_decode($content ?? '', associative: true);
 
-        if (!is_array($decoded) || ($decoded !== [] && array_is_list($decoded))) {
+        if (!is_array($decodedContent) || ($decodedContent !== [] && array_is_list($decodedContent))) {
             $this->fail(
                 reason: 'response was not a JSON object',
                 responseExcerpt: $content,
@@ -48,7 +48,7 @@ final class AnthropicProvider implements Provider
             );
         }
 
-        return $decoded;
+        return $decodedContent;
     }
 
     public function generateText(array $messages): string
@@ -72,13 +72,13 @@ final class AnthropicProvider implements Provider
      */
     private function createMessage(array $messages, array $outputConfig = []): Message
     {
-        [$chatMessages, $system] = $this->splitSystemPrompt($messages);
+        [$chatMessages, $systemPrompt] = $this->splitSystemPrompt($messages);
 
         $request = [
             'model' => $this->config->model,
             'maxTokens' => self::DEFAULT_MAX_TOKENS,
             'messages' => $chatMessages,
-            'system' => $system,
+            'system' => $systemPrompt,
             ...$this->config->options,
         ];
         $outputConfig = [...$this->outputConfig(), ...$outputConfig];
@@ -89,11 +89,11 @@ final class AnthropicProvider implements Provider
 
         try {
             $message = $this->client()->messages->create(...$request);
-        } catch (APIException $e) {
+        } catch (APIException $exception) {
             $this->fail(
-                reason: 'request failed: ' . $e->getMessage(),
-                httpCode: $e->status,
-                previous: $e,
+                reason: 'request failed: ' . $exception->getMessage(),
+                httpCode: $exception->status,
+                previous: $exception,
             );
         }
 

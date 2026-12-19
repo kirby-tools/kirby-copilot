@@ -42,12 +42,12 @@ export interface TextGenerationSink {
 }
 
 export interface StructuredGenerationSink {
-  writePartial: (partial: unknown) => void | Promise<void>
+  writePartial: (partialOutput: unknown) => void | Promise<void>
   /**
    * Persists the validated final output; skipped when aborted. `false`
    * reports that Kirby refused the save.
    */
-  persistFinal: (final: unknown) => boolean | void | Promise<boolean | void>
+  persistFinal: (finalOutput: unknown) => boolean | void | Promise<boolean | void>
 }
 
 let hasActiveRun = false

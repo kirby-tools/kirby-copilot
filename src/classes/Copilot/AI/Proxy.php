@@ -47,9 +47,9 @@ final class Proxy
         // Ensure PHP doesn't time out during long AI generations.
         @set_time_limit(0);
 
-        $providerParam = $kirby->request()->query()->get('provider');
-        $provider = ProviderName::tryFrom((string)$providerParam)
-            ?? throw new InvalidArgumentException('Invalid provider: ' . $providerParam);
+        $providerParameter = $kirby->request()->query()->get('provider');
+        $provider = ProviderName::tryFrom((string)$providerParameter)
+            ?? throw new InvalidArgumentException('Invalid provider: ' . $providerParameter);
 
         $apiKey = $provider->apiKey($kirby);
 
@@ -110,14 +110,14 @@ final class Proxy
 
         $curlHeaders = [];
         foreach ($kirby->request()->headers() as $name => $value) {
-            $nameLower = strtolower($name);
-            if (!in_array($nameLower, $allowedUpstreamHeaders, true)) {
+            $lowercaseName = strtolower($name);
+            if (!in_array($lowercaseName, $allowedUpstreamHeaders, true)) {
                 continue;
             }
 
             $hasMarker = str_contains($value, self::API_KEY_MARKER);
 
-            if (in_array($nameLower, $markerAuthHeaders, true)) {
+            if (in_array($lowercaseName, $markerAuthHeaders, true)) {
                 // The proxy owns the API key, so an auth header only travels
                 // upstream when it carries the marker. Site-level HTTP auth
                 // otherwise hands the browser's own credentials to the vendor.
@@ -144,10 +144,10 @@ final class Proxy
             $curlHeaders[] = 'Content-Type: application/json';
         }
 
-        $contentTypeSet = false;
+        $isContentTypeSet = false;
         $lastStatus = 0;
 
-        $streamStarted = false;
+        $hasStreamStarted = false;
 
         $curlOptions = [
             CURLOPT_POST => true,
@@ -155,7 +155,7 @@ final class Proxy
             CURLOPT_HTTPHEADER => $curlHeaders,
             // Forward upstream status + Content-Type so upstream errors
             // (e.g. Gateway 404 JSON) surface to the client correctly.
-            CURLOPT_HEADERFUNCTION => function ($ch, $header) use (&$contentTypeSet, &$lastStatus) {
+            CURLOPT_HEADERFUNCTION => function ($curlHandle, $header) use (&$isContentTypeSet, &$lastStatus) {
                 if (preg_match('/^HTTP\/\S+\s+(\d+)/', $header, $matches)) {
                     $statusCode = (int)$matches[1];
                     // 1xx responses (100 Continue, 103 Early Hints) precede
@@ -167,14 +167,14 @@ final class Proxy
                     if (!headers_sent()) {
                         http_response_code($statusCode);
                     }
-                    $contentTypeSet = false;
+                    $isContentTypeSet = false;
                     return strlen($header);
                 }
 
-                if (!$contentTypeSet && !headers_sent() &&
+                if (!$isContentTypeSet && !headers_sent() &&
                     preg_match('/^Content-Type:\s*(.+?)\s*$/i', $header, $matches)) {
                     header('Content-Type: ' . trim($matches[1]));
-                    $contentTypeSet = true;
+                    $isContentTypeSet = true;
                 }
 
                 // Forward Retry-After and similar variants on error responses so
@@ -188,8 +188,8 @@ final class Proxy
             },
             // Stream to stdout chunk by chunk instead of buffering the body,
             // so the Panel renders tokens as they arrive.
-            CURLOPT_WRITEFUNCTION => function ($ch, $chunk) use (&$streamStarted) {
-                $streamStarted = true;
+            CURLOPT_WRITEFUNCTION => function ($curlHandle, $chunk) use (&$hasStreamStarted) {
+                $hasStreamStarted = true;
                 echo $chunk;
                 flush();
                 return strlen($chunk);
@@ -224,7 +224,7 @@ final class Proxy
             // has to travel in the stream itself, as a comment line that every
             // SSE parser drops before any provider schema sees it. Without it
             // the truncated stream reads as a finished generation.
-            if ($streamStarted) {
+            if ($hasStreamStarted) {
                 echo ': ' . self::ERROR_MARKER . ' ' . preg_replace('/\s+/', ' ', $message) . "\n\n";
                 flush();
 

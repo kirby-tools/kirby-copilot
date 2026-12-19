@@ -29,15 +29,15 @@ const emit = defineEmits<{
   (event: 'keydown', payload: KeyboardEvent): void
 }>()
 
-const editor = ref<HTMLDivElement>()
+const editorElement = ref<HTMLDivElement>()
 let loadedEditor:
   | {
-      module: EditorModule
+      editorModule: EditorModule
       view: EditorView
-      placeholder: ReturnType<EditorModule['createPlaceholderPlugin']>
+      placeholderPlugin: ReturnType<EditorModule['createPlaceholderPlugin']>
     }
   | undefined
-let updatingFromProp = false
+let isUpdatingFromProp = false
 
 const listboxId = `k-copilot-skill-suggest-${generateRandomId(8)}`
 
@@ -50,9 +50,9 @@ const filteredSkills = computed(() =>
 )
 
 onMounted(async () => {
-  const module = await loadEditorModule()
+  const editorModule = await loadEditorModule()
   // The composer may close while the asset loads.
-  if (!editor.value) return
+  if (!editorElement.value) return
 
   const {
     createDocFromText,
@@ -62,8 +62,8 @@ onMounted(async () => {
     EditorView,
     getPlainText,
     TextSelection,
-  } = module
-  const placeholder = createPlaceholderPlugin(props.placeholder)
+  } = editorModule
+  const placeholderPlugin = createPlaceholderPlugin(props.placeholder)
 
   const doc = createDocFromText(props.value)
   const state = EditorState.create({
@@ -72,7 +72,7 @@ onMounted(async () => {
     plugins: createEditorPlugins({
       onSubmit: () => emit('submit'),
       onKeydown: (event) => emit('keydown', event),
-      placeholder,
+      placeholderPlugin,
       skills: {
         has: hasSkill,
         suggest: {
@@ -85,20 +85,20 @@ onMounted(async () => {
     }),
   })
 
-  const view = new EditorView(editor.value, {
+  const view = new EditorView(editorElement.value, {
     state,
     dispatchTransaction(tr) {
       if (!loadedEditor) return
       const newState = view.state.apply(tr)
       view.updateState(newState)
 
-      if (tr.docChanged && !updatingFromProp) {
+      if (tr.docChanged && !isUpdatingFromProp) {
         emit('input', getPlainText(newState))
       }
     },
   })
 
-  loadedEditor = { module, view, placeholder }
+  loadedEditor = { editorModule, view, placeholderPlugin }
 
   view.dom.addEventListener('focus', onEditorFocus)
   view.dom.addEventListener('blur', onEditorBlur)
@@ -123,28 +123,28 @@ watch(
   () => props.value,
   (newValue) => {
     if (!loadedEditor) return
-    const { module, view } = loadedEditor
-    const { createDocFromText, getPlainText, TextSelection } = module
+    const { editorModule, view } = loadedEditor
+    const { createDocFromText, getPlainText, TextSelection } = editorModule
     const currentText = getPlainText(view.state)
     if (currentText === newValue) return
 
-    updatingFromProp = true
+    isUpdatingFromProp = true
     const doc = createDocFromText(newValue)
     const tr = view.state.tr
       .replaceWith(0, view.state.doc.content.size, doc.content)
       .setMeta('addToHistory', false)
-    const clampedPos = Math.min(view.state.selection.head, tr.doc.content.size)
-    tr.setSelection(TextSelection.near(tr.doc.resolve(clampedPos)))
+    const clampedPosition = Math.min(view.state.selection.head, tr.doc.content.size)
+    tr.setSelection(TextSelection.near(tr.doc.resolve(clampedPosition)))
     view.dispatch(tr)
-    updatingFromProp = false
+    isUpdatingFromProp = false
   },
 )
 
 watch(
   () => props.placeholder,
-  (newText) => {
+  (newPlaceholder) => {
     if (!loadedEditor) return
-    loadedEditor.placeholder.setPlaceholder(newText)
+    loadedEditor.placeholderPlugin.setPlaceholder(newPlaceholder)
     loadedEditor.view.dispatch(loadedEditor.view.state.tr)
   },
 )
@@ -156,7 +156,10 @@ function onViewportChange() {
   if (!loadedEditor || !suggestState.value.isOpen) return
   suggestState.value = {
     ...suggestState.value,
-    ...loadedEditor.module.computeDropdownPosition(loadedEditor.view, suggestState.value.from),
+    ...loadedEditor.editorModule.computeDropdownPosition(
+      loadedEditor.view,
+      suggestState.value.from,
+    ),
   }
 }
 
@@ -176,15 +179,15 @@ function onSuggestStateChange(next: SkillSuggestState) {
 function onSuggestCommit(index: number) {
   const skill = filteredSkills.value[index]
   if (!loadedEditor || !skill) return
-  loadedEditor.module.commitSkillSuggestion(loadedEditor.view, skill.id)
+  loadedEditor.editorModule.commitSkillSuggestion(loadedEditor.view, skill.id)
 }
 
 function onDropdownSelect(id: string) {
-  loadedEditor?.module.commitSkillSuggestion(loadedEditor.view, id)
+  loadedEditor?.editorModule.commitSkillSuggestion(loadedEditor.view, id)
 }
 
 function onDropdownHover(index: number) {
-  loadedEditor?.module.setSkillSuggestSelectedIndex(loadedEditor.view, index)
+  loadedEditor?.editorModule.setSkillSuggestSelectedIndex(loadedEditor.view, index)
 }
 
 function insertAtCursor(textToInsert: string) {
@@ -205,9 +208,9 @@ function getCursorOffset(): number {
 
 function focus() {
   if (!loadedEditor) return
-  const { module, view } = loadedEditor
+  const { editorModule, view } = loadedEditor
   const { doc } = view.state
-  const tr = view.state.tr.setSelection(module.TextSelection.atEnd(doc))
+  const tr = view.state.tr.setSelection(editorModule.TextSelection.atEnd(doc))
   view.dispatch(tr)
   view.focus()
 }
@@ -221,7 +224,7 @@ defineExpose({
 
 <template>
   <div class="k-copilot-prompt-editor-root">
-    <div ref="editor" class="k-copilot-prompt-editor" />
+    <div ref="editorElement" class="k-copilot-prompt-editor" />
     <SkillSuggestDropdown
       v-if="suggestState.isOpen && isFocused && filteredSkills.length > 0"
       :skills="filteredSkills"

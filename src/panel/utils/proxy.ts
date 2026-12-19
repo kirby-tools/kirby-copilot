@@ -10,21 +10,21 @@ export function watchForProxyError(): TransformStream<Uint8Array, Uint8Array> {
   const decoder = new TextDecoder()
   // Decoded tail of what has passed through, long enough to catch a marker
   // split across two chunks.
-  let carry = ''
+  let decodedTail = ''
 
   return new TransformStream({
     transform(chunk, controller) {
-      carry += decoder.decode(chunk, { stream: true })
-      const markerIndex = carry.indexOf(PROXY_ERROR_MARKER)
+      decodedTail += decoder.decode(chunk, { stream: true })
+      const markerIndex = decodedTail.indexOf(PROXY_ERROR_MARKER)
 
       if (markerIndex === -1) {
         controller.enqueue(chunk)
-        carry = carry.slice(-PROXY_ERROR_MARKER.length)
+        decodedTail = decodedTail.slice(-PROXY_ERROR_MARKER.length)
         return
       }
 
       // The message runs to the end of the line, which may still be in flight.
-      const message = carry.slice(markerIndex + PROXY_ERROR_MARKER.length)
+      const message = decodedTail.slice(markerIndex + PROXY_ERROR_MARKER.length)
       const lineEnd = message.indexOf('\n')
 
       if (lineEnd !== -1) {
@@ -32,11 +32,11 @@ export function watchForProxyError(): TransformStream<Uint8Array, Uint8Array> {
       }
     },
     flush(controller) {
-      const markerIndex = carry.indexOf(PROXY_ERROR_MARKER)
+      const markerIndex = decodedTail.indexOf(PROXY_ERROR_MARKER)
 
       if (markerIndex !== -1) {
         controller.error(
-          new CopilotError(carry.slice(markerIndex + PROXY_ERROR_MARKER.length).trim()),
+          new CopilotError(decodedTail.slice(markerIndex + PROXY_ERROR_MARKER.length).trim()),
         )
       }
     },

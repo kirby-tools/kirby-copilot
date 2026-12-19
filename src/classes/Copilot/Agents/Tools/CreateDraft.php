@@ -61,21 +61,21 @@ final class CreateDraft
         $createOptions = $draft->blueprint()->create();
 
         $input = array_change_key_case($arguments->object('fields') ?? []);
-        $ignored = [];
+        $ignoredTitleAndSlug = [];
 
         foreach (['title', 'slug'] as $name) {
             if (isset($input[$name])) {
-                $ignored[] = ['name' => $name, 'reason' => "Send the {$name} as `{$name}`."];
+                $ignoredTitleAndSlug[] = ['name' => $name, 'reason' => "Send the {$name} as `{$name}`."];
                 unset($input[$name]);
             }
 
             if (is_string($createOptions[$name] ?? null) && $arguments->string($name) !== null) {
-                $ignored[] = ['name' => $name, 'reason' => "The blueprint makes the {$name} from other fields."];
+                $ignoredTitleAndSlug[] = ['name' => $name, 'reason' => "The blueprint makes the {$name} from other fields."];
             }
         }
 
         $digest = new ContentDigest($draft, $language);
-        [$values, $fieldIgnored] = FieldInput::split($digest, $digest->mapFields($digest->fields, $input, FieldInput::paragraph(...)));
+        [$values, $ignoredFields] = FieldInput::split($digest, $digest->mapFields($digest->fields, $input, FieldInput::paragraph(...)));
 
         $fields = Fields::for($draft, $language);
         $fields->fill([...$fields->defaults(), ...$values]);
@@ -103,7 +103,7 @@ final class CreateDraft
 
         return [
             'page' => ModelSummary::page($page),
-            'ignored' => [...$fieldIgnored, ...$ignored],
+            'ignored' => [...$ignoredFields, ...$ignoredTitleAndSlug],
             'warnings' => FieldInput::warnings($fields, $language),
             'etag' => ContentVersion::etag($page, $language)
         ];

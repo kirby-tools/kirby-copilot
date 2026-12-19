@@ -94,11 +94,11 @@ final class FieldDigest
         $digest = new self($model);
         $fields = $digest->digestFields($props);
         $digestedNames = array_column($fields, 'name');
-        $unhinted = [];
+        $unhintedFields = [];
 
         foreach ($props as $name => $fieldProps) {
             if (self::isReadableField($fieldProps) && !in_array($name, $digestedNames, true)) {
-                $unhinted[] = ['name' => $name, 'type' => self::coreType($fieldProps['type']), 'label' => $fieldProps['label'] ?? null];
+                $unhintedFields[] = ['name' => $name, 'type' => self::coreType($fieldProps['type']), 'label' => $fieldProps['label'] ?? null];
             }
         }
 
@@ -107,7 +107,7 @@ final class FieldDigest
             'info' => self::infoOf($props),
             'fieldsets' => $digest->fieldsets,
             'hiddenFieldsets' => $digest->hiddenFieldsets,
-            'unhinted' => $unhinted
+            'unhinted' => $unhintedFields
         ];
     }
 
@@ -140,12 +140,12 @@ final class FieldDigest
         }
 
         try {
-            $class = Field::resolve($type);
+            $fieldClass = Field::resolve($type);
         } catch (InvalidArgumentException) {
             return $type;
         }
 
-        for ($ancestor = $class; $ancestor !== false; $ancestor = get_parent_class($ancestor)) {
+        for ($ancestor = $fieldClass; $ancestor !== false; $ancestor = get_parent_class($ancestor)) {
             if (isset(self::$coreTypesByClass[$ancestor])) {
                 return self::$coreTypesByClass[$ancestor];
             }

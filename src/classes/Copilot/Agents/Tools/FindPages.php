@@ -98,10 +98,10 @@ final class FindPages
 
         return [
             'pages' => $pages->offset($offset)->limit($limit)->values(function (Page $page) use ($language, $changesLanguage, $names) {
-                $modified = ContentVersion::source($page, $language)->modified($language);
+                $modifiedAt = ContentVersion::source($page, $language)->modified($language);
                 $row = [
                     ...ModelSummary::page($page),
-                    'modified' => $modified === null ? null : date('c', $modified),
+                    'modified' => $modifiedAt === null ? null : date('c', $modifiedAt),
                     'hasChanges' => $page->version('changes')->exists($changesLanguage),
                     ...($changesLanguage === '*' && App::instance()->multilang() ? ['changesIn' => ContentVersion::changesIn($page)] : [])
                 ];

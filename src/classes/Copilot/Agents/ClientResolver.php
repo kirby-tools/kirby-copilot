@@ -40,7 +40,7 @@ final class ClientResolver
         $name = trim($name ?? '');
 
         try {
-            $json = json_encode([
+            $registrationJson = json_encode([
                 'name' => mb_substr($name !== '' ? $name : RedirectUri::label($redirectUris[0]), 0, self::MAX_NAME_LENGTH),
                 'redirect_uris' => $redirectUris
             ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
@@ -48,7 +48,7 @@ final class ClientResolver
             return null;
         }
 
-        return self::registeredClient(self::REGISTERED_PREFIX . Token::base64Url($json));
+        return self::registeredClient(self::REGISTERED_PREFIX . Token::base64Url($registrationJson));
     }
 
     public function resolve(string $clientId): Client|null
@@ -146,12 +146,12 @@ final class ClientResolver
      */
     private static function registeredClient(string $clientId): Client|null
     {
-        $json = strlen($clientId) <= self::MAX_REGISTERED_ID_LENGTH
+        $registrationJson = strlen($clientId) <= self::MAX_REGISTERED_ID_LENGTH
             ? Token::fromBase64Url(substr($clientId, strlen(self::REGISTERED_PREFIX)))
             : null;
-        $data = is_string($json) ? json_decode($json, true) : null;
-        $name = $data['name'] ?? null;
-        $redirectUris = $data['redirect_uris'] ?? null;
+        $registration = is_string($registrationJson) ? json_decode($registrationJson, true) : null;
+        $name = $registration['name'] ?? null;
+        $redirectUris = $registration['redirect_uris'] ?? null;
 
         if (
             !is_string($name) || $name === '' || mb_strlen($name) > self::MAX_NAME_LENGTH ||

@@ -56,14 +56,14 @@ async function* neverEndingStream(): AsyncGenerator<string> {
 
 function createReleasableStream() {
   let release!: () => void
-  const released = new Promise<void>((resolve) => {
+  const releasePromise = new Promise<void>((resolve) => {
     release = resolve
   })
 
   return {
     release,
     async *stream(): AsyncGenerator<string> {
-      await released
+      await releasePromise
     },
   }
 }

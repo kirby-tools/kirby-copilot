@@ -157,10 +157,10 @@ final class McpServer
         array $params
     ): Response {
         if ($method === 'initialize') {
-            $requested = $params['protocolVersion'] ?? null;
+            $requestedVersion = $params['protocolVersion'] ?? null;
 
             return self::result($id, [
-                'protocolVersion' => in_array($requested, self::LEGACY_VERSIONS, true) ? $requested : self::LEGACY_VERSIONS[0],
+                'protocolVersion' => in_array($requestedVersion, self::LEGACY_VERSIONS, true) ? $requestedVersion : self::LEGACY_VERSIONS[0],
                 'capabilities' => self::capabilities(),
                 'serverInfo' => self::serverInfo(),
                 'instructions' => self::instructions()
@@ -226,11 +226,11 @@ final class McpServer
         }
 
         if (($tool->inputSchema['additionalProperties'] ?? true) === false) {
-            $known = array_keys((array)($tool->inputSchema['properties'] ?? []));
-            $unknown = array_diff(array_keys($arguments), $known);
+            $knownArguments = array_keys((array)($tool->inputSchema['properties'] ?? []));
+            $unknownArguments = array_diff(array_keys($arguments), $knownArguments);
 
-            if ($unknown !== []) {
-                return self::toolError("{$tool->name} has no argument " . implode(', ', $unknown) . '. It takes ' . ($known === [] ? 'none' : implode(', ', $known)) . '.');
+            if ($unknownArguments !== []) {
+                return self::toolError("{$tool->name} has no argument " . implode(', ', $unknownArguments) . '. It takes ' . ($knownArguments === [] ? 'none' : implode(', ', $knownArguments)) . '.');
             }
         }
 
@@ -285,7 +285,7 @@ final class McpServer
             $headers['Mcp-Name'] = $params['name'] ?? null;
         }
 
-        foreach ($headers as $name => $expected) {
+        foreach ($headers as $name => $expectedValue) {
             $value = $request->header($name);
 
             if ($value === null) {
@@ -297,7 +297,7 @@ final class McpServer
                 $value = base64_decode($matches[1], true);
             }
 
-            if ($value !== $expected) {
+            if ($value !== $expectedValue) {
                 return "{$name} header does not match the request body";
             }
         }

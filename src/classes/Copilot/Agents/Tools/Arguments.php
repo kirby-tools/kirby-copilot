@@ -133,9 +133,9 @@ final class Arguments
         return $value;
     }
 
-    public function integer(string $name, int|null $default, int $min, int $max = PHP_INT_MAX): int|null
+    public function integer(string $name, int|null $defaultValue, int $min, int $max = PHP_INT_MAX): int|null
     {
-        $value = $this->arguments[$name] ?? $default;
+        $value = $this->arguments[$name] ?? $defaultValue;
 
         if ($value === null) {
             return null;

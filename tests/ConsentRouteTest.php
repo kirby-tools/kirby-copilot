@@ -108,7 +108,7 @@ final class ConsentRouteTest extends ApiRouteTestCase
     public function shows_an_expired_request_as_missing(): void
     {
         [$kirby] = $this->pending();
-        $expired = new PendingAuthorization(
+        $expiredAuthorization = new PendingAuthorization(
             str_repeat('1', 32),
             new Client(self::CLAUDE_CODE, 'Claude Code', 'claude.ai', true),
             'http://localhost:4242/callback',
@@ -117,9 +117,9 @@ final class ConsentRouteTest extends ApiRouteTestCase
             null,
             time() - 1
         );
-        $expired->store($kirby->session());
+        $expiredAuthorization->store($kirby->session());
 
-        $this->assertNull($this->view($kirby, $expired->id)['props']['client']);
+        $this->assertNull($this->view($kirby, $expiredAuthorization->id)['props']['client']);
     }
 
     #[Test]
@@ -253,16 +253,16 @@ final class ConsentRouteTest extends ApiRouteTestCase
         ]);
         $kirby->impersonate('editor');
 
-        $pending = PendingAuthorization::create(
+        $pendingAuthorization = PendingAuthorization::create(
             $client ?? new Client(self::CLAUDE_CODE, 'Claude Code', 'claude.ai', true, ['http://localhost/callback']),
             $redirectUri,
             $state,
             self::CHALLENGE,
             $requestedPermissions
         );
-        $pending->store($kirby->session());
+        $pendingAuthorization->store($kirby->session());
 
-        return [$kirby, $pending->id];
+        return [$kirby, $pendingAuthorization->id];
     }
 
     /**

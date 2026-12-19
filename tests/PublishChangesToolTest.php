@@ -67,7 +67,7 @@ final class PublishChangesToolTest extends McpToolTestCase
             'blueprints' => ['pages/note' => ['fields' => ['date' => ['type' => 'date', 'required' => true, 'translate' => false]]]]
         ]);
 
-        $prepared = $this->callTool('prepare_changes', [
+        $prepareResult = $this->callTool('prepare_changes', [
             'model' => 'notes/first',
             'language' => 'de',
             'etag' => $this->callTool('get_content', ['model' => 'notes/first', 'language' => 'de'], $props)['structuredContent']['etag'],
@@ -77,7 +77,7 @@ final class PublishChangesToolTest extends McpToolTestCase
         $etag = $this->callTool('get_content', ['model' => 'notes/first', 'language' => 'de'], $props)['structuredContent']['etag'];
         $result = $this->callTool('publish_changes', ['model' => 'notes/first', 'language' => 'de', 'etag' => $etag], $props);
 
-        $this->assertSame([], $prepared['structuredContent']['warnings']);
+        $this->assertSame([], $prepareResult['structuredContent']['warnings']);
         $this->assertFalse($result['isError'], $result['content'][0]['text']);
         $this->assertSame('https://example.com/panel/pages/notes+first?language=de', $result['structuredContent']['panelUrl']);
 

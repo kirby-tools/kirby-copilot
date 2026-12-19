@@ -109,7 +109,7 @@ const canUndo = computed(
 )
 
 const labels = createFieldLabels(panel.t)
-const error = computed<CopilotFieldError | undefined>(() => {
+const setupError = computed<CopilotFieldError | undefined>(() => {
   if (!config.value) return
 
   if (!config.value.providers?.[config.value.provider]?.model) {
@@ -304,7 +304,7 @@ async function pickFiles() {
     :name="name"
     :labels="labels"
     :is-loading="!config"
-    :error="error"
+    :error="setupError"
     :icon="icon"
     :theme="theme ?? undefined"
     :editable="editable"

@@ -115,8 +115,8 @@ describe('createContentContext', () => {
     mockView.title = 'T'
 
     const result = createContentContext()
-    const parsed = JSON.parse(result.blocks!)
-    expect(parsed).toEqual([
+    const parsedBlocks = JSON.parse(result.blocks!)
+    expect(parsedBlocks).toEqual([
       { type: 'text', content: { text: 'A' } },
       { type: 'heading', content: { text: 'B' } },
     ])

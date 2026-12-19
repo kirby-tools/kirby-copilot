@@ -67,15 +67,15 @@ vi.mock('../../../src/panel/composables/plugin', () => ({
 }))
 
 function createSink(overrides: Partial<SessionSink> = {}) {
-  const shown: { result: unknown; isFinal: boolean }[] = []
+  const shownResults: { result: unknown; isFinal: boolean }[] = []
   const sink: SessionSink = {
     render: (result, { isFinal }) => {
-      shown.push({ result, isFinal })
+      shownResults.push({ result, isFinal })
     },
     ...overrides,
   }
 
-  return { sink, shown }
+  return { sink, shownResults }
 }
 
 function reactivePanel() {
@@ -108,7 +108,7 @@ beforeEach(() => {
 
 describe('run', () => {
   it('shows the text so far with every delta and saves the complete result', async () => {
-    const { sink, shown } = createSink()
+    const { sink, shownResults } = createSink()
     const session = startSession({
       sink,
       streamOptions: { model: createAnswerModel('Silent\npond') },
@@ -116,7 +116,7 @@ describe('run', () => {
 
     await session.run('Write a haiku')
 
-    expect(shown).toEqual([
+    expect(shownResults).toEqual([
       { result: 'Silent\n', isFinal: false },
       { result: 'Silent\npond', isFinal: false },
       { result: 'Silent\npond', isFinal: true },
@@ -126,7 +126,7 @@ describe('run', () => {
   })
 
   it('sends a follow-up after the earlier prompts and results and replaces the result on screen', async () => {
-    const { sink, shown } = createSink()
+    const { sink, shownResults } = createSink()
     const model = createAnswerModel('Silent pond', 'Pond')
     const session = startSession({
       sink,
@@ -141,12 +141,12 @@ describe('run', () => {
       ['assistant', 'Silent pond'],
       ['user', 'Shorter'],
     ])
-    expect(shown.at(-1)).toEqual({ result: 'Pond', isFinal: true })
+    expect(shownResults.at(-1)).toEqual({ result: 'Pond', isFinal: true })
     expect(session.index.value).toBe(1)
   })
 
   it('folds a structured follow-up into the result it revises', async () => {
-    const { sink, shown } = createSink({
+    const { sink, shownResults } = createSink({
       merge: (revisedResult, output) => ({ ...(revisedResult as object), ...(output as object) }),
     })
     const session = startSession({
@@ -164,17 +164,20 @@ describe('run', () => {
     await session.run('Fill the fields')
     await session.run('Another title')
 
-    expect(shown.at(-1)).toEqual({ result: { title: 'Lake', text: 'Silent' }, isFinal: true })
+    expect(shownResults.at(-1)).toEqual({
+      result: { title: 'Lake', text: 'Silent' },
+      isFinal: true,
+    })
   })
 
   it('calls off a run that prepareRun refuses', async () => {
-    const { sink, shown } = createSink()
+    const { sink, shownResults } = createSink()
     const model = createAnswerModel('Silent pond')
     const session = startSession({ sink, streamOptions: { model }, prepareRun: () => false })
 
     expect(await session.run('Write a haiku')).toBe(false)
     expect(model.doStreamCalls).toHaveLength(0)
-    expect(shown).toEqual([])
+    expect(shownResults).toEqual([])
   })
 
   it('reports an error of prepareRun and leaves no result', async () => {
@@ -205,7 +208,7 @@ describe('run', () => {
   })
 
   it('shows the result on screen again after an aborted follow-up', async () => {
-    const { sink, shown } = createSink()
+    const { sink, shownResults } = createSink()
     const session = startSession({
       sink,
       streamOptions: { model: createAnswerModel('Silent pond', 'Pond\nFrog') },
@@ -213,12 +216,12 @@ describe('run', () => {
     await session.run('Write a haiku')
 
     sink.render = (result, { isFinal }) => {
-      shown.push({ result, isFinal })
+      shownResults.push({ result, isFinal })
       session.abort()
     }
     await session.run('Shorter')
 
-    expect(shown.slice(-2)).toEqual([
+    expect(shownResults.slice(-2)).toEqual([
       { result: 'Pond\n', isFinal: false },
       { result: 'Silent pond', isFinal: true },
     ])
@@ -267,7 +270,7 @@ describe('retry', () => {
 
 describe('step', () => {
   it('shows what the sink held before the session for -1', async () => {
-    const { sink, shown } = createSink()
+    const { sink, shownResults } = createSink()
     const session = startSession({
       sink,
       streamOptions: { model: createAnswerModel('Silent pond') },
@@ -276,7 +279,7 @@ describe('step', () => {
 
     await session.step(-1)
 
-    expect(shown.at(-1)).toEqual({ result: undefined, isFinal: true })
+    expect(shownResults.at(-1)).toEqual({ result: undefined, isFinal: true })
     expect(session.index.value).toBe(-1)
   })
 
@@ -363,7 +366,7 @@ describe('end', () => {
   })
 
   it('ends with the sink left alone when Kirby refuses to save a result', async () => {
-    const { sink, shown } = createSink()
+    const { sink, shownResults } = createSink()
     const session = startSession({
       sink,
       streamOptions: { model: createAnswerModel('Silent pond', 'Pond') },
@@ -371,12 +374,12 @@ describe('end', () => {
     await session.run('Write a haiku')
 
     sink.render = (result, { isFinal }) => {
-      shown.push({ result, isFinal })
+      shownResults.push({ result, isFinal })
       return !isFinal
     }
     await session.run('Shorter')
 
-    expect(shown.at(-1)).toEqual({ result: 'Pond', isFinal: true })
+    expect(shownResults.at(-1)).toEqual({ result: 'Pond', isFinal: true })
     expect(activeSession.value).toBeUndefined()
   })
 
@@ -390,23 +393,23 @@ describe('end', () => {
   })
 
   it('stops writing into the sink when the session ends mid-run', async () => {
-    const { sink, shown } = createSink()
+    const { sink, shownResults } = createSink()
     const session = startSession({
       sink,
       streamOptions: { model: createAnswerModel('Silent\npond') },
     })
     sink.render = (result, { isFinal }) => {
-      shown.push({ result, isFinal })
+      shownResults.push({ result, isFinal })
       panel.events.emit('content.discard')
     }
 
     await session.run('Write a haiku')
 
-    expect(shown).toEqual([{ result: 'Silent\n', isFinal: false }])
+    expect(shownResults).toEqual([{ result: 'Silent\n', isFinal: false }])
   })
 
   it('starts no run once the session ends while prepareRun is pending', async () => {
-    const { sink, shown } = createSink()
+    const { sink, shownResults } = createSink()
     const model = createAnswerModel('Silent pond')
     let finishPreparing!: () => void
     const session = startSession({
@@ -421,7 +424,7 @@ describe('end', () => {
 
     expect(await pendingRun).toBe(false)
     expect(model.doStreamCalls).toHaveLength(0)
-    expect(shown).toEqual([])
+    expect(shownResults).toEqual([])
   })
 })
 

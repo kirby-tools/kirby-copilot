@@ -25,12 +25,12 @@ const schema = new Schema({
 export function createEditorPlugins({
   onSubmit,
   onKeydown,
-  placeholder,
+  placeholderPlugin,
   skills,
 }: {
   onSubmit: () => void
   onKeydown: (event: KeyboardEvent) => void
-  placeholder: ReturnType<typeof createPlaceholderPlugin>
+  placeholderPlugin: ReturnType<typeof createPlaceholderPlugin>
   skills: {
     has: (id: string) => boolean
     suggest?: SkillSuggestHandlers
@@ -72,7 +72,7 @@ export function createEditorPlugins({
     history(),
     keymap({ 'Mod-z': undo, 'Mod-y': redo, 'Mod-Shift-z': redo }),
     tokenHighlightPlugin({ skills }),
-    placeholder.plugin,
+    placeholderPlugin.plugin,
     keymap(baseKeymap),
   ]
 }

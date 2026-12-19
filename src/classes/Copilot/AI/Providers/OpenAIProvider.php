@@ -59,9 +59,9 @@ final class OpenAIProvider implements Provider
         $response = $this->withRetry(fn () => $this->client()->chat()->create($request));
 
         $content = $this->textContent($response);
-        $decoded = json_decode($content, associative: true);
+        $decodedContent = json_decode($content, associative: true);
 
-        if (!is_array($decoded) || ($decoded !== [] && array_is_list($decoded))) {
+        if (!is_array($decodedContent) || ($decodedContent !== [] && array_is_list($decodedContent))) {
             $this->fail(
                 reason: 'response was not a JSON object',
                 responseExcerpt: $content,
@@ -69,7 +69,7 @@ final class OpenAIProvider implements Provider
             );
         }
 
-        return $decoded;
+        return $decodedContent;
     }
 
     public function generateText(array $messages): string
@@ -142,19 +142,19 @@ final class OpenAIProvider implements Provider
                 | RateLimitException
                 | ServerException
                 | TransporterException
-                | UnserializableResponse $e
+                | UnserializableResponse $exception
             ) {
-                if (!$this->isRetriable($e) || $attempt >= self::MAX_RETRIES) {
-                    $response = $this->responseOf($e);
+                if (!$this->isRetriable($exception) || $attempt >= self::MAX_RETRIES) {
+                    $response = $this->responseOf($exception);
                     $this->fail(
-                        reason: 'request failed: ' . $e->getMessage(),
+                        reason: 'request failed: ' . $exception->getMessage(),
                         responseExcerpt: $response !== null ? (string)$response->getBody() : null,
                         httpCode: $response?->getStatusCode(),
-                        previous: $e,
+                        previous: $exception,
                     );
                 }
 
-                $sleep($this->retryDelay($e, $attempt));
+                $sleep($this->retryDelay($exception, $attempt));
             }
         }
     }
@@ -194,27 +194,27 @@ final class OpenAIProvider implements Provider
         );
     }
 
-    private function isRetriable(Throwable $e): bool
+    private function isRetriable(Throwable $exception): bool
     {
-        return $e instanceof RateLimitException ||
-            $e instanceof ServerException ||
-            $e instanceof TransporterException;
+        return $exception instanceof RateLimitException ||
+            $exception instanceof ServerException ||
+            $exception instanceof TransporterException;
     }
 
-    private function responseOf(Throwable $e): ResponseInterface|null
+    private function responseOf(Throwable $exception): ResponseInterface|null
     {
         return match (true) {
-            $e instanceof ErrorException,
-            $e instanceof RateLimitException,
-            $e instanceof ServerException,
-            $e instanceof UnserializableResponse => $e->response,
+            $exception instanceof ErrorException,
+            $exception instanceof RateLimitException,
+            $exception instanceof ServerException,
+            $exception instanceof UnserializableResponse => $exception->response,
             default => null,
         };
     }
 
-    private function retryDelay(Throwable $e, int $attempt): int
+    private function retryDelay(Throwable $exception, int $attempt): int
     {
-        $header = $this->responseOf($e)?->getHeaderLine('Retry-After') ?? '';
+        $header = $this->responseOf($exception)?->getHeaderLine('Retry-After') ?? '';
 
         // None of the built-in providers sends the HTTP-date form.
         if (is_numeric($header)) {

@@ -139,10 +139,10 @@ final class GetContent
         }
 
         // A field requested alone comes back whole, however large.
-        $omitted = $names === null || count($fields) > 1 ? self::omitLargestValues($digest, $result) : [];
+        $omittedNames = $names === null || count($fields) > 1 ? self::omitLargestValues($digest, $result) : [];
 
-        if ($omitted !== []) {
-            $notices[] = 'Left out the values of ' . implode(', ', $omitted) . ' to keep the result small. Blocks and layout fields come as an outline instead: get_content with `id` returns one block, layout row, or layout column whole, with `fields` the whole value of one field at a time.';
+        if ($omittedNames !== []) {
+            $notices[] = 'Left out the values of ' . implode(', ', $omittedNames) . ' to keep the result small. Blocks and layout fields come as an outline instead: get_content with `id` returns one block, layout row, or layout column whole, with `fields` the whole value of one field at a time.';
         }
 
         if ($notices !== []) {
@@ -157,12 +157,12 @@ final class GetContent
      */
     private static function pickFields(array $fields, array $names): array
     {
-        $known = array_column($fields, 'name');
+        $knownNames = array_column($fields, 'name');
         // The title is part of `model`.
-        $unknown = array_diff($names, $known, ['title']);
+        $unknownNames = array_diff($names, $knownNames, ['title']);
 
-        if ($unknown !== []) {
-            throw new ToolError('Unknown fields: ' . implode(', ', $unknown) . '. The fields are: ' . implode(', ', $known) . '.');
+        if ($unknownNames !== []) {
+            throw new ToolError('Unknown fields: ' . implode(', ', $unknownNames) . '. The fields are: ' . implode(', ', $knownNames) . '.');
         }
 
         return array_values(array_filter($fields, fn (array $field) => in_array($field['name'], $names, true)));
@@ -174,10 +174,10 @@ final class GetContent
      */
     private static function pickFieldsets(ContentDigest $digest, array $keys): array
     {
-        $unknown = array_diff($keys, array_keys($digest->fieldsets));
+        $unknownKeys = array_diff($keys, array_keys($digest->fieldsets));
 
-        if ($unknown !== []) {
-            throw new ToolError('Unknown block types: ' . implode(', ', $unknown) . '. The block types are: ' . implode(', ', array_keys($digest->fieldsets)) . '.');
+        if ($unknownKeys !== []) {
+            throw new ToolError('Unknown block types: ' . implode(', ', $unknownKeys) . '. The block types are: ' . implode(', ', array_keys($digest->fieldsets)) . '.');
         }
 
         $fieldsets = [];
@@ -242,19 +242,19 @@ final class GetContent
     private static function fieldsetsResult(array $head, array $fieldsets, array $notices): array
     {
         $keptFieldsets = [];
-        $resultWith = fn (array $keptFieldsets) => self::partialResult($head, ['fieldsets' => $keptFieldsets], [...$notices, ...self::leftOutNotice(array_keys(array_diff_key($fieldsets, $keptFieldsets)))]);
+        $resultWithFieldsets = fn (array $keptFieldsets) => self::partialResult($head, ['fieldsets' => $keptFieldsets], [...$notices, ...self::leftOutNotice(array_keys(array_diff_key($fieldsets, $keptFieldsets)))]);
 
         foreach ($fieldsets as $key => $fieldset) {
             $candidateFieldsets = $keptFieldsets;
             $candidateFieldsets[$key] = $fieldset;
 
             // Measured with every other type named as left out, the longest the notice gets.
-            if ($keptFieldsets === [] || strlen(Json::encode($resultWith($candidateFieldsets))) <= self::MAX_RESULT_LENGTH) {
+            if ($keptFieldsets === [] || strlen(Json::encode($resultWithFieldsets($candidateFieldsets))) <= self::MAX_RESULT_LENGTH) {
                 $keptFieldsets = $candidateFieldsets;
             }
         }
 
-        return $resultWith($keptFieldsets);
+        return $resultWithFieldsets($keptFieldsets);
     }
 
     /**
@@ -285,13 +285,13 @@ final class GetContent
     private static function changedFields(Site|Page|File $model, Language $language): array
     {
         $fields = Fields::for($model, $language);
-        $latest = $fields->fill($model->version('latest')->content($language)->toArray())->toFormValues();
-        $changes = $fields->reset()->fill($model->version('changes')->content($language)->toArray())->toFormValues();
+        $latestValues = $fields->fill($model->version('latest')->content($language)->toArray())->toFormValues();
+        $changesValues = $fields->reset()->fill($model->version('changes')->content($language)->toArray())->toFormValues();
         $names = $fields->filter(fn (Field $field) => $field->isTranslatable($language))->keys();
 
         return array_values(array_filter(
             array_unique([...$names, 'title']),
-            fn (string $name) => ($latest[$name] ?? null) !== ($changes[$name] ?? null)
+            fn (string $name) => ($latestValues[$name] ?? null) !== ($changesValues[$name] ?? null)
         ));
     }
 
@@ -366,10 +366,10 @@ final class GetContent
      */
     private static function slimOptions(array $options): array
     {
-        $words = fn (mixed $text) => Str::lower(strtr((string)$text, '-_', '  '));
+        $toComparableText = fn (mixed $text) => Str::lower(strtr((string)$text, '-_', '  '));
 
         foreach ($options as $option) {
-            if ($words($option['text']) !== $words($option['value'])) {
+            if ($toComparableText($option['text']) !== $toComparableText($option['value'])) {
                 return $options;
             }
         }
@@ -385,7 +385,7 @@ final class GetContent
      */
     private static function omitLargestValues(ContentDigest $digest, array &$result): array
     {
-        $omitted = [];
+        $omittedNames = [];
         $lengths = array_map(fn (array $field) => strlen(Json::encode($field['value'])), $result['fields']);
         arsort($lengths);
 
@@ -405,11 +405,11 @@ final class GetContent
             }
 
             unset($field['value']);
-            $omitted[] = $field['name'];
+            $omittedNames[] = $field['name'];
             unset($field);
         }
 
-        return $omitted;
+        return $omittedNames;
     }
 
     /**

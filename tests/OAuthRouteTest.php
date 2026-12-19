@@ -105,12 +105,12 @@ final class OAuthRouteTest extends ApiRouteTestCase
         $location = (string)$response->headers()['Location'];
         $this->assertMatchesRegularExpression('#^https://example\.com/panel/copilot-agents/authorize/[a-f0-9]{32}$#', $location);
 
-        $pending = PendingAuthorization::find($kirby->session(), basename($location));
+        $pendingAuthorization = PendingAuthorization::find($kirby->session(), basename($location));
 
-        $this->assertSame(self::CLIENT_ID, $pending->client->id);
-        $this->assertSame('http://localhost:4242/callback', $pending->redirectUri);
-        $this->assertSame('xyz', $pending->state);
-        $this->assertSame(self::CHALLENGE, $pending->codeChallenge);
+        $this->assertSame(self::CLIENT_ID, $pendingAuthorization->client->id);
+        $this->assertSame('http://localhost:4242/callback', $pendingAuthorization->redirectUri);
+        $this->assertSame('xyz', $pendingAuthorization->state);
+        $this->assertSame(self::CHALLENGE, $pendingAuthorization->codeChallenge);
     }
 
     #[Test]
@@ -119,9 +119,9 @@ final class OAuthRouteTest extends ApiRouteTestCase
         $kirby = null;
         $response = $this->authorize(['scope' => 'content:read content:publish'], $kirby);
 
-        $pending = PendingAuthorization::find($kirby->session(), basename((string)$response->headers()['Location']));
+        $pendingAuthorization = PendingAuthorization::find($kirby->session(), basename((string)$response->headers()['Location']));
 
-        $this->assertSame([ConnectionPermission::Read, ConnectionPermission::Publish], $pending->requestedPermissions);
+        $this->assertSame([ConnectionPermission::Read, ConnectionPermission::Publish], $pendingAuthorization->requestedPermissions);
     }
 
     #[Test]
@@ -182,14 +182,14 @@ final class OAuthRouteTest extends ApiRouteTestCase
         [$kirby, $code] = $this->createCode();
         $tokens = $this->exchange($kirby, $code);
 
-        $refreshed = $this->decode($this->token($kirby, [
+        $refreshedTokens = $this->decode($this->token($kirby, [
             'grant_type' => 'refresh_token',
             'refresh_token' => $tokens['refresh_token'],
             'client_id' => self::CLIENT_ID
         ]));
 
-        $this->assertNotSame($tokens['refresh_token'], $refreshed['refresh_token']);
-        $this->assertSame('content:read content:prepare', $refreshed['scope']);
+        $this->assertNotSame($tokens['refresh_token'], $refreshedTokens['refresh_token']);
+        $this->assertSame('content:read content:prepare', $refreshedTokens['scope']);
     }
 
     #[Test]

@@ -108,23 +108,23 @@ final class PrepareChanges
 
         $digest = new ContentDigest($model, $language);
         $editResult = FieldEdits::apply($digest, $edits, $digest->mapFields($digest->fields, $input, FieldInput::paragraph(...)));
-        [$values, $ignored] = FieldInput::split($digest, $editResult['values']);
+        [$values, $ignoredFields] = FieldInput::split($digest, $editResult['values']);
 
         if ($values === []) {
-            throw new ToolError('None of the fields can be written. ' . implode(' ', array_map(fn (array $field) => "{$field['name']}: {$field['reason']}", $ignored)));
+            throw new ToolError('None of the fields can be written. ' . implode(' ', array_map(fn (array $field) => "{$field['name']}: {$field['reason']}", $ignoredFields)));
         }
 
-        return AgentWrites::write($model, $language, $etag, function () use ($model, $language, $digest, $values, $ignored, $editResult) {
-            $read = fn () => ContentVersion::source($model, $language)->content($language)->toArray();
+        return AgentWrites::write($model, $language, $etag, function () use ($model, $language, $digest, $values, $ignoredFields, $editResult) {
+            $readContent = fn () => ContentVersion::source($model, $language)->content($language)->toArray();
             $fields = Fields::for($model, $language);
-            $current = $fields->fill($read())->toFormValues();
+            $storedValues = $fields->fill($readContent())->toFormValues();
 
             $isNewTranslation = !ContentVersion::hasTranslation(ContentVersion::source($model, $language), $language);
 
             $fields->submit($values);
-            ActiveContent::refuseIntroduced($fields, array_keys($values), $current);
+            ActiveContent::refuseIntroduced($fields, array_keys($values), $storedValues);
             FieldInput::refuseDropped($fields, $values, $digest->fields);
-            FieldInput::refuseUnknownOptions($digest, $fields, $values, $current);
+            FieldInput::refuseUnknownOptions($digest, $fields, $values, $storedValues);
 
             // Kirby refuses changes another user holds open, but hands over the ones they left –
             // without a name once the Panel unlocked them on leaving the view, or when the account may not list the user.
@@ -137,19 +137,19 @@ final class PrepareChanges
 
             Changes::save($model, $values);
 
-            $fields->reset()->fill($read());
-            $before = $digest->compactValues($digest->fields, $current);
-            $after = $digest->compactValues($digest->fields, $fields->toFormValues());
+            $fields->reset()->fill($readContent());
+            $valuesBefore = $digest->compactValues($digest->fields, $storedValues);
+            $valuesAfter = $digest->compactValues($digest->fields, $fields->toFormValues());
             $result = [
                 'changed' => array_values(array_filter(array_map(
-                    fn (string $name) => ($before[$name] ?? null) === ($after[$name] ?? null) ? null : [
+                    fn (string $name) => ($valuesBefore[$name] ?? null) === ($valuesAfter[$name] ?? null) ? null : [
                         'name' => $name,
-                        ...self::excerpts($before[$name] ?? null, $after[$name] ?? null),
-                        ...self::itemCounts($before[$name] ?? null, $after[$name] ?? null)
+                        ...self::excerpts($valuesBefore[$name] ?? null, $valuesAfter[$name] ?? null),
+                        ...self::itemCounts($valuesBefore[$name] ?? null, $valuesAfter[$name] ?? null)
                     ],
                     array_keys($values)
                 ))),
-                'ignored' => $ignored,
+                'ignored' => $ignoredFields,
                 'warnings' => FieldInput::warnings($fields, $language),
                 ...ContentVersion::describe($model, $language)
             ];
@@ -186,11 +186,11 @@ final class PrepareChanges
         $keys = array_keys(self::tool()->inputSchema['properties']['edits']['items']['properties']);
 
         foreach ($edits as $index => $edit) {
-            $unknown = array_diff(array_keys($edit), $keys);
+            $unknownKeys = array_diff(array_keys($edit), $keys);
 
-            if ($unknown !== []) {
-                throw new ToolError('edit ' . ($index + 1) . ': An edit has no key ' . implode(', ', $unknown) . '. It takes ' . implode(', ', $keys) . '.'
-                    . (in_array('attrs', $unknown, true) ? ' The settings of a layout row go in `content`.' : ''));
+            if ($unknownKeys !== []) {
+                throw new ToolError('edit ' . ($index + 1) . ': An edit has no key ' . implode(', ', $unknownKeys) . '. It takes ' . implode(', ', $keys) . '.'
+                    . (in_array('attrs', $unknownKeys, true) ? ' The settings of a layout row go in `content`.' : ''));
             }
         }
     }
@@ -203,15 +203,15 @@ final class PrepareChanges
      */
     private static function untranslatedNotices(ContentDigest $digest, array $values): array
     {
-        $default = App::instance()->defaultLanguage();
-        $content = $digest->model->version('latest')->content($default);
+        $defaultLanguage = App::instance()->defaultLanguage();
+        $content = $digest->model->version('latest')->content($defaultLanguage);
         $names = array_filter(
             [...($digest->model instanceof File ? [] : ['title']), ...array_keys(array_filter($digest->fields, fn (array $field) => $field['translate'] && !$field['disabled']))],
             fn (string $name) => !array_key_exists($name, $values) && $content->get($name)->isNotEmpty()
         );
 
         return $names === [] ? [] : [
-            "This started the {$digest->language->name()} translation, and Kirby copied the {$default->name()} values of the fields not sent into it, so these still hold {$default->name()} text: " . implode(', ', $names) . '.'
+            "This started the {$digest->language->name()} translation, and Kirby copied the {$defaultLanguage->name()} values of the fields not sent into it, so these still hold {$defaultLanguage->name()} text: " . implode(', ', $names) . '.'
         ];
     }
 
@@ -221,12 +221,12 @@ final class PrepareChanges
      *
      * @return array{before: mixed, after: mixed}
      */
-    private static function excerpts(mixed $before, mixed $after): array
+    private static function excerpts(mixed $valueBefore, mixed $valueAfter): array
     {
-        $texts = array_map(fn (mixed $value) => is_string($value) ? $value : Json::encode($value), [$before, $after]);
+        $texts = array_map(fn (mixed $value) => is_string($value) ? $value : Json::encode($value), [$valueBefore, $valueAfter]);
 
         if (max(Str::length($texts[0]), Str::length($texts[1])) <= ContentDigest::SHORT_VALUE_LENGTH) {
-            return ['before' => $before, 'after' => $after];
+            return ['before' => $valueBefore, 'after' => $valueAfter];
         }
 
         $differenceOffset = strspn($texts[0] ^ $texts[1], "\0");
@@ -244,13 +244,13 @@ final class PrepareChanges
      * layout's blocks, since the shortened preview can't show that one went
      * missing.
      */
-    private static function itemCounts(mixed $before, mixed $after): array
+    private static function itemCounts(mixed $valueBefore, mixed $valueAfter): array
     {
-        if (!is_array($after) || !array_is_list($after)) {
+        if (!is_array($valueAfter) || !array_is_list($valueAfter)) {
             return [];
         }
 
-        return ['itemsBefore' => self::countItems($before), 'itemsAfter' => self::countItems($after)];
+        return ['itemsBefore' => self::countItems($valueBefore), 'itemsAfter' => self::countItems($valueAfter)];
     }
 
     private static function countItems(mixed $value): int

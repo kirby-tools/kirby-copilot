@@ -40,18 +40,18 @@ enum ConnectionPermission: string
 
         $permissions = $user->role()->permissions();
 
-        $required = match ($this) {
+        $requiredRolePermissions = match ($this) {
             self::Read => [],
             self::Prepare => [['pages', 'update'], ['site', 'update'], ['files', 'update'], ['pages', 'create']],
             self::Publish => [['pages', 'update'], ['site', 'update'], ['files', 'update'], ['pages', 'changeStatus'], ['pages', 'changeSlug'], ['pages', 'move'], ['files', 'create']],
             self::Delete => [['pages', 'delete'], ['files', 'delete']]
         };
 
-        if ($required === []) {
+        if ($requiredRolePermissions === []) {
             return true;
         }
 
-        foreach ($required as [$category, $action]) {
+        foreach ($requiredRolePermissions as [$category, $action]) {
             if ($permissions->for($category, $action) === true) {
                 return true;
             }
@@ -112,13 +112,13 @@ enum ConnectionPermission: string
         $permissions = [];
 
         foreach (preg_split('/\s+/', trim($scope), -1, PREG_SPLIT_NO_EMPTY) as $value) {
-            $case = self::tryFrom($value);
+            $permission = self::tryFrom($value);
 
-            if ($case === null) {
+            if ($permission === null) {
                 return null;
             }
 
-            $permissions[] = $case;
+            $permissions[] = $permission;
         }
 
         return $permissions;

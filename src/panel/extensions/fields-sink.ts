@@ -92,21 +92,21 @@ export function createFieldsSink({
       const result = { ...(revisedResult as FieldsResult | undefined) }
 
       for (const name of runFieldNames) {
-        let value = (output as Record<string, unknown> | undefined)?.[name]
-        if (isEmptyValue(value)) continue
+        let fieldValue = (output as Record<string, unknown> | undefined)?.[name]
+        if (isEmptyValue(fieldValue)) continue
 
         if (objectFieldNames.has(name)) {
-          const filledSubValues = toFilledRecord(value)
+          const filledSubValues = toFilledRecord(fieldValue)
           if (Object.keys(filledSubValues).length === 0) continue
 
           const revisedField = result[name]
-          value = {
+          fieldValue = {
             ...(revisedField?.joinCount === joinCounts[name] ? toRecord(revisedField!.value) : {}),
             ...filledSubValues,
           }
         }
 
-        result[name] = { value, joinCount: joinCounts[name]! }
+        result[name] = { value: fieldValue, joinCount: joinCounts[name]! }
       }
 
       return result
@@ -128,18 +128,18 @@ export function createFieldsSink({
         // A field that joins again holds the blocks of its earlier join. An
         // option outside a field's options, which the normalizer empties,
         // leaves the field or sub-field as it was.
-        const value = normalizeValue(
+        const normalizedValue = normalizeValue(
           field,
           fieldResult!.value,
           `${field.name}#${joinCounts[field.name]}`,
         )
 
         if (APPENDED_FIELD_TYPES.has(field.type)) {
-          fieldsContent[field.name] = [...toArray(fieldBase), ...toArray(value)]
+          fieldsContent[field.name] = [...toArray(fieldBase), ...toArray(normalizedValue)]
         } else if (field.type === 'object') {
-          fieldsContent[field.name] = { ...toRecord(fieldBase), ...toFilledRecord(value) }
+          fieldsContent[field.name] = { ...toRecord(fieldBase), ...toFilledRecord(normalizedValue) }
         } else {
-          fieldsContent[field.name] = isEmptyValue(value) ? fieldBase : value
+          fieldsContent[field.name] = isEmptyValue(normalizedValue) ? fieldBase : normalizedValue
         }
       }
 

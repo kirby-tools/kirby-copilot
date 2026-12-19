@@ -23,10 +23,10 @@ final class CurlProxyTransport implements ProxyTransport
         // Disable nginx proxy buffering.
         header('X-Accel-Buffering: no');
 
-        $ch = curl_init($targetUrl);
-        curl_setopt_array($ch, $curlOptions);
-        curl_exec($ch);
+        $curlHandle = curl_init($targetUrl);
+        curl_setopt_array($curlHandle, $curlOptions);
+        curl_exec($curlHandle);
 
-        return new ProxyTransportResult(curl_errno($ch), curl_error($ch));
+        return new ProxyTransportResult(curl_errno($curlHandle), curl_error($curlHandle));
     }
 }
