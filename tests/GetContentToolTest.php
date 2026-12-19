@@ -380,6 +380,23 @@ final class GetContentToolTest extends McpToolTestCase
     }
 
     #[Test]
+    public function outlines_a_stored_block_of_a_type_in_excludedBlocks_with_its_text(): void
+    {
+        $props = array_replace_recursive($this->props(), ['options' => ['johannschopplich.copilot' => ['excludedBlocks' => ['heading']]]]);
+        $content = $this->getContent(['model' => 'notes/first'], function (App $kirby) {
+            $kirby->page('notes/first')->version('changes')->save([
+                'title' => 'First note',
+                'body' => json_encode([
+                    ['id' => 'b1', 'type' => 'text', 'isHidden' => false, 'content' => ['text' => '<p>' . str_repeat('a', 90_000) . '</p>']],
+                    ['id' => 'b2', 'type' => 'heading', 'isHidden' => false, 'content' => ['level' => 'h2', 'text' => 'Kept heading']]
+                ])
+            ]);
+        }, $props);
+
+        $this->assertSame(['id' => 'b2', 'type' => 'heading', 'level' => 'h2', 'text' => 'Kept heading'], $content['fields'][3]['outline'][1]);
+    }
+
+    #[Test]
     public function leaves_out_the_fields_of_block_types_past_their_budget_for_a_block_read_by_id(): void
     {
         $block = $this->getContent(['model' => 'notes/first', 'id' => 'b9'], function (App $kirby) {
