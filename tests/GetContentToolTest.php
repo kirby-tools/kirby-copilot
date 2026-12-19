@@ -191,6 +191,31 @@ final class GetContentToolTest extends McpToolTestCase
     }
 
     #[Test]
+    public function lists_a_user_without_a_name_or_an_email_among_the_options(): void
+    {
+        $props = $this->props();
+        $props['users'][] = ['id' => 'nameless', 'role' => 'editor'];
+
+        $author = $this->getContent(['model' => 'notes/first', 'fields' => ['author']], props: $props)['fields'][0];
+
+        $this->assertContains(null, array_column($author['options'], 'text'));
+    }
+
+    #[Test]
+    public function lists_options_by_value_alone_unless_a_label_says_more_than_its_value(): void
+    {
+        $props = array_replace_recursive($this->props(), ['blueprints' => ['pages/note' => ['fields' => [
+            'tone' => ['type' => 'select', 'options' => ['light' => 'Light', 'full-bleed' => 'Full bleed', 'zoom_in' => 'Zoom In']],
+            'size' => ['type' => 'select', 'options' => ['s' => 'Small', 'm' => 'm']]
+        ]]]]);
+
+        $content = $this->getContent(['model' => 'notes/first', 'fields' => ['tone', 'size']], props: $props);
+
+        $this->assertSame(['light', 'full-bleed', 'zoom_in'], $content['fields'][0]['options']);
+        $this->assertSame([['value' => 's', 'text' => 'Small'], ['value' => 'm', 'text' => 'm']], $content['fields'][1]['options']);
+    }
+
+    #[Test]
     public function names_the_hints_of_a_fieldset_by_key_for_a_block_read_by_id(): void
     {
         $block = $this->getContent(['model' => 'notes/first', 'id' => 'b1']);

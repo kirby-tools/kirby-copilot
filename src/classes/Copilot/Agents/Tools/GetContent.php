@@ -340,6 +340,10 @@ final class GetContent
                 $field['hint'] = $hintKey;
             }
 
+            if (isset($field['options'])) {
+                $field['options'] = self::slimOptions($field['options']);
+            }
+
             foreach (['fields', 'settings'] as $prop) {
                 if (isset($field[$prop])) {
                     $field[$prop] = self::slimFields($field[$prop], $hints);
@@ -352,6 +356,25 @@ final class GetContent
 
             return $field;
         }, $fields);
+    }
+
+    /**
+     * Lists the options by value alone, unless a label differs from its
+     * value beyond case and `-` or `_` for a space.
+     *
+     * @param list<array{value: mixed, text: string|null}> $options
+     */
+    private static function slimOptions(array $options): array
+    {
+        $words = fn (mixed $text) => Str::lower(strtr((string)$text, '-_', '  '));
+
+        foreach ($options as $option) {
+            if ($words($option['text']) !== $words($option['value'])) {
+                return $options;
+            }
+        }
+
+        return array_column($options, 'value');
     }
 
     /**
