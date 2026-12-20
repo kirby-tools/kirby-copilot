@@ -60,21 +60,47 @@ describe('keepAgentWrites', () => {
 })
 
 describe('whenAgentsEnabled', () => {
-  it('calls guard as soon as a view after the login loads the plugin context', async () => {
+  it('waits for a logged-in user before asking for the plugin context', async () => {
     vi.mocked(usePluginContext)
       .mockReset()
-      .mockRejectedValueOnce(new Error('Unauthenticated'))
       .mockResolvedValue({ config: { agents: true } } as any)
-    const panel = reactive({ view: { timestamp: 1 } }) as unknown as Panel
+    const panel = reactive({
+      user: { id: null },
+      view: { timestamp: 1 },
+    }) as unknown as Panel
+    const guard = vi.fn()
+
+    whenAgentsEnabled(panel, guard)
+    await flushPromises()
+    expect(usePluginContext).not.toHaveBeenCalled()
+
+    panel.user.id = 'editor'
+    panel.view.timestamp = 2
+    await flushPromises()
+    panel.view.timestamp = 3
+    await flushPromises()
+
+    expect(usePluginContext).toHaveBeenCalledTimes(1)
+    expect(guard).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks again on the next view load after the plugin context fails', async () => {
+    vi.mocked(usePluginContext)
+      .mockReset()
+      .mockRejectedValueOnce(new Error('Network error'))
+      .mockResolvedValue({ config: { agents: true } } as any)
+    const panel = reactive({
+      user: { id: 'editor' },
+      view: { timestamp: 1 },
+    }) as unknown as Panel
     const guard = vi.fn()
 
     whenAgentsEnabled(panel, guard)
     await flushPromises()
     panel.view.timestamp = 2
     await flushPromises()
-    panel.view.timestamp = 3
-    await flushPromises()
 
+    expect(usePluginContext).toHaveBeenCalledTimes(2)
     expect(guard).toHaveBeenCalledTimes(1)
   })
 
@@ -82,7 +108,10 @@ describe('whenAgentsEnabled', () => {
     vi.mocked(usePluginContext)
       .mockReset()
       .mockResolvedValue({ config: { agents: false } } as any)
-    const panel = reactive({ view: { timestamp: 1 } }) as unknown as Panel
+    const panel = reactive({
+      user: { id: 'editor' },
+      view: { timestamp: 1 },
+    }) as unknown as Panel
     const guard = vi.fn()
 
     whenAgentsEnabled(panel, guard)
@@ -90,6 +119,7 @@ describe('whenAgentsEnabled', () => {
     panel.view.timestamp = 2
     await flushPromises()
 
+    expect(usePluginContext).toHaveBeenCalledTimes(1)
     expect(guard).not.toHaveBeenCalled()
   })
 })
