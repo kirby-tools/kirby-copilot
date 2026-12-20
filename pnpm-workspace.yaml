@@ -4,13 +4,13 @@ minimumReleaseAgeExclude:
 
 trustPolicy: no-downgrade
 trustPolicyExclude:
+  - '@vercel/cli-config@0.6.1'
+  - '@vercel/cli-exec@2.0.2'
+  - '@vercel/oidc@6.0.4'
   - chokidar@4.0.3
   - semver@6.3.1
 
 shellEmulator: true
-overrides:
-  # TODO: Drop once vue-tsc ships the fix for `//` in a static template attribute (vuejs/language-tools#6322).
-  vue-tsc: 3.3.13
 allowBuilds:
   '@parcel/watcher': true
   esbuild: true
