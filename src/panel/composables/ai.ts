@@ -1,7 +1,7 @@
 import type { OpenAIProvider } from '@ai-sdk/openai'
 import type { LanguageModelV4, ProviderV4, SharedV4ProviderOptions } from '@ai-sdk/provider'
 import type { FilePart, FlexibleSchema, Output as OutputNamespace, UserModelMessage } from 'ai'
-import type { PanelLanguageInfo } from 'kirby-types'
+import type { Panel, PanelLanguageInfo } from 'kirby-types'
 import type { LogLevel } from 'kirbyuse'
 import type { ModelProvider, ProviderDefinition, ReasoningEffort } from '../constants'
 import type { OutputFormat, PluginConfig, ProviderConfig } from '../types'
@@ -456,7 +456,7 @@ async function createProviderClient({
   provider: ModelProvider
   providerConfig: ProviderConfig
   isPlayground: boolean
-  panel: ReturnType<typeof usePanel>
+  panel: Panel
 }): Promise<ProviderV4> {
   const aiModule = await loadAIModule()
   const createProvider = aiModule[PROVIDER_REGISTRY[provider].factory]
