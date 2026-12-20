@@ -7,7 +7,15 @@ const rootDir = path.resolve(import.meta.dirname, '../..')
 
 /** Bundled Panel source must not pull in `vue` or `kirbyuse`, or it gets a second copy of the Panel's state. */
 const bundledPackages: Record<string, (string | RegExp)[]> = {
-  'ai.ts': ['ai', /^@ai-sdk\//, '@vercel/oidc', '@workflow/serde', 'eventsource-parser', 'zod'],
+  'ai.ts': [
+    'ai',
+    /^@ai-sdk\//,
+    '@vercel/oidc',
+    '@workflow/serde',
+    'eventsource-parser',
+    'utilful',
+    'zod',
+  ],
   'editor.ts': [/^prosemirror-/, 'orderedmap', 'rope-sequence', 'utilful', 'w3c-keyname'],
 }
 
