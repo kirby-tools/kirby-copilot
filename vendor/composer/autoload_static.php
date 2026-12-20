@@ -4,7 +4,7 @@
 
 namespace Composer\Autoload;
 
-class ComposerStaticInitbd64300fdf53b42e0b50f61dd4d2348d
+class ComposerStaticInit264ec17dbdb597f295aeff89fef1fa4b
 {
     public static $files = array (
         '6e3fae29631ef280660b3cdad06f25a8' => __DIR__ . '/..' . '/symfony/deprecation-contracts/function.php',
@@ -6227,9 +6227,9 @@ class ComposerStaticInitbd64300fdf53b42e0b50f61dd4d2348d
     public static function getInitializer(ClassLoader $loader)
     {
         return \Closure::bind(function () use ($loader) {
-            $loader->prefixLengthsPsr4 = ComposerStaticInitbd64300fdf53b42e0b50f61dd4d2348d::$prefixLengthsPsr4;
-            $loader->prefixDirsPsr4 = ComposerStaticInitbd64300fdf53b42e0b50f61dd4d2348d::$prefixDirsPsr4;
-            $loader->classMap = ComposerStaticInitbd64300fdf53b42e0b50f61dd4d2348d::$classMap;
+            $loader->prefixLengthsPsr4 = ComposerStaticInit264ec17dbdb597f295aeff89fef1fa4b::$prefixLengthsPsr4;
+            $loader->prefixDirsPsr4 = ComposerStaticInit264ec17dbdb597f295aeff89fef1fa4b::$prefixDirsPsr4;
+            $loader->classMap = ComposerStaticInit264ec17dbdb597f295aeff89fef1fa4b::$classMap;
 
         }, null, ClassLoader::class);
     }
