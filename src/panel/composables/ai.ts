@@ -22,7 +22,7 @@ import { createContentContext, createReferencePageContent } from '../utils/conte
 import { CopilotError } from '../utils/error'
 import { createHtmlChunking } from '../utils/html-chunking'
 import { jsonToolMiddleware } from '../utils/json-tool'
-import { parseGatewayPrefix } from '../utils/models'
+import { parseProviderPrefix } from '../utils/models'
 import { extractPageRefIds } from '../utils/page-tokens'
 import { watchForProxyError } from '../utils/proxy'
 import { extractSkillRefIds, stripSkillRefTokens } from '../utils/skill-tokens'
@@ -497,9 +497,6 @@ async function createProviderClient({
   })
 }
 
-/**
- * Resolves the effective model id, honoring AI gateway prefixes and the `completionModel` fallback.
- */
 function resolveModelId({
   provider,
   providerConfig,
@@ -509,25 +506,24 @@ function resolveModelId({
   providerConfig: ProviderConfig
   isInlineSuggestion: boolean
 }): string {
-  const gatewayName = parseGatewayPrefix(providerConfig.model ?? '')
+  const prefixProvider = parseProviderPrefix(providerConfig.model ?? '')
 
-  // A default completion model derived behind another provider's gateway would 404.
+  // A default completion model under another provider's prefix would 404.
   if (
     isInlineSuggestion &&
     !providerConfig.completionModel &&
-    gatewayName &&
-    gatewayName !== provider
+    prefixProvider &&
+    prefixProvider !== provider
   ) {
     throw new CopilotError(
-      `Cannot derive a default completionModel for the "${provider}" provider with gateway-prefixed model "${providerConfig.model}". Set "completionModel" explicitly in "johannschopplich.copilot.providers.${provider}" in your Kirby config.`,
+      `Cannot derive a default completionModel for the "${provider}" provider with the model "${providerConfig.model}" of another provider. Set "completionModel" explicitly in "johannschopplich.copilot.providers.${provider}" in your Kirby config.`,
     )
   }
 
-  // The default `completionModel` stays on the same AI gateway as the primary model.
   const defaultCompletionModel = PROVIDER_REGISTRY[provider].defaultCompletionModel
-  const gatewayPrefix = gatewayName ? `${gatewayName}/` : ''
+  const providerPrefix = prefixProvider ? `${prefixProvider}/` : ''
   const modelId = isInlineSuggestion
-    ? providerConfig.completionModel || gatewayPrefix + defaultCompletionModel
+    ? providerConfig.completionModel || providerPrefix + defaultCompletionModel
     : providerConfig.model
 
   if (!modelId) {

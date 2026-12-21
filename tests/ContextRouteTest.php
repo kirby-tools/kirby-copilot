@@ -108,7 +108,7 @@ final class ContextRouteTest extends ApiRouteTestCase
         $this->assertNull($response['config']['reasoningEffort']);
         $this->assertSame('warn', $response['config']['logLevel']);
         // No `completionModel`: the Panel's `PROVIDER_REGISTRY` owns that default
-        // so it can keep the fallback on the same AI gateway as the primary model.
+        // so it can give that default the primary model's provider prefix.
         $this->assertSame([
             'openai'    => ['hasApiKey' => false, 'model' => 'gpt-6.2-sol'],
             'google'    => ['hasApiKey' => false, 'model' => 'gemini-4-hydrogen'],

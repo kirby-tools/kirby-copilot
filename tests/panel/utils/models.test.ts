@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { parseGatewayPrefix } from '../../../src/panel/utils/models'
+import { parseProviderPrefix } from '../../../src/panel/utils/models'
 
-describe('parseGatewayPrefix', () => {
+describe('parseProviderPrefix', () => {
   it.each([
     ['gpt-5.4-nano', ''],
     ['openai/my/custom-id', 'openai'],
   ])('parses %j to the prefix %j', (modelId, prefix) => {
-    expect(parseGatewayPrefix(modelId)).toBe(prefix)
+    expect(parseProviderPrefix(modelId)).toBe(prefix)
   })
 })

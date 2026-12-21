@@ -305,12 +305,12 @@ describe('resolveLanguageModel', () => {
   describe('model selection', () => {
     it.each([
       {
-        name: 'prefixes the defaultCompletionModel with the AI gateway prefix of model',
+        name: 'prefixes the defaultCompletionModel with the provider prefix of model',
         openai: { model: 'openai/gpt-5.4', hasApiKey: true },
         expected: 'openai/gpt-6-luna',
       },
       {
-        name: 'prefers completionModel over the AI gateway prefix of model',
+        name: 'prefers completionModel over the provider prefix of model',
         openai: {
           model: 'openai/gpt-5.4',
           completionModel: 'google-ai-studio/gemini-3.5-flash',
