@@ -1,4 +1,5 @@
 import type { LanguageModelV4StreamPart } from '@ai-sdk/provider'
+import { createOpenAI } from '@ai-sdk/openai'
 import { AISDKError, Output, simulateReadableStream } from 'ai'
 import { MockLanguageModelV4 } from 'ai/test'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -8,7 +9,8 @@ import {
   runTextGeneration,
 } from '../../../src/panel/composables/generation-run'
 import { useLogger } from '../../../src/panel/composables/logger'
-import { FOLLOW_UP_SYSTEM_PROMPT } from '../../../src/panel/constants'
+import { FOLLOW_UP_SYSTEM_PROMPT, PROXY_ERROR_MARKER } from '../../../src/panel/constants'
+import { watchForProxyError } from '../../../src/panel/utils/proxy'
 import { createTextModel } from '../helpers/mock-model'
 
 const pluginContext = vi.hoisted(() => ({
@@ -302,6 +304,31 @@ describe('runTextGeneration', () => {
     expect(persistFinal).not.toHaveBeenCalled()
     expect(panel.notification.error).toHaveBeenCalledWith('Upstream exploded')
     expect(panel.notification.success).not.toHaveBeenCalled()
+  })
+
+  it('surfaces the proxy message when the upstream request dies mid-stream', async () => {
+    const body = [
+      'data: {"id":"1","object":"chat.completion.chunk","created":1,"model":"m","choices":[{"index":0,"delta":{"content":"Hello"},"finish_reason":null}]}\n\n',
+      `: ${PROXY_ERROR_MARKER} Upstream request failed: Operation too slow\n\n`,
+    ].join('')
+    const proxyFetch = async () =>
+      new Response(new Response(body).body!.pipeThrough(watchForProxyError()), {
+        headers: { 'content-type': 'text/event-stream' },
+      })
+
+    const run = runTextGeneration({
+      streamOptions: {
+        userPrompt: 'Write',
+        model: createOpenAI({ apiKey: 'test', fetch: proxyFetch }).chat('m'),
+      },
+      sink: { write: () => {} },
+    })
+
+    await run!.done
+
+    expect(panel.notification.error).toHaveBeenCalledWith(
+      'Upstream request failed: Operation too slow',
+    )
   })
 
   it('persists the result once after streaming when the sink provides persistFinal', async () => {
