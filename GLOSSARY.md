@@ -73,7 +73,7 @@ The server-side pass-through that forwards Panel AI requests to the configured p
 _Avoid_: gateway (see AI gateway), relay
 
 **AI gateway**:
-A service that routes requests to several providers' models; a model name then carries its provider as a prefix, like `anthropic/…`.
+A service that routes requests to several providers' models through one API. Some prefix a model name with its provider, like `anthropic/…`.
 
 **Reasoning effort**:
 How much the model reasons before it answers, set in one vocabulary for every provider.
