@@ -595,6 +595,27 @@ final class FieldDigestTest extends ApiRouteTestCase
     }
 
     #[Test]
+    public function leaves_out_blank_and_non_string_blueprint_instructions(): void
+    {
+        $page = self::bootApp([
+            'blueprints' => [
+                'pages/default' => [
+                    'fields' => [
+                        'title2' => ['type' => 'text', 'copilot' => ['instructions' => '  ']],
+                        'teaser' => ['type' => 'text', 'copilot' => ['instructions' => ['en' => 'Short.']]],
+                        'tone' => ['type' => 'text', 'copilot' => ['generate' => false, 'instructions' => "Formal.\n"]]
+                    ]
+                ]
+            ],
+            'site' => ['children' => [['slug' => 'test']]]
+        ])->page('test');
+
+        $digest = FieldDigest::for($page);
+
+        $this->assertSame([null, null, 'Formal.'], array_map(fn (array $field) => $field['instructions'] ?? null, $digest['fields']));
+    }
+
+    #[Test]
     public function leaves_out_an_info_text_with_copilot_false_or_copilot_agents_false(): void
     {
         $page = self::bootApp([

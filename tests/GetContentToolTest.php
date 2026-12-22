@@ -191,6 +191,16 @@ final class GetContentToolTest extends McpToolTestCase
     }
 
     #[Test]
+    public function describes_the_entry_field_of_an_entries_field_with_copilot_false(): void
+    {
+        $props = array_replace_recursive($this->props(), ['blueprints' => ['pages/note' => ['fields' => ['sizes' => ['type' => 'entries', 'field' => ['type' => 'select', 'options' => ['s' => 'Small'], 'copilot' => false]]]]]]);
+
+        $content = $this->getContent(['model' => 'notes/first', 'fields' => ['sizes']], props: $props);
+
+        $this->assertSame('select', $content['fields'][0]['field']['type']);
+    }
+
+    #[Test]
     public function lists_a_user_without_a_name_or_an_email_among_the_options(): void
     {
         $props = $this->props();
@@ -223,6 +233,60 @@ final class GetContentToolTest extends McpToolTestCase
 
         $this->assertSame($hintKeys, array_column($block['fieldsets']['heading']['fields'], 'hint'));
         $this->assertSame($hintKeys, array_keys($block['hints']));
+    }
+
+    #[Test]
+    public function names_blueprint_instructions_by_key_and_spells_each_text_out_once(): void
+    {
+        $props = array_replace_recursive($this->props(), ['blueprints' => ['pages/note' => ['fields' => [
+            'intro' => ['copilot' => ['instructions' => 'Open with a question.']],
+            'faq' => ['type' => 'structure', 'fields' => ['question' => ['type' => 'text', 'copilot' => ['instructions' => 'End on a question mark.']]]],
+            'links' => ['type' => 'entries', 'field' => ['type' => 'url', 'copilot' => ['instructions' => 'HTTPS only.']]],
+            'body' => ['copilot' => ['instructions' => ' Open with a question. '], 'fieldsets' => [
+                'callout' => ['name' => 'Callout', 'copilot' => ['instructions' => 'One sentence.'], 'fields' => ['text' => ['type' => 'text', 'copilot' => ['instructions' => 'No period at the end.']]]],
+                'aside' => ['name' => 'Aside', 'fields' => ['text' => ['type' => 'text', 'copilot' => ['instructions' => 'Lowercase.']]]]
+            ]]
+        ]]]]);
+
+        $content = $this->getContent(['model' => 'notes/first'], props: $props);
+        $fields = array_column($content['fields'], null, 'name');
+
+        $this->assertSame(['intro', 'intro'], [$fields['intro']['instructions'], $fields['body']['instructions']]);
+        $this->assertSame('question', $fields['faq']['fields'][0]['instructions']);
+        $this->assertSame('entry', $fields['links']['field']['instructions']);
+        $this->assertSame('callout', $content['fieldsets']['callout']['instructions']);
+        $this->assertSame(['text', 'text-2'], [$content['fieldsets']['callout']['fields'][0]['instructions'], $content['fieldsets']['aside']['fields'][0]['instructions']]);
+        $this->assertArrayNotHasKey('instructions', $content['fieldsets']['heading']);
+        $this->assertSame(
+            ['intro' => 'Open with a question.', 'question' => 'End on a question mark.', 'entry' => 'HTTPS only.', 'callout' => 'One sentence.', 'text' => 'No period at the end.', 'text-2' => 'Lowercase.'],
+            $content['instructions']
+        );
+    }
+
+    #[Test]
+    public function resolves_the_queries_of_blueprint_instructions_against_the_model(): void
+    {
+        $props = array_replace_recursive($this->props(), ['blueprints' => ['pages/note' => ['fields' => ['intro' => ['copilot' => ['instructions' => 'Match the tone of “{{ page.title }}” on {{ site.title }}.']]]]]]);
+
+        $content = $this->getContent(['model' => 'notes/first', 'fields' => ['intro']], props: $props);
+
+        $this->assertSame(['intro' => 'Match the tone of “First note” on Kirby Playground.'], $content['instructions']);
+    }
+
+    #[Test]
+    public function returns_the_blueprint_instructions_of_a_block_type_with_its_fields_alone(): void
+    {
+        $props = array_replace_recursive(self::iconProps($this->props()), ['blueprints' => ['pages/note' => ['fields' => ['body' => ['fieldsets' => ['icon' => ['copilot' => ['instructions' => 'One icon per row.']]]]]]]]);
+
+        $content = $this->getContent(['model' => 'notes/first'], props: $props);
+
+        $this->assertSame(['type' => 'icon', 'name' => 'Icon'], $content['fieldsets']['icon']);
+        $this->assertArrayNotHasKey('instructions', $content);
+
+        $blockTypes = $this->getContent(['model' => 'notes/first', 'fieldsets' => ['icon']], props: $props);
+
+        $this->assertSame('icon', $blockTypes['fieldsets']['icon']['instructions']);
+        $this->assertSame(['icon' => 'One icon per row.'], $blockTypes['instructions']);
     }
 
     #[Test]

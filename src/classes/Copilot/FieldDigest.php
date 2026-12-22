@@ -219,6 +219,7 @@ final class FieldDigest
             'type' => $type,
             'label' => $props['label'] ?? null,
             'help' => isset($props['help']) ? trim(Str::unhtml((string)$props['help'])) : null,
+            'instructions' => CopilotOptions::instructions($props['copilot'] ?? null, $this->model),
             'required' => $props['required'] ?? false,
             'translate' => $props['translate'] ?? true,
             'disabled' => $props['disabled'] ?? false,
@@ -337,6 +338,7 @@ final class FieldDigest
                 'type' => $type,
                 'name' => $fieldset['name'],
                 'description' => $fieldset['description'] ?? null,
+                'instructions' => CopilotOptions::instructions($fieldset['copilot'] ?? null, $this->model),
                 'fields' => $this->digestFields($fields),
                 'info' => self::infoOf($fields) ?: null
             ], fn (mixed $value) => $value !== null);

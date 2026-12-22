@@ -7,6 +7,7 @@ namespace JohannSchopplich\Copilot;
 use Kirby\Blueprint\Blueprint;
 use Kirby\Cms\App;
 use Kirby\Cms\Fieldsets;
+use Kirby\Cms\ModelWithContent;
 use Kirby\Toolkit\I18n;
 
 /**
@@ -21,12 +22,20 @@ final class CopilotOptions
         return $copilotOption === false || (is_array($copilotOption) && ($copilotOption['agents'] ?? null) === false);
     }
 
+    public static function instructions(mixed $copilotOption, ModelWithContent $model): string|null
+    {
+        $instructions = is_array($copilotOption) ? $copilotOption['instructions'] ?? null : null;
+
+        if (!is_string($instructions)) {
+            return null;
+        }
+
+        $instructions = trim((string)PromptQuery::resolve($model, $instructions));
+
+        return $instructions === '' ? null : $instructions;
+    }
+
     /**
-     * Merges the `copilot` options of the blueprint fields into their
-     * exported props, down through structure, object, block and layout
-     * fields and the settings of a layout, and the `description` and
-     * `copilot` option of each block type into its fieldset.
-     *
      * @param array<string, array> $fields Exported props keyed by lowercased name
      * @param array<string|int, mixed> $definitions
      * @return array<string, array>
@@ -42,6 +51,11 @@ final class CopilotOptions
 
             if (isset($definition['copilot'])) {
                 $fields[$name]['copilot'] = $definition['copilot'];
+            }
+
+            // Only the instructions: an entries field comes with its entry field or not at all.
+            if (is_array($fields[$name]['field'] ?? null) && is_array($definition['field']['copilot'] ?? null) && isset($definition['field']['copilot']['instructions'])) {
+                $fields[$name]['field']['copilot'] = ['instructions' => $definition['field']['copilot']['instructions']];
             }
 
             if (is_array($fields[$name]['fields'] ?? null) && is_array($definition['fields'] ?? null)) {
