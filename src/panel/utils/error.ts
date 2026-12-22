@@ -22,7 +22,7 @@ export async function handleStreamError(error: Error) {
 
     if (message.includes("levels of nesting exceeds limit")) {
       message =
-        "The fields generation exceeds OpenAI's architectural constraints for nested data structures. This is a known limitation of OpenAI's API. Please use Google Gemini or Anthropic Claude instead, which support complex schemas.";
+        "The fields generation exceeds OpenAI's architectural constraints for nested data structures. This is a known limitation of OpenAI's API.";
     } else {
       const provider = SCHEMA_LIMIT_ERRORS.find(([text]) =>
         message.includes(text),
