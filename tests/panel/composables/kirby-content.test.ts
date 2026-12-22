@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   createValueNormalizer,
   getBlockSchemaContext,
+  processFieldValues,
   useBlocks,
   useLayouts,
 } from "../../../src/panel/composables/kirby-content";
@@ -243,5 +244,51 @@ describe("createValueNormalizer", () => {
       ({ id }) => id,
     );
     expect(new Set([block!.id, ...nestedIds]).size).toBe(3);
+  });
+});
+
+describe("processFieldValues", () => {
+  const text = (name: string) => field({ type: "text", name });
+
+  it("keeps the sub-fields of an object field that a run answers empty", async () => {
+    const seo = objectField("seo", {
+      metatitle: text("metatitle"),
+      metadescription: text("metadescription"),
+      priority: field({ type: "number", name: "priority" }),
+    });
+
+    const values = processFieldValues({
+      object: {
+        seo: { metatitle: "Bike Shop", metadescription: "", priority: null },
+      },
+      selectedFields: [seo],
+      currentContent: {
+        seo: {
+          metatitle: "Shop",
+          metadescription: "Bikes on Main Street",
+          priority: 0.8,
+        },
+      },
+      normalizeValue: await createValueNormalizer(),
+    });
+
+    expect(values).toEqual({
+      seo: {
+        metatitle: "Bike Shop",
+        metadescription: "Bikes on Main Street",
+        priority: 0.8,
+      },
+    });
+  });
+
+  it("keeps an object field as it is for a run that answers all its sub-fields empty", async () => {
+    const values = processFieldValues({
+      object: { seo: { metatitle: "", priority: null } },
+      selectedFields: [objectField("seo", { metatitle: text("metatitle") })],
+      currentContent: { seo: "" },
+      normalizeValue: await createValueNormalizer(),
+    });
+
+    expect(values).toEqual({});
   });
 });

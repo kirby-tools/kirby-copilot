@@ -9,6 +9,7 @@ import type {
 } from "kirby-types";
 import type { SchemaContext } from "../schemas/types";
 import type { KirbyFieldset } from "../types";
+import { isObject } from "utilful";
 import { PLUGIN_FIELDSETS_API_ROUTE } from "../constants";
 import { loadAISDK } from "../utils/ai";
 import { usePluginContext } from "./plugin";
@@ -123,23 +124,29 @@ export function processFieldValues({
 
   for (const field of selectedFields) {
     const fieldValue = object[field.name];
-    // The model leaves a field as it is with `null`, an empty string, or an empty list.
-    if (
-      fieldValue == null ||
-      fieldValue === "" ||
-      (Array.isArray(fieldValue) && fieldValue.length === 0)
-    ) {
-      continue;
-    }
+    if (isEmptyValue(fieldValue)) continue;
 
-    const currentFieldContent = currentContent[field.name] as unknown[];
+    const currentFieldContent = currentContent[field.name];
 
     if (field.type === "layout" || field.type === "blocks") {
       if (Array.isArray(fieldValue)) {
         processedContent[field.name] = [
-          ...currentFieldContent,
+          ...(currentFieldContent as unknown[]),
           ...normalizeValue(field, fieldValue),
         ];
+      }
+    } else if (field.type === "object") {
+      const filledSubValues = Object.fromEntries(
+        Object.entries(toRecord(normalizeValue(field, fieldValue))).filter(
+          ([, subValue]) => !isEmptyValue(subValue),
+        ),
+      );
+
+      if (Object.keys(filledSubValues).length > 0) {
+        processedContent[field.name] = {
+          ...toRecord(currentFieldContent),
+          ...filledSubValues,
+        };
       }
     } else {
       processedContent[field.name] = normalizeValue(field, fieldValue);
@@ -240,4 +247,17 @@ export async function createValueNormalizer() {
   }
 
   return normalizeValue;
+}
+
+function isEmptyValue(value: unknown) {
+  return (
+    value == null ||
+    value === "" ||
+    (Array.isArray(value) && value.length === 0)
+  );
+}
+
+/** An object field without content holds an empty string. */
+function toRecord(value: unknown): Record<string, unknown> {
+  return isObject(value) ? value : {};
 }
