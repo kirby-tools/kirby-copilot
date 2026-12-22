@@ -37,13 +37,13 @@ The field values of the open Panel view, unsaved changes included, which a run f
 _Avoid_: page context, full-page context, current content
 
 **Prompt context**:
-Everything assembled around a prompt before a run: system prompt, skills, referenced pages, view content, selection, attached files, response format, content language, and the session's earlier prompts and results.
+Everything a run sends besides the editor prompt, such as the system prompt, view content, and earlier results.
 _Avoid_: payload, request context
 
 ### Generation
 
 **Generation run**:
-One AI generation, from the submitted prompt to its output landing in the Panel. It can be aborted.
+One AI generation, from the submitted prompt to its output landing in the Panel.
 _Avoid_: generation job, stream, request
 
 **Sink**:
@@ -66,22 +66,9 @@ _Avoid_: prompt dialog, chat box
 Ghost text the writer field proposes as an editor types or on a shortcut. Unlike a generation run, it fails silently.
 _Avoid_: inline completion, autocomplete
 
-### Providers
-
-**Provider**:
-An AI vendor whose models the plugin can run.
-_Avoid_: model vendor, backend
-
-**Proxy**:
-The server-side pass-through that forwards Panel AI requests to the configured provider, guarding the API key and the allowed upstream hosts.
-_Avoid_: gateway (see AI gateway), relay
-
 **AI gateway**:
 A service that routes requests to several providers' models through one API. Some prefix a model name with its provider, like `anthropic/…`.
-
-**Reasoning effort**:
-How much the model reasons before it answers, set in one vocabulary for every provider.
-_Avoid_: thinking budget, thinking level
+_Avoid_: proxy (the plugin's own pass-through to a provider)
 
 ### Interop
 
@@ -103,9 +90,6 @@ _Avoid_: registration
 An agent's request to connect to the site, which a user approves or declines on the consent view.
 _Avoid_: authorization request (OAuth's word for it)
 
-**Consent view**:
-The Panel view where a user approves an agent's connection request and picks its connection permissions.
-
 **Connection**:
 One agent's standing authorization to act as one Kirby user with a chosen set of connection permissions, until it is revoked or ends.
 _Avoid_: grant, app, integration, token
@@ -124,9 +108,6 @@ A change an agent makes to one Kirby model's content in one language – prepari
 **Unsaved changes**:
 A Kirby model's edited content in one language that is not published yet.
 _Avoid_: changes version
-
-**Published content**:
-What visitors see.
 
 **Blueprint instructions**:
 Rules for agents on writing a field or block type, set on it in a blueprint; unlike `help` and `info` texts, hidden from editors.
