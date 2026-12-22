@@ -299,6 +299,39 @@ final class ProxyTest extends ApiRouteTestCase
         $this->expectOutputString('data: {"delta":"Hi"}');
         $this->assertSame(20, $writeCallback(null, 'data: {"delta":"Hi"}'));
     }
+
+    #[Test]
+    public function ends_the_upstream_request_without_a_report_once_the_client_is_gone(): void
+    {
+        $chunk = "data: {\"delta\":\"Hi\"}\n\n";
+        $transport = new FakeProxyTransport(
+            new ProxyTransportResult(23, 'Failure writing output to destination'),
+            streamedChunk: $chunk,
+        );
+        $GLOBALS['proxyConnectionAborted'] = 1;
+
+        ob_start();
+        $this->createProxy($transport)->handle();
+        $writtenLength = $transport->curlOptions[CURLOPT_WRITEFUNCTION](null, $chunk);
+        $output = ob_get_clean();
+
+        $this->assertSame(0, $writtenLength);
+        $this->assertSame($chunk . $chunk, $output);
+    }
+
+    #[Test]
+    public function streams_on_a_host_that_disables_ignore_user_abort_and_connection_aborted(): void
+    {
+        $chunk = "data: {\"delta\":\"Hi\"}\n\n";
+        $transport = new FakeProxyTransport(streamedChunk: $chunk);
+        $GLOBALS['proxyDisabledFunctions'] = ['ignore_user_abort', 'connection_aborted'];
+
+        ob_start();
+        $this->createProxy($transport)->handle();
+        $output = ob_get_clean();
+
+        $this->assertSame($chunk, $output);
+    }
 }
 
 final class FakeProxyTransport implements ProxyTransport

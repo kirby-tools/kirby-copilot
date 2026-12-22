@@ -39,8 +39,8 @@ final class Proxy
     /**
      * Validates and forwards the current request to the upstream provider.
      *
-     * Returns once the response has streamed or the failure of the transport
-     * was appended to it as a marker line.
+     * Returns once the response has streamed, the failure of the transport was
+     * appended to it as a marker line, or the client went away.
      *
      * @throws InvalidArgumentException When the provider, its API key or the requested proxy target is invalid
      * @throws Exception When the transport fails before any output reached the client
@@ -51,6 +51,14 @@ final class Proxy
 
         // Ensure PHP doesn't time out during long AI generations.
         @set_time_limit(0);
+
+        // PHP would otherwise end the script inside the write callback, where
+        // the upstream request stays open and the provider keeps generating.
+        // A host can disable the function, which removes it instead of making
+        // it fail.
+        if (function_exists('ignore_user_abort')) {
+            ignore_user_abort(true);
+        }
 
         $providerParam = $kirby->request()->query()->get('provider');
         $provider = ProviderName::tryFrom((string)$providerParam)
@@ -153,6 +161,7 @@ final class Proxy
         $lastStatus = 0;
 
         $streamStarted = false;
+        $isClientGone = fn (): bool => function_exists('connection_aborted') && connection_aborted() === 1;
 
         $curlOptions = [
             CURLOPT_POST => true,
@@ -194,11 +203,12 @@ final class Proxy
             },
             // Stream to stdout chunk by chunk instead of buffering the body,
             // so the Panel renders tokens as they arrive.
-            CURLOPT_WRITEFUNCTION => function ($ch, $chunk) use (&$streamStarted) {
+            CURLOPT_WRITEFUNCTION => function ($ch, $chunk) use (&$streamStarted, $isClientGone) {
                 $streamStarted = true;
                 echo $chunk;
                 flush();
-                return strlen($chunk);
+                // Any other length makes cURL end the upstream request.
+                return $isClientGone() ? 0 : strlen($chunk);
             },
             CURLOPT_CONNECTTIMEOUT => 10,
             CURLOPT_TIMEOUT => 0,
@@ -221,7 +231,9 @@ final class Proxy
 
         $result = $this->transport->stream($targetUrl, $curlOptions);
 
-        if ($result->errorCode === 0) {
+        // Nothing failed, or the editor stopped the run and nobody is left to
+        // report to.
+        if ($result->errorCode === 0 || $isClientGone()) {
             return;
         }
 
