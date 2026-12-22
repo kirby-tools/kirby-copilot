@@ -133,14 +133,11 @@ final class ProxyTest extends ApiRouteTestCase
 
         $curlOptions = $transport->curlOptions;
 
-        $this->assertTrue($curlOptions[CURLOPT_POST]);
         $this->assertIsCallable($curlOptions[CURLOPT_HEADERFUNCTION]);
         $this->assertIsCallable($curlOptions[CURLOPT_WRITEFUNCTION]);
         $this->assertSame(10, $curlOptions[CURLOPT_CONNECTTIMEOUT]);
-        $this->assertSame(0, $curlOptions[CURLOPT_TIMEOUT]);
         $this->assertSame(1, $curlOptions[CURLOPT_LOW_SPEED_LIMIT]);
         $this->assertSame(240, $curlOptions[CURLOPT_LOW_SPEED_TIME]);
-        $this->assertTrue($curlOptions[CURLOPT_SSL_VERIFYPEER]);
         $this->assertSame('', $curlOptions[CURLOPT_ENCODING]);
 
         // Mirrors the fallback condition in `Proxy::handle()`: the bundled CA

@@ -109,7 +109,6 @@ final class Proxy
             'openai-project',
             'anthropic-version',
             'anthropic-beta',
-            'anthropic-dangerous-direct-browser-access',
         ];
 
         // The proxy owns the API key, so no auth header of the request travels
@@ -127,8 +126,6 @@ final class Proxy
         $contentType = $_SERVER['CONTENT_TYPE'] ?? $_SERVER['HTTP_CONTENT_TYPE'] ?? null;
         if ($contentType !== null && $contentType !== '') {
             $curlHeaders[] = "Content-Type: {$contentType}";
-        } elseif (is_string($body) && preg_match('/^\s*[\[{]/', $body)) {
-            $curlHeaders[] = 'Content-Type: application/json';
         }
 
         $isContentTypeSet = false;
@@ -137,7 +134,6 @@ final class Proxy
         $hasStreamStarted = false;
 
         $curlOptions = [
-            CURLOPT_POST => true,
             CURLOPT_POSTFIELDS => $body,
             CURLOPT_HTTPHEADER => $curlHeaders,
             // Forward upstream status + Content-Type so upstream errors
@@ -184,12 +180,10 @@ final class Proxy
                 return connection_aborted() === 1 ? 0 : strlen($chunk);
             },
             CURLOPT_CONNECTTIMEOUT => 10,
-            CURLOPT_TIMEOUT => 0,
             CURLOPT_LOW_SPEED_LIMIT => 1,
             // Reasoning-heavy models stall silently before the first
             // token; 4 minutes covers typical first-token latency.
             CURLOPT_LOW_SPEED_TIME => 240,
-            CURLOPT_SSL_VERIFYPEER => true,
             // Transparently decompress gzip/deflate/br responses so
             // WRITEFUNCTION always sees plain bytes.
             CURLOPT_ENCODING => '',
