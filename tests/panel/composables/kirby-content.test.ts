@@ -291,4 +291,17 @@ describe("processFieldValues", () => {
 
     expect(values).toEqual({});
   });
+
+  it("appends the rows of a structure field to the rows it holds", async () => {
+    const values = processFieldValues({
+      object: { faq: [{ question: "New" }] },
+      selectedFields: [structureField("faq", { question: text("question") })],
+      currentContent: { faq: [{ question: "Mine" }] },
+      normalizeValue: await createValueNormalizer(),
+    });
+
+    expect(values).toEqual({
+      faq: [{ question: "Mine" }, { question: "New" }],
+    });
+  });
 });

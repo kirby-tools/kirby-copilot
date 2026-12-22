@@ -9,10 +9,17 @@ import type {
 } from "kirby-types";
 import type { SchemaContext } from "../schemas/types";
 import type { KirbyFieldset } from "../types";
-import { isObject } from "utilful";
+import { isObject, toArray } from "utilful";
 import { PLUGIN_FIELDSETS_API_ROUTE } from "../constants";
 import { loadAISDK } from "../utils/ai";
 import { usePluginContext } from "./plugin";
+
+const APPENDED_FIELD_TYPES = new Set([
+  "blocks",
+  "layout",
+  "structure",
+  "entries",
+]);
 
 let fieldsets: KirbyFieldset[] | undefined;
 let pendingPromise: Promise<KirbyFieldset[]> | undefined;
@@ -128,10 +135,10 @@ export function processFieldValues({
 
     const currentFieldContent = currentContent[field.name];
 
-    if (field.type === "layout" || field.type === "blocks") {
+    if (APPENDED_FIELD_TYPES.has(field.type)) {
       if (Array.isArray(fieldValue)) {
         processedContent[field.name] = [
-          ...(currentFieldContent as unknown[]),
+          ...toArray(currentFieldContent),
           ...normalizeValue(field, fieldValue),
         ];
       }
