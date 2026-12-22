@@ -22,8 +22,13 @@ const KButton = defineComponent({
 })
 
 const content = ref<Record<string, unknown>>({})
+const writableFields = [
+  field({ name: 'title', type: 'text', label: 'Title' }),
+  field({ name: 'text', type: 'textarea', label: 'Text' }),
+]
 const model = vi.hoisted(() => ({ current: undefined as unknown }))
 const openComposer = vi.hoisted(() => vi.fn())
+const pluginConfig = vi.hoisted(() => ({ viewContent: true }))
 
 const panel = {
   isLoading: false,
@@ -58,16 +63,20 @@ vi.mock('../../../src/panel/composables', async (importOriginal) => ({
   ensurePlaygroundApiKey: () => true,
   openComposer,
   useModelFields: () => ({
-    getWritableFields: async () => [
-      field({ name: 'title', type: 'text', label: 'Title' }),
-      field({ name: 'text', type: 'textarea', label: 'Text' }),
+    getModelFields: async () => [
+      ...writableFields,
+      field({ name: 'author', type: 'text', label: 'Author', disabled: true }),
     ],
   }),
 }))
 
 vi.mock('../../../src/panel/composables/plugin', () => ({
   usePluginContext: async () => ({
-    config: { provider: 'openai', providers: { openai: { model: 'test', hasApiKey: true } } },
+    config: {
+      provider: 'openai',
+      providers: { openai: { model: 'test', hasApiKey: true } },
+      viewContent: pluginConfig.viewContent,
+    },
   }),
 }))
 
@@ -82,6 +91,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   activeSession.value?.end()
   content.value = { title: 'About', text: '' }
+  pluginConfig.viewContent = true
 })
 
 async function clickButton(props: Record<string, unknown> = {}) {
@@ -140,6 +150,12 @@ it('sends its own systemPrompt when the button-options route answers a null syst
   )
 })
 
+it('offers no field with disabled: true', async () => {
+  const request = await clickButton()
+
+  expect(request.fieldSelection!.fields.map((field) => field.name)).toEqual(['title', 'text'])
+})
+
 it("builds a run's output schema from the selected fields only", async () => {
   const { session, fieldModel, selectedFieldNames } = await startSessionFor(
     ['text'],
@@ -155,6 +171,44 @@ it("builds a run's output schema from the selected fields only", async () => {
   expect(outputSchemaFields(fieldModel, 1)).toEqual(['title'])
   expect(content.value).toEqual({ title: 'Us', text: 'About us' })
 })
+
+async function firstUserPrompt(props: Record<string, unknown> = {}) {
+  const fieldModel = createAnswerModel(JSON.stringify({ text: 'About us' }))
+  model.current = fieldModel
+  content.value = { title: 'About', text: '', author: 'Ada' }
+  const request = await clickButton(props)
+  request.fieldSelection!.names.value = ['text']
+
+  await request.onFirstPrompt!({ insertMode: 'replace' }).run('Write the text')
+
+  return lastUserPrompt(fieldModel, 0)
+}
+
+function lastUserPrompt(fieldModel: MockLanguageModelV4, runIndex: number) {
+  const userMessage = fieldModel.doStreamCalls[runIndex]!.prompt.findLast(
+    ({ role }) => role === 'user',
+  )!
+  return (userMessage.content as { text: string }[]).map(({ text }) => text).join('')
+}
+
+it('sends the view content with a run, the fields it cannot write included', async () => {
+  expect(await firstUserPrompt()).toBe(
+    'Write the text\n\n<view_content>\n{"title":"About","author":"Ada"}\n</view_content>',
+  )
+})
+
+it.each([
+  { button: false, global: true, isSent: false },
+  { button: undefined, global: false, isSent: false },
+  { button: true, global: false, isSent: true },
+])(
+  'resolves viewContent to $isSent from $button on the button and $global in the config',
+  async ({ button, global, isSent }) => {
+    pluginConfig.viewContent = global
+
+    expect((await firstUserPrompt({ viewContent: button })).includes('<view_content>')).toBe(isSent)
+  },
+)
 
 it('keeps the disabled prop Kirby passes off its button', () => {
   const wrapper = shallowMount(ViewButton, { attrs: { disabled: true } })

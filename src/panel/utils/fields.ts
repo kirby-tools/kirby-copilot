@@ -173,7 +173,9 @@ export function getFieldPath(
   return endpoints.field.slice(`${endpoints.model}/fields/`.length) + innerPath
 }
 
-function tabFields(tabs?: Record<string, KirbyFieldsetTab>): Record<string, KirbyFieldProps> {
+export function tabFields(
+  tabs?: Record<string, KirbyFieldsetTab>,
+): Record<string, KirbyFieldProps> {
   return Object.assign({}, ...Object.values(tabs ?? {}).map((tab) => tab.fields))
 }
 

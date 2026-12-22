@@ -158,6 +158,7 @@ final class ContextRouteTest extends ApiRouteTestCase
             'completion'       => ['completion',       'yes',      'completion',             ['debounce' => 1000]],
             'promptTemplates'  => ['promptTemplates',  'nope',     'promptTemplates',        []],
             'skills'           => ['skills',           'nope',     'skills',                 []],
+            'viewContent'      => ['viewContent',      'no',       'viewContent',            true],
         ];
     }
 

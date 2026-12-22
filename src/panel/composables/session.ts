@@ -31,18 +31,17 @@ export interface SessionOptions {
   sink: SessionSink
   streamOptions?: Omit<
     GenerationStreamOptions,
-    'userPrompt' | 'files' | 'history' | 'output' | 'outputSchema'
+    'userPrompt' | 'files' | 'history' | 'output' | 'outputSchema' | 'viewContent'
   >
   /** Blueprint-locked prompt, for which the composer offers no follow-up. */
   isPromptLocked?: boolean
-  /**
-   * Builds what only the run about to start can know: the output of a
-   * structured run. `false` calls the run off.
-   */
-  prepareRun?: () =>
-    | { output?: OutputNamespace.Output }
-    | false
-    | Promise<{ output?: OutputNamespace.Output } | false>
+  /** Builds what only the run about to start can know. `false` calls the run off. */
+  prepareRun?: () => PreparedRun | false | Promise<PreparedRun | false>
+}
+
+export interface PreparedRun {
+  output?: OutputNamespace.Output
+  viewContent?: Record<string, unknown>
 }
 
 export interface SessionResult {
@@ -124,8 +123,9 @@ function createSession({
         userPrompt: prompt,
         files,
         history,
-        // The first prompt of the history already carries the selection.
+        // The first prompt of the history already carries the selection and the view content.
         selection: history.length > 0 ? undefined : streamOptions.selection,
+        viewContent: history.length > 0 ? undefined : preparedRun?.viewContent,
       }
       const toResult = (output: unknown) =>
         sink.merge ? sink.merge(revisedResult, output) : output

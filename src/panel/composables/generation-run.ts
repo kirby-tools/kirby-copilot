@@ -19,6 +19,7 @@ export type GenerationStreamOptions = Omit<
 > & {
   /** Text selected in a field, sent as is next to the editor prompt. */
   selection?: string
+  viewContent?: Record<string, unknown>
   /** Per-run override of the global `logLevel` option. */
   logLevel?: LogLevel
 }

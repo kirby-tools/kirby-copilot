@@ -99,6 +99,7 @@ final class PanelContext
             'skills' => $config['skills'],
             'excludedBlocks' => $config['excludedBlocks'] ?? null,
             'completion' => $config['completion'],
+            'viewContent' => self::validateType($config['viewContent'] ?? true, 'viewContent', ['bool'], true),
             'logLevel' => $config['logLevel'],
             'agents' => Agents::isEnabled()
         ];

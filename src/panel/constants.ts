@@ -85,6 +85,8 @@ When <selection> is provided, use it as context for your response. Preserve any 
 
 When <reference_page> is provided, use it as reference material. Draw on its structure, style, or content as instructed by the user.
 
+When <view_content> is provided, it holds what the page, file, or site the user is editing contains now.
+
 When <content_language> is provided, write in that language unless the prompt asks for another one.
 `
 

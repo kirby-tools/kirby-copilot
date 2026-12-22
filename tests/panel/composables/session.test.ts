@@ -145,6 +145,25 @@ describe('run', () => {
     expect(session.index.value).toBe(1)
   })
 
+  it('sends the view content with the first prompt of a session alone', async () => {
+    const { sink } = createSink()
+    const model = createAnswerModel('Silent pond', 'Pond')
+    const session = startSession({
+      sink,
+      streamOptions: { model },
+      prepareRun: () => ({ viewContent: { title: 'Kyoto' } }),
+    })
+
+    await session.run('Write a haiku')
+    await session.run('Shorter')
+
+    expect(conversation(model, 1)).toEqual([
+      ['user', 'Write a haiku\n\n<view_content>\n{"title":"Kyoto"}\n</view_content>'],
+      ['assistant', 'Silent pond'],
+      ['user', 'Shorter'],
+    ])
+  })
+
   it('folds a structured follow-up into the result it revises', async () => {
     const { sink, shownResults } = createSink({
       merge: (revisedResult, output) => ({ ...(revisedResult as object), ...(output as object) }),

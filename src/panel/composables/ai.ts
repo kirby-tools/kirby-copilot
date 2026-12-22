@@ -232,7 +232,8 @@ export async function resolveLanguageModel({
 
 /**
  * Resolves placeholders and reference tokens in an editor prompt and wraps
- * it with the selection, the response format, and the content language.
+ * it with the selection, the response format, the view content, and the
+ * content language.
  *
  * @remarks
  * Resolution never reaches into the selection or a placeholder's value.
@@ -244,12 +245,14 @@ export async function resolveEditorPrompt({
   systemPrompt,
   userPrompt,
   selection,
+  viewContent,
   responseFormat,
   history = [],
 }: {
   systemPrompt?: string
   userPrompt: string
   selection?: string
+  viewContent?: Record<string, unknown>
   responseFormat?: OutputFormat
   history?: ConversationMessage[]
 }) {
@@ -322,6 +325,10 @@ export async function resolveEditorPrompt({
     if (pageContextBlocks) {
       userPromptWithContext += `\n\n${pageContextBlocks}`
     }
+  }
+
+  if (viewContent && Object.keys(viewContent).length > 0) {
+    userPromptWithContext += `\n\n<view_content>\n${JSON.stringify(viewContent)}\n</view_content>`
   }
 
   // Last: an editor prompt in another language outweighs a block ahead of it.

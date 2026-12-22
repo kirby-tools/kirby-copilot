@@ -5,10 +5,16 @@ import type { LogLevel } from '../constants'
 import type { ButtonOptionsResponse } from '../types'
 import { useContent, usePanel } from 'kirbyuse'
 import { computed, ref, shallowRef } from 'vue'
-import { ensurePlaygroundApiKey, openComposer, startSession, useModelFields } from '../composables'
+import {
+  ensurePlaygroundApiKey,
+  openComposer,
+  startSession,
+  useModelFields,
+  usePluginContext,
+} from '../composables'
 import { PLUGIN_BUTTON_OPTIONS_API_ROUTE } from '../constants'
 import { createFieldsSink } from '../extensions/fields-sink'
-import { loadAIModule } from '../utils'
+import { createViewContent, isGeneratedField, loadAIModule } from '../utils'
 import ViewButtonBody from './Ui/ViewButtonBody.vue'
 
 // The view button props Kirby passes (`disabled`, `responsive`, …) would override the button's own.
@@ -19,6 +25,8 @@ const props = defineProps({
   userPrompt: String,
   systemPrompt: String,
   logLevel: String as PropType<LogLevel>,
+  // Vue reads a Boolean prop that is not set as `false`.
+  viewContent: { type: Boolean, default: undefined },
   icon: String,
   theme: String,
 })
@@ -30,7 +38,7 @@ const {
   modelPath,
   update: updateContent,
 } = useContent()
-const { getWritableFields } = useModelFields()
+const { getModelFields } = useModelFields()
 
 const session = shallowRef<Session>()
 const isGenerating = computed(() => session.value?.isRunning.value ?? false)
@@ -46,8 +54,9 @@ async function openFieldsComposer() {
 
   const viewPath = panel.view.path
   const languageCode = panel.language.code
-  const [fields, queriedProps] = await Promise.all([
-    getWritableFields(),
+  const [modelFields, { config }, queriedProps] = await Promise.all([
+    getModelFields(),
+    usePluginContext(),
     // A view button's props reach the Panel unresolved, so the server resolves the prompts.
     isNonEmptyString(props.userPrompt) || isNonEmptyString(props.systemPrompt)
       ? panel.api.get<ButtonOptionsResponse>(
@@ -57,6 +66,8 @@ async function openFieldsComposer() {
         )
       : props,
   ])
+
+  const fields = modelFields.filter(isGeneratedField)
 
   if (fields.length === 0) {
     panel.notification.info(panel.t('johannschopplich.copilot.fields.empty'))
@@ -71,6 +82,7 @@ async function openFieldsComposer() {
   if (panel.view.path !== viewPath || panel.language.code !== languageCode) return
 
   const selectedFieldNames = ref<string[]>([])
+  const shouldSendViewContent = props.viewContent ?? config.viewContent
 
   openComposer({
     fieldSelection: { fields, names: selectedFieldNames },
@@ -83,7 +95,10 @@ async function openFieldsComposer() {
         update: updateContent,
       })
       const startedSession = startSession({
-        streamOptions: { systemPrompt: systemPrompt ?? undefined, logLevel: props.logLevel },
+        streamOptions: {
+          systemPrompt: systemPrompt ?? undefined,
+          logLevel: props.logLevel,
+        },
         async prepareRun() {
           const schema = await sink.joinSelectedFields()
 
@@ -94,7 +109,12 @@ async function openFieldsComposer() {
 
           const { Output, toReferencedJsonSchema } = await loadAIModule()
 
-          return { output: Output.object({ schema: toReferencedJsonSchema(schema) }) }
+          return {
+            output: Output.object({ schema: toReferencedJsonSchema(schema) }),
+            viewContent: shouldSendViewContent
+              ? createViewContent(modelFields, currentContent.value)
+              : undefined,
+          }
         },
         sink,
       })

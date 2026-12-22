@@ -1,5 +1,18 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createContentContext, createReferencePageContent } from '../../../src/panel/utils/content'
+import {
+  createContentContext,
+  createReferencePageContent,
+  createViewContent,
+} from '../../../src/panel/utils/content'
+import {
+  blocksField,
+  field,
+  fieldset,
+  layoutField,
+  objectField,
+  structureField,
+  withFieldsets,
+} from '../utils'
 
 const mockCurrentContent = { value: {} as Record<string, unknown> }
 const mockView = { title: '' }
@@ -120,5 +133,200 @@ describe('createContentContext', () => {
       { type: 'text', content: { text: 'A' } },
       { type: 'heading', content: { text: 'B' } },
     ])
+  })
+})
+
+describe('createViewContent', () => {
+  it('leads with the title and keeps the fields that hold a value', () => {
+    const fields = [
+      field({ name: 'intro', type: 'text' }),
+      field({ name: 'text', type: 'textarea' }),
+      field({ name: 'tags', type: 'tags' }),
+      field({ name: 'featured', type: 'toggle' }),
+      field({ name: 'rating', type: 'number' }),
+    ]
+
+    expect(
+      createViewContent(fields, {
+        title: 'Kyoto',
+        uuid: 'kyoto-uuid',
+        intro: 'A kiosk.',
+        text: '',
+        tags: [],
+        featured: false,
+        rating: 0,
+      }),
+    ).toEqual({ title: 'Kyoto', intro: 'A kiosk.', featured: false, rating: 0 })
+  })
+
+  it('reads a stored block of a block type with copilot.generate: false without its withheld fields', () => {
+    const body = field({
+      type: 'blocks',
+      name: 'body',
+      ...withFieldsets([
+        fieldset({
+          type: 'card',
+          name: 'Card',
+          copilot: { generate: false },
+          fields: {
+            text: field({ name: 'text', type: 'text' }),
+            color: field({ name: 'color', type: 'select', copilot: { generate: false } }),
+            icon: field({ name: 'icon', type: 'select' }),
+          },
+        } as Parameters<typeof fieldset>[0]),
+      ]),
+    })
+
+    expect(
+      createViewContent([body], {
+        body: [
+          block({
+            type: 'card',
+            content: { text: 'Fast', color: 'primary', icon: '', stale: 'x' },
+          }),
+          block({ type: 'gone', content: { text: 'Kept as stored' } }),
+        ],
+      }),
+    ).toEqual({
+      body: [
+        { type: 'card', content: { text: 'Fast' } },
+        { type: 'gone', content: { text: 'Kept as stored' } },
+      ],
+    })
+  })
+
+  it('reads a field of a plugin type that Kirby maps to a nesting type without its definitions', () => {
+    const fields = [
+      field({ name: 'grid', type: 'structure' }),
+      field({ name: 'meta', type: 'object' }),
+      field({ name: 'body', type: 'blocks' }),
+      field({ name: 'sections', type: 'layout' }),
+    ]
+    const text = block({ content: { text: 'Hi' } })
+
+    expect(
+      createViewContent(fields, {
+        grid: [{ cell: 'A1' }],
+        meta: { tone: 'warm' },
+        body: [text],
+        sections: [
+          { id: 'row', attrs: [], columns: [{ id: 'column', width: '1/1', blocks: [text] }] },
+        ],
+      }),
+    ).toEqual({
+      grid: [{ cell: 'A1' }],
+      meta: { tone: 'warm' },
+      body: [{ type: 'text', content: { text: 'Hi' } }],
+      sections: [
+        { columns: [{ width: '1/1', blocks: [{ type: 'text', content: { text: 'Hi' } }] }] },
+      ],
+    })
+  })
+
+  it('keeps isHidden: true on a hidden block', () => {
+    const body = blocksField('body', { text: { text: field({ name: 'text', type: 'text' }) } })
+
+    expect(
+      createViewContent([body], {
+        body: [
+          block({ content: { text: 'Shown' } }),
+          block({ content: { text: 'Draft' }, isHidden: true }),
+        ],
+      }),
+    ).toEqual({
+      body: [
+        { type: 'text', content: { text: 'Shown' } },
+        { type: 'text', content: { text: 'Draft' }, isHidden: true },
+      ],
+    })
+  })
+
+  it('reads layout rows by their settings, column widths, and blocks', () => {
+    const sections = layoutField(
+      'sections',
+      { heading: { text: field({ name: 'text', type: 'writer' }) } },
+      {
+        settings: {
+          anchor: field({ name: 'anchor', type: 'text' }),
+          background: field({ name: 'background', type: 'select', copilot: { generate: false } }),
+        },
+      },
+    )
+
+    expect(
+      createViewContent([sections], {
+        sections: [
+          {
+            id: 'row-1',
+            attrs: { anchor: 'intro', background: 'night' },
+            columns: [
+              {
+                id: 'col-1',
+                width: '1/2',
+                blocks: [block({ type: 'heading', content: { text: 'Hello' } })],
+              },
+              { id: 'col-2', width: '1/2', blocks: [] },
+            ],
+          },
+          { id: 'row-2', attrs: [], columns: [{ id: 'col-3', width: '1/1', blocks: [] }] },
+        ],
+      }),
+    ).toEqual({
+      sections: [
+        {
+          attrs: { anchor: 'intro' },
+          columns: [
+            { width: '1/2', blocks: [{ type: 'heading', content: { text: 'Hello' } }] },
+            { width: '1/2' },
+          ],
+        },
+        { columns: [{ width: '1/1' }] },
+      ],
+    })
+  })
+
+  it('reads structure rows, objects, and nested blocks without their empty or withheld fields', () => {
+    const fields = [
+      structureField('faq', {
+        question: field({ name: 'question', type: 'text' }),
+        style: field({ name: 'style', type: 'select', copilot: false }),
+      }),
+      objectField('contact', {
+        phone: field({ name: 'phone', type: 'tel' }),
+        note: field({ name: 'note', type: 'text' }),
+      }),
+      blocksField('body', {
+        columns: {
+          left: blocksField('left', { text: { text: field({ name: 'text', type: 'writer' }) } }),
+        },
+      }),
+      objectField('empty', { note: field({ name: 'note', type: 'text' }) }),
+    ]
+
+    expect(
+      createViewContent(fields, {
+        faq: [
+          { question: 'How long?', style: 'bold' },
+          { question: '', style: 'plain' },
+        ],
+        contact: { phone: '+45 1', note: '' },
+        body: [
+          block({
+            type: 'columns',
+            content: { left: [block({ type: 'text', content: { text: '<p>Nested</p>' } })] },
+          }),
+        ],
+        empty: { note: '' },
+      }),
+    ).toEqual({
+      faq: [{ question: 'How long?' }],
+      contact: { phone: '+45 1' },
+      body: [
+        {
+          type: 'columns',
+          content: { left: [{ type: 'text', content: { text: '<p>Nested</p>' } }] },
+        },
+      ],
+    })
   })
 })

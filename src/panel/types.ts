@@ -57,6 +57,7 @@ export interface PluginConfig {
   skills?: Skill[]
   excludedBlocks?: string[]
   completion?: false | CompletionConfig
+  viewContent: boolean
   logLevel?: LogLevel
   agents: boolean
 }

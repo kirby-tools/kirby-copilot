@@ -30,12 +30,7 @@ export function useModelFields() {
     return readableFields
   }
 
-  async function getWritableFields() {
-    return (await getModelFields()).filter((field) => !field.disabled)
-  }
-
   return {
     getModelFields,
-    getWritableFields,
   }
 }

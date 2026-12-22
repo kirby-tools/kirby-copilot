@@ -548,16 +548,17 @@ describe('resolveEditorPrompt', () => {
       expect(userPrompt).toContain('<content_language>Français (fr)</content_language>')
     })
 
-    it('appends the content language with its region after the reference pages', async () => {
+    it('appends the content language with its region after the reference pages and the view content', async () => {
       mockLanguage = { code: 'de', name: 'Deutsch' }
       mockPagesGet.mockResolvedValue({ title: 'About', content: {} })
 
       const { userPrompt } = await resolveEditorPrompt({
         userPrompt: 'Summarize @page://about',
+        viewContent: { title: 'Kyoto' },
       })
 
       expect(userPrompt).toMatch(
-        /<\/reference_page>\n\n<content_language>Deutsch \(de_CH\)<\/content_language>$/,
+        /<\/reference_page>\n\n<view_content>\n\{"title":"Kyoto"\}\n<\/view_content>\n\n<content_language>Deutsch \(de_CH\)<\/content_language>$/,
       )
     })
   })
