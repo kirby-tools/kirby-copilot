@@ -9,8 +9,14 @@ export const PLUGIN_AGENTS_CONSENT_API_ROUTE = "__copilot__/agents/consent";
 export const PLUGIN_AGENTS_LAST_WRITE_API_ROUTE =
   "__copilot__/agents/last-write";
 
-// Marker replaced by the PHP proxy with the real API key.
-export const PROXY_API_KEY_MARKER = "__KIRBY_COPILOT_PROXY__";
+// The AI SDK requires an API key. The PHP proxy adds the real one.
+export const PROXY_STAND_IN_API_KEY = "__KIRBY_COPILOT_PROXY__";
+
+export const PROVIDER_AUTH_HEADERS = [
+  "authorization",
+  "x-api-key",
+  "x-goog-api-key",
+];
 
 // Marker that opens the SSE comment line the PHP proxy appends when the
 // upstream request fails after the response has started streaming.

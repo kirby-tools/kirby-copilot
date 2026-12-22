@@ -63,65 +63,51 @@ final class ProxyTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function substitutes_the_api_key_marker_only_in_auth_headers(): void
+    public function sends_the_api_key_in_the_auth_header_of_the_provider(): void
+    {
+        $transport = new FakeProxyTransport();
+        $proxy = new Proxy(self::bootApp([
+            'options' => ['johannschopplich.copilot' => ['providers' => ['anthropic' => ['apiKey' => 'test-key']]]],
+            'request' => ['query' => ['provider' => 'anthropic']],
+            'server' => ['HTTP_X_PROXY_TARGET' => 'https://api.anthropic.com/v1/messages']
+        ]), $transport);
+
+        $proxy->handle();
+
+        $this->assertSame(['X-Api-Key: test-key'], $transport->curlOptions[CURLOPT_HTTPHEADER]);
+    }
+
+    #[Test]
+    public function forwards_no_auth_header_of_the_request(): void
     {
         $transport = new FakeProxyTransport();
 
+        // The proxy reads the raw superglobal (Kirby's `headers()` drops
+        // Content-Type); safe to mutate under process isolation.
+        $_SERVER['CONTENT_TYPE'] = 'application/json';
+
         $this->createProxy($transport, [
-            'HTTP_AUTHORIZATION' => 'Bearer __KIRBY_COPILOT_PROXY__',
-            // Marker in an allow-listed non-auth header must drop the whole
-            // header, never forward it unsubstituted.
-            'HTTP_ANTHROPIC_BETA' => '__KIRBY_COPILOT_PROXY__',
+            'HTTP_AUTHORIZATION' => 'Basic ' . base64_encode('site:secret'),
+            'HTTP_X_API_KEY' => 'key-from-the-browser',
+            'HTTP_X_GOOG_API_KEY' => 'key-from-the-browser',
             'HTTP_USER_AGENT' => 'ai-sdk/6.0',
             'HTTP_COOKIE' => 'kirby_session=secret',
         ])->handle();
 
-        $forwardedHeaders = $transport->curlOptions[CURLOPT_HTTPHEADER];
-
-        $this->assertContains('Authorization: Bearer test-key', $forwardedHeaders);
-        $this->assertContains('User-Agent: ai-sdk/6.0', $forwardedHeaders);
-
-        $forwardedNames = array_map(
-            fn (string $header) => strtolower(explode(':', $header, 2)[0]),
-            $forwardedHeaders,
+        $this->assertSame(
+            ['Authorization: Bearer test-key', 'User-Agent: ai-sdk/6.0', 'Content-Type: application/json'],
+            $transport->curlOptions[CURLOPT_HTTPHEADER],
         );
-        $this->assertNotContains('anthropic-beta', $forwardedNames);
-        $this->assertNotContains('cookie', $forwardedNames);
     }
 
     #[Test]
-    public function drops_auth_headers_without_the_api_key_marker(): void
-    {
-        $transport = new FakeProxyTransport();
-
-        // Site-level HTTP auth makes the browser attach its own credentials
-        // to the same-origin proxy request; Anthropic and Google leave
-        // `Authorization` untouched, so forwarding would leak them upstream.
-        $this->createProxy($transport, [
-            'HTTP_AUTHORIZATION' => 'Basic ' . base64_encode('site:secret'),
-            'HTTP_X_API_KEY' => '__KIRBY_COPILOT_PROXY__',
-        ])->handle();
-
-        $forwardedHeaders = $transport->curlOptions[CURLOPT_HTTPHEADER];
-
-        $this->assertContains('X-Api-Key: test-key', $forwardedHeaders);
-
-        $forwardedNames = array_map(
-            fn (string $header) => strtolower(explode(':', $header, 2)[0]),
-            $forwardedHeaders,
-        );
-        $this->assertNotContains('authorization', $forwardedNames);
-    }
-
-    #[Test]
-    public function resolves_a_closure_api_key_before_substituting_the_marker(): void
+    public function resolves_a_closure_api_key(): void
     {
         $transport = new FakeProxyTransport();
 
         $this->createProxy(
             $transport,
-            ['HTTP_AUTHORIZATION' => 'Bearer __KIRBY_COPILOT_PROXY__'],
-            ['apiKey' => fn () => 'closure-key'],
+            providerConfig: ['apiKey' => fn () => 'closure-key'],
         )->handle();
 
         $this->assertContains(
@@ -135,31 +121,10 @@ final class ProxyTest extends ApiRouteTestCase
     {
         $transport = new FakeProxyTransport();
 
-        $this->createProxy(
-            $transport,
-            ['HTTP_AUTHORIZATION' => 'Bearer __KIRBY_COPILOT_PROXY__'],
-            providerConfigKey: 'OpenAI',
-        )->handle();
+        $this->createProxy($transport, providerConfigKey: 'OpenAI')->handle();
 
         $this->assertContains(
             'Authorization: Bearer test-key',
-            $transport->curlOptions[CURLOPT_HTTPHEADER],
-        );
-    }
-
-    #[Test]
-    public function forwards_the_request_content_type(): void
-    {
-        $transport = new FakeProxyTransport();
-
-        // The proxy reads the raw superglobal (Kirby's `headers()` drops
-        // Content-Type); safe to mutate under process isolation.
-        $_SERVER['CONTENT_TYPE'] = 'application/json';
-
-        $this->createProxy($transport)->handle();
-
-        $this->assertContains(
-            'Content-Type: application/json',
             $transport->curlOptions[CURLOPT_HTTPHEADER],
         );
     }

@@ -18,8 +18,9 @@ import { toReducedBlob } from "utilful/image";
 import {
   DEFAULT_REASONING_EFFORT,
   PLUGIN_PROXY_API_ROUTE,
+  PROVIDER_AUTH_HEADERS,
   PROVIDER_REGISTRY,
-  PROXY_API_KEY_MARKER,
+  PROXY_STAND_IN_API_KEY,
   REASONING_EFFORTS,
   STORAGE_KEY_PREFIX,
   SUPPORTED_PROVIDERS,
@@ -499,16 +500,20 @@ async function createProviderClient({
   }
 
   const proxyFetch: typeof globalThis.fetch = async (url, options) => {
+    const headers = new Headers(options?.headers);
+
+    // The proxy adds the API key. An `Authorization` header set here would
+    // also replace the browser's credentials for HTTP auth in front of the site.
+    for (const name of PROVIDER_AUTH_HEADERS) {
+      headers.delete(name);
+    }
+
+    headers.set("X-CSRF", panel.api.csrf);
+    headers.set("X-Proxy-Target", String(url));
+
     const response = await fetch(
       `${panel.api.endpoint}/${PLUGIN_PROXY_API_ROUTE}?provider=${provider}`,
-      {
-        ...options,
-        credentials: "same-origin",
-        headers: mergeHeaders(options?.headers, {
-          "X-CSRF": panel.api.csrf,
-          "X-Proxy-Target": String(url),
-        }),
-      },
+      { ...options, credentials: "same-origin", headers },
     );
 
     await throwOnSiteError(response);
@@ -521,7 +526,7 @@ async function createProviderClient({
   return createProvider({
     baseURL: providerConfig.baseUrl || undefined,
     apiKey: !isPlayground
-      ? PROXY_API_KEY_MARKER
+      ? PROXY_STAND_IN_API_KEY
       : (sessionStorage.getItem(`${STORAGE_KEY_PREFIX}apiKey`) ?? undefined),
     fetch: !isPlayground ? proxyFetch : undefined,
     ...(provider === "anthropic" && isPlayground
@@ -571,12 +576,6 @@ function resolveModelId({
   }
 
   return modelId;
-}
-
-function mergeHeaders(...headers: (HeadersInit | undefined)[]) {
-  return new Headers(
-    headers.filter(Boolean).flatMap((h) => [...new Headers(h)]),
-  );
 }
 
 function escapeXmlAttr(value: string) {

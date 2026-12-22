@@ -22,8 +22,6 @@ final class Proxy
      */
     public const ERROR_MARKER = '__KIRBY_COPILOT_PROXY_ERROR__';
 
-    public const API_KEY_MARKER = '__KIRBY_COPILOT_PROXY__';
-
     /**
      * Response header that tells the Panel a status is the provider's, not
      * that of the site or of a web server in front of it.
@@ -105,14 +103,10 @@ final class Proxy
 
         $body = file_get_contents('php://input');
 
-        // Upstream headers that the Vercel AI SDK provider packages actually send.
-        // The auth header differs per provider: `authorization` (OpenAI and
-        // Mistral, Bearer), `x-api-key` (Anthropic), `x-goog-api-key` (Google).
+        // Upstream headers that the Vercel AI SDK provider packages actually
+        // send, without the one that carries the API key.
         $allowedUpstreamHeaders = [
             'user-agent',
-            'authorization',
-            'x-api-key',
-            'x-goog-api-key',
             'openai-organization',
             'openai-project',
             'anthropic-version',
@@ -120,33 +114,14 @@ final class Proxy
             'anthropic-dangerous-direct-browser-access',
         ];
 
-        $markerAuthHeaders = ['authorization', 'x-api-key', 'x-goog-api-key'];
-
-        $curlHeaders = [];
+        // The proxy owns the API key, so no auth header of the request travels
+        // upstream: with HTTP auth in front of the site, `Authorization` holds
+        // the credentials of the browser.
+        $curlHeaders = [$provider->authHeader($apiKey)];
         foreach ($kirby->request()->headers() as $name => $value) {
-            $nameLower = strtolower($name);
-            if (!in_array($nameLower, $allowedUpstreamHeaders, true)) {
-                continue;
+            if (in_array(strtolower($name), $allowedUpstreamHeaders, true)) {
+                $curlHeaders[] = "{$name}: {$value}";
             }
-
-            $hasMarker = str_contains($value, self::API_KEY_MARKER);
-
-            if (in_array($nameLower, $markerAuthHeaders, true)) {
-                // The proxy owns the API key, so an auth header only travels
-                // upstream when it carries the marker. Site-level HTTP auth
-                // otherwise hands the browser's own credentials to the vendor.
-                if (!$hasMarker) {
-                    continue;
-                }
-
-                $value = str_replace(self::API_KEY_MARKER, $apiKey, $value);
-            } elseif ($hasMarker) {
-                // Only the auth arm substitutes the marker, so this one would
-                // travel upstream unsubstituted; drop the header instead.
-                continue;
-            }
-
-            $curlHeaders[] = "{$name}: {$value}";
         }
 
         // Content-Type isn't prefixed with `HTTP_` in `$_SERVER`, so Kirby's
