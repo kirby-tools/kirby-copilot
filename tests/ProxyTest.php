@@ -320,11 +320,11 @@ final class ProxyTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function streams_on_a_host_that_disables_ignore_user_abort_and_connection_aborted(): void
+    public function streams_on_a_host_that_disables_set_time_limit_ignore_user_abort_and_connection_aborted(): void
     {
         $chunk = "data: {\"delta\":\"Hi\"}\n\n";
         $transport = new FakeProxyTransport(streamedChunk: $chunk);
-        $GLOBALS['proxyDisabledFunctions'] = ['ignore_user_abort', 'connection_aborted'];
+        $GLOBALS['proxyDisabledFunctions'] = ['set_time_limit', 'ignore_user_abort', 'connection_aborted'];
 
         ob_start();
         $this->createProxy($transport)->handle();

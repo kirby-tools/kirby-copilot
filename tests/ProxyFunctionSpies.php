@@ -26,6 +26,13 @@ function function_exists(string $function): bool
     return !in_array($function, $GLOBALS['proxyDisabledFunctions'] ?? [], true) && \function_exists($function);
 }
 
+function set_time_limit(int $seconds): bool
+{
+    failWhenDisabled('set_time_limit');
+
+    return \set_time_limit($seconds);
+}
+
 function ignore_user_abort(bool $enable): int
 {
     failWhenDisabled('ignore_user_abort');
