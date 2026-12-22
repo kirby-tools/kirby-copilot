@@ -1,0 +1,9 @@
+{
+	frankenphp
+}
+
+:8402 {
+	root * /var/www/html
+	encode zstd br gzip
+	php_server
+}

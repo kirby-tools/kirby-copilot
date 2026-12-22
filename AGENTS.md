@@ -11,6 +11,7 @@ composer test
 composer csfix         # lives in tools/phpcs/vendor/bin/, not vendor/bin/
 pnpm run test --run
 pnpm run test:types
+pnpm run test:proxy-matrix  # after a change to the proxy; needs Docker
 pnpm run lint
 pnpm run build         # only the release commits index.js and index.css
 pnpm run build:assets  # only the release commits assets/

@@ -1,0 +1,95 @@
+name: copilot-proxy-matrix
+
+x-site: &site
+  working_dir: /var/www/html
+  volumes:
+    - ./site:/var/www/html:ro
+    - ../..:/var/www/plugin:ro
+
+services:
+  provider:
+    image: node:24-alpine
+    command: node /provider.mjs
+    volumes: ['./provider.mjs:/provider.mjs:ro']
+    ports: ['127.0.0.1:9000:9000']
+
+  builtin:
+    <<: *site
+    image: php:8.5-cli
+    command: php -S 0.0.0.0:8000 -t /var/www/html /var/www/plugin/vendor/getkirby/cms/router.php
+    ports: ['127.0.0.1:8101:8000']
+
+  fpm83:
+    <<: *site
+    image: php:8.3-fpm
+    volumes:
+      - ./site:/var/www/html:ro
+      - ../..:/var/www/plugin:ro
+      - ./conf/fpm-pool.conf:/usr/local/etc/php-fpm.d/zz-matrix.conf:ro
+
+  fpm84herd:
+    <<: *site
+    image: php:8.4-fpm
+    volumes:
+      - ./site:/var/www/html:ro
+      - ../..:/var/www/plugin:ro
+      - ./conf/php-herd.ini:/usr/local/etc/php/conf.d/matrix.ini:ro
+      - ./conf/fpm-pool.conf:/usr/local/etc/php-fpm.d/zz-matrix.conf:ro
+
+  fpm84shared:
+    <<: *site
+    image: php:8.4-fpm
+    volumes:
+      - ./site:/var/www/html:ro
+      - ../..:/var/www/plugin:ro
+      - ./conf/php-shared.ini:/usr/local/etc/php/conf.d/matrix.ini:ro
+      - ./conf/fpm-pool.conf:/usr/local/etc/php-fpm.d/zz-matrix.conf:ro
+
+  nginx:
+    image: nginx:alpine
+    volumes:
+      - ./site:/var/www/html:ro
+      - ./conf/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./conf/nginx-location.conf:/etc/nginx/location.conf:ro
+      - ./conf/htpasswd:/etc/nginx/htpasswd:ro
+    ports: ['127.0.0.1:8201-8205:8201-8205']
+    depends_on: [fpm83, fpm84herd, fpm84shared]
+
+  apache-modphp:
+    <<: *site
+    image: php:8.3-apache
+    command: bash -c "a2enmod rewrite > /dev/null && apache2-foreground"
+    ports: ['127.0.0.1:8301:80']
+
+  apache-fpm:
+    image: httpd:2.4
+    volumes:
+      - ./site:/var/www/html:ro
+      - ./conf/httpd-fpm.conf:/usr/local/apache2/conf/matrix.conf:ro
+    command: httpd-foreground -c "Include conf/matrix.conf"
+    ports: ['127.0.0.1:8302:80', '127.0.0.1:8303:81']
+    depends_on: [fpm83]
+
+  apache-fcgid:
+    <<: *site
+    build:
+      context: ./conf
+      dockerfile: fcgid.Dockerfile
+    ports: ['127.0.0.1:8304:80']
+
+  caddy:
+    image: caddy:2
+    volumes:
+      - ./site:/var/www/html:ro
+      - ./conf/Caddyfile:/etc/caddy/Caddyfile:ro
+    ports: ['127.0.0.1:8401:8401']
+    depends_on: [fpm83]
+
+  frankenphp:
+    <<: *site
+    image: dunglas/frankenphp:php8.4
+    volumes:
+      - ./site:/var/www/html:ro
+      - ../..:/var/www/plugin:ro
+      - ./conf/Caddyfile.frankenphp:/etc/frankenphp/Caddyfile:ro
+    ports: ['127.0.0.1:8402:8402']

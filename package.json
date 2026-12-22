@@ -17,6 +17,7 @@
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "test": "vitest",
+    "test:proxy-matrix": "node tests/proxy-matrix/run.mjs",
     "test:types": "vue-tsc --noEmit",
     "release": "pnpm run build && pnpm run build:assets && bumpp --all --execute \"node scripts/pre-release.mjs\" && composer update"
   },
