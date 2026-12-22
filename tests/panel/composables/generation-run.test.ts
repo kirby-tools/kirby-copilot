@@ -114,7 +114,7 @@ describe("runTextGeneration", () => {
     const run = runTextGeneration({
       streamOptions: {
         userPrompt: "Write a haiku",
-        model: createTextModel(["Silent", " pond"]),
+        model: createTextModel(["Silent\n", "\n", "pond"]),
       },
       sink: {
         write: (delta) => {
@@ -127,7 +127,7 @@ describe("runTextGeneration", () => {
     expect(run).toBeDefined();
     await run!.done;
 
-    expect(writtenDeltas.join("")).toBe("Silent pond");
+    expect(writtenDeltas.join("")).toBe("Silent\n\npond");
     expect(isLoadingDuringStream).toBe(true);
     expect(panel.isLoading).toBe(false);
     expect(panel.notification.success).toHaveBeenCalledOnce();
@@ -296,6 +296,44 @@ describe("runTextGeneration", () => {
     expect(panel.notification.success).toHaveBeenCalledOnce();
   });
 
+  it("notifies about an empty result instead of writing or saving blank text", async () => {
+    const write = vi.fn();
+    const persistFinal = vi.fn();
+
+    const run = runTextGeneration({
+      streamOptions: {
+        userPrompt: "Write",
+        model: createTextModel([" ", "\n"]),
+      },
+      sink: { write, persistFinal },
+    });
+
+    await run!.done;
+
+    expect(write).not.toHaveBeenCalled();
+    expect(persistFinal).not.toHaveBeenCalled();
+    expect(panel.notification.info).toHaveBeenCalledWith(
+      "johannschopplich.copilot.notification.empty",
+    );
+    expect(panel.notification.success).not.toHaveBeenCalled();
+  });
+
+  it("writes the line break a text opens with once text follows", async () => {
+    const writtenDeltas: string[] = [];
+
+    const run = runTextGeneration({
+      streamOptions: {
+        userPrompt: "Write",
+        model: createTextModel(["\n", "Hello"]),
+      },
+      sink: { write: (delta) => void writtenDeltas.push(delta) },
+    });
+
+    await run!.done;
+
+    expect(writtenDeltas).toEqual(["\nHello"]);
+  });
+
   it("skips the success notification when persistFinal resolves false", async () => {
     const run = runTextGeneration({
       streamOptions: {
@@ -445,6 +483,64 @@ describe("runStructuredGeneration", () => {
     expect(persistedResults).toEqual([{ title: "Quiet garden" }]);
     expect(panel.notification.success).toHaveBeenCalledOnce();
     expect(panel.notification.error).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    {
+      label: "empty strings",
+      answer: '{"title":"","tags":[],"meta":{"description":" "}}',
+    },
+    { label: "a null value", answer: '{"title":null}' },
+  ])(
+    "notifies about an empty result instead of writing or saving an output of $label",
+    async ({ answer }) => {
+      const writePartial = vi.fn();
+      const persistFinal = vi.fn();
+
+      const run = runStructuredGeneration({
+        streamOptions: {
+          userPrompt: "Fill the fields",
+          model: createTextModel([answer]),
+          output: Output.object({
+            schema: z.object({
+              title: z.string().nullable(),
+              tags: z.array(z.string()).optional(),
+              meta: z.object({ description: z.string() }).optional(),
+            }),
+          }),
+        },
+        sink: { writePartial, persistFinal },
+      });
+
+      await run!.done;
+
+      expect(writePartial).not.toHaveBeenCalled();
+      expect(persistFinal).not.toHaveBeenCalled();
+      expect(panel.notification.info).toHaveBeenCalledWith(
+        "johannschopplich.copilot.notification.empty",
+      );
+      expect(panel.notification.success).not.toHaveBeenCalled();
+    },
+  );
+
+  it("saves an output that holds only 0 and false", async () => {
+    const persistFinal = vi.fn();
+
+    const run = runStructuredGeneration({
+      streamOptions: {
+        userPrompt: "Fill the fields",
+        model: createTextModel(['{"rating":0,"featured":false}']),
+        output: Output.object({
+          schema: z.object({ rating: z.number(), featured: z.boolean() }),
+        }),
+      },
+      sink: { writePartial: () => {}, persistFinal },
+    });
+
+    await run!.done;
+
+    expect(persistFinal).toHaveBeenCalledOnce();
+    expect(panel.notification.success).toHaveBeenCalledOnce();
   });
 
   it("skips persistFinal and stays silent when aborted mid-stream", async () => {

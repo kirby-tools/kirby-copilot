@@ -85,12 +85,23 @@ export function runTextGeneration({
       abortSignal: signal,
     });
 
+    let text = "";
+
     for await (const delta of textStream) {
       if (signal.aborted) return;
-      await sink.write(delta);
+
+      const isFirstText = isEmptyOutput(text);
+      text += delta;
+
+      // A blank result is never written, so the whitespace a text opens with
+      // waits for the text that follows it.
+      if (isEmptyOutput(text)) continue;
+
+      await sink.write(isFirstText ? text : delta);
     }
 
     if (signal.aborted) return;
+    if (isEmptyOutput(text)) return notifyEmptyOutput();
 
     return sink.persistFinal?.();
   });
@@ -118,6 +129,8 @@ export function runStructuredGeneration({
 
     for await (const partialOutput of partialOutputStream) {
       if (signal.aborted) return;
+      if (isEmptyOutput(partialOutput)) continue;
+
       await sink.writePartial(partialOutput);
     }
 
@@ -127,8 +140,29 @@ export function runStructuredGeneration({
 
     // Abort must never reach the persisting write.
     if (signal.aborted) return;
+    if (isEmptyOutput(structuredOutput)) return notifyEmptyOutput();
+
     return sink.persistFinal(structuredOutput);
   });
+}
+
+function isEmptyOutput(output: unknown): boolean {
+  if (output == null) return true;
+  if (typeof output === "string") return output.trim() === "";
+  if (Array.isArray(output)) return output.every(isEmptyOutput);
+  if (typeof output === "object")
+    return Object.values(output).every(isEmptyOutput);
+
+  return false;
+}
+
+function notifyEmptyOutput(): false {
+  const panel = usePanel();
+  panel.notification.info(
+    panel.t("johannschopplich.copilot.notification.empty"),
+  );
+
+  return false;
 }
 
 function startGenerationRun(
@@ -162,8 +196,9 @@ function startGenerationRun(
     try {
       const isPersisted = await execute(signal);
 
-      // Kirby refuses a save for a lock, which its dialog explains, or for a
-      // newer save that took over.
+      // Nothing was saved: the result was empty, or Kirby refused the save
+      // for a lock, which its dialog explains, or for a newer save that took
+      // over.
       if (signal.aborted || isPersisted === false) return;
 
       panel.notification.success({
