@@ -38,6 +38,10 @@ final class CurlProxyTransport implements ProxyTransport
             },
             // Any length but the chunk's makes cURL end the request.
             CURLOPT_WRITEFUNCTION => fn ($curlHandle, string $chunk): int => $relay->write($chunk) ? strlen($chunk) : 0,
+            // cURL calls the progress function about once a second, also
+            // while the provider sends nothing.
+            CURLOPT_NOPROGRESS => false,
+            CURLOPT_XFERINFOFUNCTION => fn (): int => $relay->keepAlive() ? 0 : 1,
             CURLOPT_CONNECTTIMEOUT => 10,
             CURLOPT_LOW_SPEED_LIMIT => 1,
             // Reasoning-heavy models stall silently before the first
