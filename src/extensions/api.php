@@ -59,7 +59,8 @@ return [
             'pattern' => '__copilot__/proxy',
             'method' => 'POST',
             'action' => function () use ($kirby) {
-                (new Proxy($kirby, new CurlProxyTransport()))->handle();
+                $transport = new CurlProxyTransport($kirby->root('kirby') . '/cacert.pem');
+                (new Proxy($kirby, $transport))->handle();
 
                 // The response has streamed, so Kirby has none to send.
                 exit;

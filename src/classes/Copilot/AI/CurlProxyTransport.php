@@ -9,7 +9,12 @@ namespace JohannSchopplich\Copilot\AI;
  */
 final class CurlProxyTransport implements ProxyTransport
 {
-    public function stream(string $targetUrl, array $curlOptions): ProxyTransportResult
+    public function __construct(
+        private readonly string $fallbackCaFile,
+    ) {
+    }
+
+    public function stream(ProxyRequest $request, ProxyRelay $relay): ProxyTransportResult
     {
         // Disable output buffering for real-time streaming.
         while (ob_get_level()) {
@@ -23,7 +28,32 @@ final class CurlProxyTransport implements ProxyTransport
         // Disable nginx proxy buffering.
         header('X-Accel-Buffering: no');
 
-        $curlHandle = curl_init($targetUrl);
+        $curlOptions = [
+            CURLOPT_POSTFIELDS => $request->body,
+            CURLOPT_HTTPHEADER => $request->headers,
+            CURLOPT_HEADERFUNCTION => function ($curlHandle, string $line) use ($relay): int {
+                $relay->header($line);
+
+                return strlen($line);
+            },
+            // Any length but the chunk's makes cURL end the request.
+            CURLOPT_WRITEFUNCTION => fn ($curlHandle, string $chunk): int => $relay->write($chunk) ? strlen($chunk) : 0,
+            CURLOPT_CONNECTTIMEOUT => 10,
+            CURLOPT_LOW_SPEED_LIMIT => 1,
+            // Reasoning-heavy models stall silently before the first
+            // token; 4 minutes covers typical first-token latency.
+            CURLOPT_LOW_SPEED_TIME => 240,
+            // Transparently decompress gzip/deflate/br responses so the
+            // relay always sees plain bytes.
+            CURLOPT_ENCODING => '',
+        ];
+
+        $systemCaInfo = ini_get('curl.cainfo');
+        if ($systemCaInfo === false || $systemCaInfo === '' || !@is_file($systemCaInfo)) {
+            $curlOptions[CURLOPT_CAINFO] = $this->fallbackCaFile;
+        }
+
+        $curlHandle = curl_init($request->url);
         curl_setopt_array($curlHandle, $curlOptions);
         curl_exec($curlHandle);
 
