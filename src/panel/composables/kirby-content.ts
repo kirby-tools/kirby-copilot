@@ -1,6 +1,7 @@
 import type {
   KirbyBlock,
   KirbyBlocksFieldProps,
+  KirbyEntriesFieldProps,
   KirbyFieldProps,
   KirbyLayout,
   KirbyLayoutFieldProps,
@@ -12,6 +13,12 @@ import type { KirbyFieldset } from "../types";
 import { isObject, toArray } from "utilful";
 import { PLUGIN_FIELDSETS_API_ROUTE } from "../constants";
 import { loadAISDK } from "../utils/ai";
+import {
+  isOptionsField,
+  isWithinEnumLimit,
+  resolveOptionValues,
+  takesNewValues,
+} from "../utils/fields";
 import { usePluginContext } from "./plugin";
 
 const APPENDED_FIELD_TYPES = new Set([
@@ -149,14 +156,17 @@ export function processFieldValues({
         ),
       );
 
-      if (Object.keys(filledSubValues).length > 0) {
-        processedContent[field.name] = {
-          ...toRecord(currentFieldContent),
-          ...filledSubValues,
-        };
-      }
+      processedContent[field.name] =
+        Object.keys(filledSubValues).length > 0
+          ? { ...toRecord(currentFieldContent), ...filledSubValues }
+          : currentFieldContent;
     } else {
-      processedContent[field.name] = normalizeValue(field, fieldValue);
+      // An answer outside the field's options comes back empty, and an earlier
+      // partial may have been one of them.
+      const value = normalizeValue(field, fieldValue);
+      processedContent[field.name] = isEmptyValue(value)
+        ? currentFieldContent
+        : value;
     }
   }
 
@@ -213,7 +223,9 @@ export async function createValueNormalizer() {
     path: string,
   ) {
     for (const [name, field] of Object.entries(fields)) {
-      normalizeValue(field, content[name], `${path}/${name}`);
+      if (name in content) {
+        content[name] = normalizeValue(field, content[name], `${path}/${name}`);
+      }
     }
   }
 
@@ -238,7 +250,7 @@ export async function createValueNormalizer() {
 
     const { fields } = field as
       KirbyStructureFieldProps | KirbyObjectFieldProps;
-    if (!fields) return value;
+    if (!fields) return dropUnknownOptions(field, value);
 
     if (field.type === "structure") {
       for (const [index, row] of (
@@ -254,6 +266,33 @@ export async function createValueNormalizer() {
   }
 
   return normalizeValue;
+}
+
+/**
+ * A field past `MAX_ENUM_OPTIONS` options names them in its schema's
+ * description only, so nothing holds the model to them.
+ */
+function dropUnknownOptions<T>(field: KirbyFieldProps, value: T): T {
+  const optionsField =
+    field.type === "entries" ? (field as KirbyEntriesFieldProps).field : field;
+
+  if (
+    !isOptionsField(optionsField) ||
+    takesNewValues(optionsField) ||
+    isWithinEnumLimit(optionsField)
+  ) {
+    return value;
+  }
+
+  const optionValues = new Set(resolveOptionValues(optionsField));
+
+  return (
+    Array.isArray(value)
+      ? value.filter((item) => optionValues.has(String(item)))
+      : optionValues.has(String(value))
+        ? value
+        : ""
+  ) as T;
 }
 
 function isEmptyValue(value: unknown) {

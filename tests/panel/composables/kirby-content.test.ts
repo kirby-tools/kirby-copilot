@@ -40,8 +40,25 @@ const accordion = fieldset({
   },
 });
 
+const iconOptions = Array.from({ length: 51 }, (_, index) => ({
+  value: `icon-${index}`,
+}));
+const icon = field({ type: "select", name: "icon", options: iconOptions });
+const iconTags = field({
+  type: "multiselect",
+  name: "tags",
+  options: iconOptions,
+});
+const iconItem = fieldset({
+  type: "iconItem",
+  name: "Icon Item",
+  fields: { icon, tags: iconTags },
+});
+
 vi.stubGlobal("window", {
-  panel: { api: { get: vi.fn(async () => [note, heading, accordion]) } },
+  panel: {
+    api: { get: vi.fn(async () => [note, heading, accordion, iconItem]) },
+  },
 });
 
 vi.mock("../../../src/panel/utils/ai", () => ({
@@ -245,6 +262,42 @@ describe("createValueNormalizer", () => {
     );
     expect(new Set([block!.id, ...nestedIds]).size).toBe(3);
   });
+  it("drops a value outside the options of a select past the enum limit", async () => {
+    const normalizeValue = await createValueNormalizer();
+
+    const [block] = normalizeValue(
+      blocksField("list", { iconItem: { icon, tags: iconTags } }),
+      [
+        {
+          type: "iconItem",
+          content: { icon: "icon-99", tags: ["icon-1", "icon-99"] },
+        },
+      ] as Partial<KirbyBlock>[],
+    );
+
+    expect(block!.content).toEqual({ icon: "", tags: ["icon-1"] });
+    expect(normalizeValue(icon, "icon-50")).toBe("icon-50");
+  });
+
+  it("keeps a new tag of a tags field with accept: all past the enum limit", async () => {
+    const options = Array.from({ length: 51 }, (_, index) => ({
+      value: `tag-${index}`,
+    }));
+    const tags = field({ type: "tags", name: "tags", accept: "all", options });
+
+    expect((await createValueNormalizer())(tags, ["tag-1", "new"])).toEqual([
+      "tag-1",
+      "new",
+    ]);
+  });
+
+  it("drops an entry outside the options of a select entry field past the enum limit", async () => {
+    const icons = field({ type: "entries", name: "icons", field: icon });
+
+    expect(
+      (await createValueNormalizer())(icons, ["icon-1", "icon-99"]),
+    ).toEqual(["icon-1"]);
+  });
 });
 
 describe("processFieldValues", () => {
@@ -281,7 +334,7 @@ describe("processFieldValues", () => {
     });
   });
 
-  it("keeps an object field as it is for a run that answers all its sub-fields empty", async () => {
+  it("writes back what an object field held for a run that answers all its sub-fields empty", async () => {
     const values = processFieldValues({
       object: { seo: { metatitle: "", priority: null } },
       selectedFields: [objectField("seo", { metatitle: text("metatitle") })],
@@ -289,7 +342,7 @@ describe("processFieldValues", () => {
       normalizeValue: await createValueNormalizer(),
     });
 
-    expect(values).toEqual({});
+    expect(values).toEqual({ seo: "" });
   });
 
   it("appends the rows of a structure field to the rows it holds", async () => {
@@ -303,5 +356,16 @@ describe("processFieldValues", () => {
     expect(values).toEqual({
       faq: [{ question: "Mine" }, { question: "New" }],
     });
+  });
+
+  it("writes back what a select past the enum limit held for a run that answers outside its options, in an object field too", async () => {
+    const values = processFieldValues({
+      object: { icon: "icon-99", link: { icon: "icon-99" } },
+      selectedFields: [icon, objectField("link", { icon })],
+      currentContent: { icon: "icon-1", link: { icon: "icon-2" } },
+      normalizeValue: await createValueNormalizer(),
+    });
+
+    expect(values).toEqual({ icon: "icon-1", link: { icon: "icon-2" } });
   });
 });

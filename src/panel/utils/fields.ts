@@ -3,8 +3,10 @@ import type {
   KirbyFieldProps,
   KirbyFieldsetProps,
   KirbyFieldsetTab,
+  KirbyOptionsFieldProps,
 } from "kirby-types";
 import type { OutputFormat } from "../types";
+import { MAX_ENUM_OPTIONS } from "../constants";
 
 /**
  * Block field behind an inline input of Kirby's default block previews,
@@ -27,8 +29,47 @@ const FIELD_TYPE_RESPONSE_FORMAT: Record<string, OutputFormat> = {
   writer: "rich-text",
 };
 
+/// keep-sorted
+const OPTION_FIELD_TYPES = new Set([
+  "checkboxes",
+  "multiselect",
+  "radio",
+  "select",
+  "tags",
+  "toggles",
+]);
+
 export function getResponseFormat(fieldType: string): OutputFormat {
   return FIELD_TYPE_RESPONSE_FORMAT[fieldType] ?? "text";
+}
+
+export function isOptionsField(
+  field: KirbyFieldProps,
+): field is KirbyOptionsFieldProps {
+  return OPTION_FIELD_TYPES.has(field.type);
+}
+
+/** Collects the option values as the text Kirby stores. */
+export function resolveOptionValues(field: KirbyOptionsFieldProps): string[] {
+  return [
+    ...new Set(
+      (field.options ?? [])
+        .map((option) => (option.value == null ? "" : String(option.value)))
+        .filter(Boolean),
+    ),
+  ];
+}
+
+/** Kirby drops a new value of a multiselect field, whatever its `accept` says. */
+export function takesNewValues(field: KirbyFieldProps) {
+  return field.type === "tags" && "accept" in field && field.accept === "all";
+}
+
+export function isWithinEnumLimit(field: KirbyOptionsFieldProps) {
+  return (
+    !takesNewValues(field) &&
+    resolveOptionValues(field).length <= MAX_ENUM_OPTIONS
+  );
 }
 
 /** Text that ends on a tag, like a writer's paragraph or a list, takes no space. */

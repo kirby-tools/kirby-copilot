@@ -17,6 +17,12 @@ import type { SchemaBuilder, SchemaContext } from "./types";
 import { z } from "zod";
 import fieldHints from "../../field-hints.json";
 import { EXCLUDED_FIELD_TYPES } from "../constants";
+import {
+  isOptionsField,
+  isWithinEnumLimit,
+  resolveOptionValues,
+  takesNewValues,
+} from "../utils/fields";
 
 type LinkType = KirbyLinkFieldProps["options"][number];
 
@@ -320,14 +326,9 @@ export function describeItem(
  * what the field's Panel input wouldn't offer.
  */
 function describeLimits(field: KirbyFieldProps): string[] {
+  if (isOptionsField(field)) return describeOptions(field);
+
   switch (field.type) {
-    case "select":
-    case "radio":
-    case "toggles":
-    case "checkboxes":
-    case "multiselect":
-    case "tags":
-      return describeOptions(field as KirbyOptionsFieldProps);
     case "writer":
     case "list":
       return describeFormatting(field as FormattedFieldProps);
@@ -346,8 +347,7 @@ function describeOptions(field: KirbyOptionsFieldProps): string[] {
       String(text).toLowerCase() !== String(value).toLowerCase(),
   );
 
-  // The schema of a field that takes new values has no enum to name the options.
-  if (valuedOptions.length === 0 || (!isLabeled && !takesNewValues(field)))
+  if (valuedOptions.length === 0 || (!isLabeled && isWithinEnumLimit(field)))
     return [];
 
   const names = valuedOptions.map(({ value, text }) =>
@@ -459,25 +459,13 @@ function createNumericSchema(
   return schema.describe(`"${field.label}", ${fieldHints.number}`);
 }
 
-/** Collects the option values as the text Kirby stores. */
-function resolveOptionValues(field: KirbyOptionsFieldProps): string[] {
-  return (field.options ?? [])
-    .map((option) => (option.value == null ? "" : String(option.value)))
-    .filter(Boolean);
-}
-
-/** Kirby drops a new value of a multiselect field, whatever its `accept` says. */
-function takesNewValues(field: KirbyFieldProps) {
-  return field.type === "tags" && "accept" in field && field.accept === "all";
-}
-
 function createSingleSelectionSchema(field: KirbyOptionsFieldProps) {
   const values = resolveOptionValues(field);
 
   if (values.length > 0) {
-    return z
-      .enum(values)
-      .describe(`"${field.label}", ${fieldHints.predefinedSingleSelection}`);
+    return (isWithinEnumLimit(field) ? z.enum(values) : z.string()).describe(
+      `"${field.label}", ${fieldHints.predefinedSingleSelection}`,
+    );
   }
 
   return z.string().describe(`"${field.label}", ${fieldHints.singleSelection}`);
@@ -494,7 +482,7 @@ function createMultipleSelectionSchema(field: KirbyOptionsFieldProps) {
 
   if (values.length > 0) {
     return z
-      .array(z.enum(values))
+      .array(isWithinEnumLimit(field) ? z.enum(values) : z.string())
       .describe(`"${field.label}", ${fieldHints.predefinedMultipleSelection}`);
   }
 

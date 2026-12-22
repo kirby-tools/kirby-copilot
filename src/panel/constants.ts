@@ -235,6 +235,12 @@ export const DEFAULT_PROMPT_TEMPLATES: Record<
 };
 
 /**
+ * Most options a schema lists as an enum. Past it they go into the
+ * description, since Gemini refuses an enum that branches too far.
+ */
+export const MAX_ENUM_OPTIONS = 50;
+
+/**
  * - UI elements without content: gap, headline, info, line
  * - Reference types the model cannot resolve: files, pages, users
  * - Fields the editor never sees: hidden
