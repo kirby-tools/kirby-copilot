@@ -1,18 +1,18 @@
 # Kirby Copilot
 
-AI-assisted content generation inside the Kirby Panel: users prompt an AI provider and the result lands in Panel fields, either as streamed text or as structured field values; agents outside the Panel work on the same content through MCP.
+AI-assisted content generation inside the Kirby Panel: editors prompt an AI model and the result lands in Panel fields; agents outside the Panel work on the same content through MCP.
 
 ## Language
 
 ### Prompting
 
 **Prompt template**:
-A saved, reusable prompt, optionally multilingual.
+A reusable prompt, saved by an editor or defined in the site config.
 _Avoid_: preset
 
 **Editor prompt**:
 A prompt an editor sends from the Panel – typed, predefined in a blueprint, or from a prompt template.
-_Avoid_: editor's own prompt, user prompt (the message role)
+_Avoid_: user prompt (the message role; the `userPrompt` option keeps its name)
 
 **Placeholder**:
 A marker in an editor prompt that stands for a field's current value; not a field's blueprint `placeholder` text.
@@ -43,7 +43,7 @@ One AI generation, from the submitted prompt to its output landing in the Panel.
 _Avoid_: generation job, stream, request
 
 **Sink**:
-The place a generation run's output lands: streamed text in a field, or field values saved at the end.
+The place a generation run's output lands: a field, a range of its text, or the field selection.
 _Avoid_: target, callback, handler
 
 **Follow-up**:
@@ -51,7 +51,7 @@ An editor prompt that revises the result on screen instead of starting over.
 _Avoid_: reply, chat message, refinement
 
 **Session**:
-A generation run and the follow-ups that revise its result.
+A generation run with the follow-ups and retries after it.
 _Avoid_: chat, conversation, thread
 
 **Composer**:
@@ -59,7 +59,7 @@ The one input where an editor writes every prompt of a session except the first 
 _Avoid_: prompt dialog, chat box
 
 **Inline suggestion**:
-Ghost text the writer field proposes while an editor types. Unlike a generation run, it fails silently and shows no loading state.
+Ghost text the writer field proposes as an editor types or on a shortcut. Unlike a generation run, it fails silently.
 _Avoid_: inline completion, autocomplete
 
 ### Providers
@@ -82,7 +82,7 @@ _Avoid_: thinking budget, thinking level
 ### Interop
 
 **Third-party seam**:
-The versioned API Copilot exposes to other plugins. Only plain data crosses it, never AI SDK values, and a prompt sent through it reaches the model as is.
+The versioned API Copilot exposes to other plugins. An output schema crosses it plain, not as an AI SDK output, and a prompt sent through it reaches the AI model as is.
 _Avoid_: public API, bridge, integration
 
 ### Agents
@@ -92,7 +92,7 @@ An AI application outside the Panel, such as Claude, ChatGPT, or Cursor, that wo
 _Avoid_: MCP client, bot, assistant
 
 **Client**:
-The identity an agent presents when it connects: verified when its id is the HTTPS URL of a metadata document, whose host the Panel shows; unverified when the agent named itself.
+The identity an agent presents when it connects: verified when its id is the HTTPS URL of a metadata document, whose host the Panel shows; unverified when the agent registered itself. Not the PHP `AI\Client`.
 _Avoid_: registration
 
 **Connection request**:
@@ -107,7 +107,7 @@ One agent's standing authorization to act as one Kirby user with a chosen set of
 _Avoid_: grant, app, integration, token
 
 **Connection permission**:
-What a connection may do – Read content, Prepare changes, Publish changes, or Delete content – picked when connecting, changeable by its user, and capped by the user's Kirby role.
+What a connection may do: always Read content, plus any of Prepare changes, Publish changes, and Delete content its user picks, capped by the user's Kirby role.
 _Avoid_: scope (OAuth's word for it), access
 
 **MCP URL**:
@@ -115,10 +115,10 @@ The one address of a site that a user enters in their agent to connect it.
 _Avoid_: endpoint, server URL
 
 **Agent write**:
-A change an agent makes to one model's content in one language – preparing, discarding, or publishing changes – that starts from what it last read.
+A change an agent makes to one Kirby model's content in one language – preparing, discarding, or publishing changes – that starts from what it last read.
 
 **Unsaved changes**:
-A model's edited content in one language that is not published yet.
+A Kirby model's edited content in one language that is not published yet.
 _Avoid_: changes version
 
 **Published content**:
