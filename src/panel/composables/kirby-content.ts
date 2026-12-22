@@ -108,6 +108,47 @@ export function useLayouts() {
   };
 }
 
+export function processFieldValues({
+  object,
+  selectedFields,
+  currentContent,
+  normalizeValue,
+}: {
+  object: Record<string, unknown>;
+  selectedFields: KirbyFieldProps[];
+  currentContent: Record<string, unknown>;
+  normalizeValue: Awaited<ReturnType<typeof createValueNormalizer>>;
+}) {
+  const processedContent: Record<string, unknown> = {};
+
+  for (const field of selectedFields) {
+    const fieldValue = object[field.name];
+    // The model leaves a field as it is with `null`, an empty string, or an empty list.
+    if (
+      fieldValue == null ||
+      fieldValue === "" ||
+      (Array.isArray(fieldValue) && fieldValue.length === 0)
+    ) {
+      continue;
+    }
+
+    const currentFieldContent = currentContent[field.name] as unknown[];
+
+    if (field.type === "layout" || field.type === "blocks") {
+      if (Array.isArray(fieldValue)) {
+        processedContent[field.name] = [
+          ...currentFieldContent,
+          ...normalizeValue(field, fieldValue),
+        ];
+      }
+    } else {
+      processedContent[field.name] = normalizeValue(field, fieldValue);
+    }
+  }
+
+  return processedContent;
+}
+
 /**
  * Creates the normalizer of a run, which gives every generated block and
  * layout of a field value the ID Kirby tells them apart by. Each streamed

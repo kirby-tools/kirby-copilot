@@ -1,9 +1,5 @@
 <script setup lang="ts">
-import type {
-  KirbyBlocksFieldProps,
-  KirbyFieldProps,
-  KirbyLayoutFieldProps,
-} from "kirby-types";
+import type { KirbyBlocksFieldProps, KirbyLayoutFieldProps } from "kirby-types";
 import type { PropType } from "vue";
 import type { z } from "zod";
 import type { LogLevel } from "../../constants";
@@ -13,6 +9,7 @@ import {
   createValueNormalizer,
   ensurePlaygroundApiKey,
   getBlockSchemaContext,
+  processFieldValues,
   runStructuredGeneration,
   useBlocks,
   useLayouts,
@@ -185,47 +182,6 @@ function abort() {
   isAbortRequested = true;
   activeRun?.abort();
   activeRun = undefined;
-}
-
-function processFieldValues({
-  object,
-  selectedFields,
-  currentContent,
-  normalizeValue,
-}: {
-  object: Record<string, unknown>;
-  selectedFields: KirbyFieldProps[];
-  currentContent: Record<string, unknown>;
-  normalizeValue: Awaited<ReturnType<typeof createValueNormalizer>>;
-}) {
-  const processedContent: Record<string, unknown> = {};
-
-  for (const field of selectedFields) {
-    const fieldValue = object[field.name];
-    // The model leaves a field as it is with `null`, an empty string, or an empty list.
-    if (
-      fieldValue == null ||
-      fieldValue === "" ||
-      (Array.isArray(fieldValue) && fieldValue.length === 0)
-    ) {
-      continue;
-    }
-
-    const currentFieldContent = currentContent[field.name] as unknown[];
-
-    if (field.type === "layout" || field.type === "blocks") {
-      if (Array.isArray(fieldValue)) {
-        processedContent[field.name] = [
-          ...currentFieldContent,
-          ...normalizeValue(field, fieldValue),
-        ];
-      }
-    } else {
-      processedContent[field.name] = normalizeValue(field, fieldValue);
-    }
-  }
-
-  return processedContent;
 }
 </script>
 
