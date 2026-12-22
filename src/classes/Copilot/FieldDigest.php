@@ -389,7 +389,7 @@ final class FieldDigest
             // Kirby replaces a field it can't build with the info field `Blueprint::fieldError()` returns.
             $isError = ($props['theme'] ?? null) === 'negative' && ($props['label'] ?? null) === 'Error';
 
-            if ($props['type'] === 'info' && !$isError) {
+            if ($props['type'] === 'info' && !$isError && !CopilotOptions::isWithheldFromAgents($props['copilot'] ?? null)) {
                 $info[] = self::infoEntry($props);
             }
         }

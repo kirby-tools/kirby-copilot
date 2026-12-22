@@ -595,6 +595,25 @@ final class FieldDigestTest extends ApiRouteTestCase
     }
 
     #[Test]
+    public function leaves_out_an_info_text_with_copilot_false_or_copilot_agents_false(): void
+    {
+        $page = self::bootApp([
+            'blueprints' => [
+                'pages/default' => [
+                    'fields' => [
+                        'hidden' => ['type' => 'info', 'text' => 'Hidden.', 'copilot' => false],
+                        'panelOnly' => ['type' => 'info', 'text' => 'For editors.', 'copilot' => ['agents' => false]],
+                        'shown' => ['type' => 'info', 'text' => 'For agents too.', 'copilot' => ['generate' => false]]
+                    ]
+                ]
+            ],
+            'site' => ['children' => [['slug' => 'test']]]
+        ])->page('test');
+
+        $this->assertSame(['For agents too.'], array_column(FieldDigest::for($page)['info'], 'text'));
+    }
+
+    #[Test]
     public function keeps_a_negative_info_text_but_leaves_out_the_error_field_of_a_nested_copilot_field(): void
     {
         $page = self::bootApp([
