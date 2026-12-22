@@ -1,14 +1,20 @@
 import { PROXY_ERROR_MARKER, PROXY_UPSTREAM_HEADER } from '../constants'
 import { CopilotError } from './error'
 
-/** Keeps the SDK from retrying on a web server's error, each attempt a new generation. */
-export function throwOnWebServerError(response: Response) {
-  // The proxy marks what the provider answers and reports its own errors as JSON.
-  const isWebServerError =
-    response.status >= 500 &&
-    !response.headers.has(PROXY_UPSTREAM_HEADER) &&
-    !response.headers.get('content-type')?.startsWith('application/json')
-  if (!isWebServerError) return
+/**
+ * Keeps the SDK from retrying on an error of the site itself – Kirby, the
+ * proxy, or the web server in front of them – each attempt a new generation.
+ */
+export async function throwOnSiteError(response: Response) {
+  if (response.status < 400 || response.headers.has(PROXY_UPSTREAM_HEADER)) return
+
+  if (response.headers.get('content-type')?.startsWith('application/json')) {
+    const body = await response.json().catch(() => undefined)
+
+    if (typeof body?.message === 'string' && body.message) {
+      throw new CopilotError(body.message)
+    }
+  }
 
   const status = [response.status, response.statusText].filter(Boolean).join(' ')
 

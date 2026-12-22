@@ -59,13 +59,9 @@ return [
             'pattern' => '__copilot__/proxy',
             'method' => 'POST',
             'action' => function () use ($kirby) {
-                $response = (new Proxy($kirby, new CurlProxyTransport()))->handle();
+                (new Proxy($kirby, new CurlProxyTransport()))->handle();
 
-                if ($response !== null) {
-                    return $response;
-                }
-
-                // Bypass Kirby's response pipeline.
+                // The response has streamed, so Kirby has none to send.
                 exit;
             }
         ],

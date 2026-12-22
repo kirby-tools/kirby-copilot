@@ -5,7 +5,7 @@ declare(strict_types = 1);
 use JohannSchopplich\Copilot\AI\Proxy;
 use JohannSchopplich\Copilot\AI\ProxyTransport;
 use JohannSchopplich\Copilot\AI\ProxyTransportResult;
-use Kirby\Cms\Response;
+use Kirby\Exception\Exception;
 use Kirby\Exception\InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
@@ -45,13 +45,12 @@ final class ProxyTest extends ApiRouteTestCase
     {
         $transport = new FakeProxyTransport();
 
-        $response = $this->createProxy(
+        $this->createProxy(
             $transport,
             ['HTTP_X_PROXY_TARGET' => 'https://gateway.example.com/v1/responses'],
             ['apiKey' => 'test-key', 'baseUrl' => 'https://gateway.example.com/v1'],
         )->handle();
 
-        $this->assertNull($response);
         $this->assertSame('https://gateway.example.com/v1/responses', $transport->targetUrl);
     }
 
@@ -153,7 +152,7 @@ final class ProxyTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function returns_502_json_when_the_transport_fails_before_output(): void
+    public function throws_a_502_when_the_transport_fails_before_output(): void
     {
         $this->expectErrorLog();
 
@@ -161,14 +160,13 @@ final class ProxyTest extends ApiRouteTestCase
             new ProxyTransportResult(7, 'Failed to connect'),
         );
 
-        $response = $this->createProxy($transport)->handle();
-
-        $this->assertInstanceOf(Response::class, $response);
-        $this->assertSame(502, $response->code());
-
-        $body = json_decode($response->body(), true);
-        $this->assertSame(7, $body['error']['code']);
-        $this->assertStringContainsString('Failed to connect', $body['error']['message']);
+        try {
+            $this->createProxy($transport)->handle();
+            $this->fail('The failure of the transport went unreported.');
+        } catch (Exception $exception) {
+            $this->assertSame(502, $exception->getHttpCode());
+            $this->assertSame('Upstream request failed: Failed to connect', $exception->getMessage());
+        }
     }
 
     #[Test]
@@ -183,10 +181,9 @@ final class ProxyTest extends ApiRouteTestCase
         );
 
         ob_start();
-        $response = $this->createProxy($transport)->handle();
+        $this->createProxy($transport)->handle();
         $output = ob_get_clean();
 
-        $this->assertNull($response);
         $this->assertStringStartsWith($chunk, $output);
         $this->assertStringContainsString(
             ': ' . Proxy::ERROR_MARKER . ' Upstream request failed: Operation timed out' . "\n\n",
@@ -216,11 +213,10 @@ final class ProxyTest extends ApiRouteTestCase
         $GLOBALS['proxyConnectionAborted'] = 1;
 
         ob_start();
-        $response = $this->createProxy($transport)->handle();
+        $this->createProxy($transport)->handle();
         $writtenLength = $transport->curlOptions[CURLOPT_WRITEFUNCTION](null, $chunk);
         $output = ob_get_clean();
 
-        $this->assertNull($response);
         $this->assertSame(0, $writtenLength);
         $this->assertSame($chunk . $chunk, $output);
     }

@@ -5,7 +5,7 @@ declare(strict_types = 1);
 namespace JohannSchopplich\Copilot\AI;
 
 use Kirby\Cms\App;
-use Kirby\Cms\Response;
+use Kirby\Exception\Exception;
 use Kirby\Exception\InvalidArgumentException;
 
 /**
@@ -37,14 +37,13 @@ final class Proxy
     /**
      * Validates and forwards the current request to the upstream provider.
      *
-     * Returns a 502 JSON response when the transport fails before any output
-     * reached the client, `null` otherwise – because the response streamed
-     * cleanly, the failure was appended to it as a marker line, or the client
-     * went away.
+     * Returns once the response has streamed, the failure of the transport was
+     * appended to it as a marker line, or the client went away.
      *
      * @throws InvalidArgumentException When the provider, its API key or the requested proxy target is invalid
+     * @throws Exception When the transport fails before any output reached the client
      */
-    public function handle(): Response|null
+    public function handle(): void
     {
         $kirby = $this->kirby;
 
@@ -205,36 +204,26 @@ final class Proxy
 
         $result = $this->transport->stream($targetUrl, $curlOptions);
 
-        // The editor stopped the run, so nobody is left to report to.
-        if (connection_aborted() === 1) {
-            return null;
+        // Nothing failed, or the editor stopped the run and nobody is left to
+        // report to.
+        if ($result->errorCode === 0 || connection_aborted() === 1) {
+            return;
         }
 
-        if ($result->errorCode !== 0) {
-            error_log("Kirby Copilot proxy cURL error ({$result->errorCode}): " . $result->errorMessage);
+        error_log("Kirby Copilot proxy cURL error ({$result->errorCode}): " . $result->errorMessage);
 
-            $message = 'Upstream request failed: ' . $result->errorMessage;
+        $message = 'Upstream request failed: ' . $result->errorMessage;
 
-            // Once a byte has gone out the status line is spent, so the failure
-            // has to travel in the stream itself, as a comment line that every
-            // SSE parser drops before any provider schema sees it. Without it
-            // the truncated stream reads as a finished generation.
-            if ($hasStreamStarted) {
-                echo ': ' . self::ERROR_MARKER . ' ' . preg_replace('/\s+/', ' ', $message) . "\n\n";
-                flush();
-
-                return null;
-            }
-
-            // Nothing streamed yet, so the Panel can still be told outright.
-            return Response::json([
-                'error' => [
-                    'message' => $message,
-                    'code'    => $result->errorCode,
-                ],
-            ], 502);
+        // Nothing streamed yet, so the Panel can still be told outright.
+        if (!$hasStreamStarted) {
+            throw new Exception(message: $message, httpCode: 502);
         }
 
-        return null;
+        // Once a byte has gone out the status line is spent, so the failure
+        // has to travel in the stream itself, as a comment line that every
+        // SSE parser drops before any provider schema sees it. Without it
+        // the truncated stream reads as a finished generation.
+        echo ': ' . self::ERROR_MARKER . ' ' . preg_replace('/\s+/', ' ', $message) . "\n\n";
+        flush();
     }
 }

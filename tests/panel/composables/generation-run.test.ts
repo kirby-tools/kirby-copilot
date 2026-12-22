@@ -358,6 +358,33 @@ describe('runTextGeneration', () => {
     )
   })
 
+  it('reports a failure of the proxy with its message, without requesting the generation again', async () => {
+    pluginContext.config = {
+      provider: 'openai',
+      providers: { openai: { model: 'test', hasApiKey: true } },
+    }
+    const fetchProxy = vi.fn(
+      async () =>
+        new Response(
+          '{"status":"error","message":"Upstream request failed: Operation too slow","code":502}',
+          { status: 502, headers: { 'content-type': 'application/json; charset=UTF-8' } },
+        ),
+    )
+    vi.stubGlobal('fetch', fetchProxy)
+
+    const run = runTextGeneration({
+      streamOptions: { userPrompt: 'Write' },
+      sink: { write: () => {} },
+    })
+
+    await run!.done
+
+    expect(fetchProxy).toHaveBeenCalledTimes(1)
+    expect(panel.notification.error).toHaveBeenCalledWith(
+      'Upstream request failed: Operation too slow',
+    )
+  })
+
   it('sends the request to the proxy without an Authorization header', async () => {
     pluginContext.config = {
       provider: 'openai',
