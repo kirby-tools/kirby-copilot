@@ -7,6 +7,7 @@ use JohannSchopplich\Copilot\AI\ProxyTransport;
 use JohannSchopplich\Copilot\AI\ProxyTransportResult;
 use Kirby\Cms\Response;
 use Kirby\Exception\InvalidArgumentException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\Attributes\Test;
@@ -77,55 +78,52 @@ final class ProxyTest extends ApiRouteTestCase
         $this->assertNull($transport->targetUrl);
     }
 
+    /** @return array<string, array{0: string, 1: string, 2: string}> */
+    public static function authHeaders(): array
+    {
+        return [
+            'openai'    => ['openai', 'https://api.openai.com/v1/responses', 'Authorization: Bearer test-key'],
+            'mistral'   => ['mistral', 'https://api.mistral.ai/v1/chat/completions', 'Authorization: Bearer test-key'],
+            'anthropic' => ['anthropic', 'https://api.anthropic.com/v1/messages', 'X-Api-Key: test-key'],
+            'google'    => ['google', 'https://generativelanguage.googleapis.com/v1beta/models/m:streamGenerateContent', 'X-Goog-Api-Key: test-key'],
+        ];
+    }
+
     #[Test]
-    public function substitutes_the_api_key_marker_only_in_auth_headers(): void
+    #[DataProvider('authHeaders')]
+    public function sends_the_api_key_in_the_auth_header_of_the_provider(string $provider, string $targetUrl, string $authHeader): void
+    {
+        $transport = new FakeProxyTransport();
+        $proxy = new Proxy(self::bootApp([
+            'options' => ['johannschopplich.copilot' => ['providers' => [$provider => ['apiKey' => 'test-key']]]],
+            'request' => ['query' => ['provider' => $provider]],
+            'server' => ['HTTP_X_PROXY_TARGET' => $targetUrl]
+        ]), $transport);
+
+        $proxy->handle();
+
+        $this->assertContains($authHeader, $transport->curlOptions[CURLOPT_HTTPHEADER]);
+    }
+
+    #[Test]
+    public function forwards_no_auth_header_of_the_request(): void
     {
         $transport = new FakeProxyTransport();
 
+        // With HTTP auth in front of the site, the browser attaches its own
+        // credentials to the same-origin proxy request.
         $this->createProxy($transport, [
-            'HTTP_AUTHORIZATION' => 'Bearer __KIRBY_COPILOT_PROXY__',
-            // Marker in an allow-listed non-auth header must drop the whole
-            // header, never forward it unsubstituted.
-            'HTTP_ANTHROPIC_BETA' => '__KIRBY_COPILOT_PROXY__',
+            'HTTP_AUTHORIZATION' => 'Basic ' . base64_encode('site:secret'),
+            'HTTP_X_API_KEY' => 'key-from-the-browser',
+            'HTTP_X_GOOG_API_KEY' => 'key-from-the-browser',
             'HTTP_USER_AGENT' => 'ai-sdk/6.0',
             'HTTP_COOKIE' => 'kirby_session=secret',
         ])->handle();
 
-        $forwardedHeaders = $transport->curlOptions[CURLOPT_HTTPHEADER];
-
-        $this->assertContains('Authorization: Bearer test-key', $forwardedHeaders);
-        $this->assertContains('User-Agent: ai-sdk/6.0', $forwardedHeaders);
-
-        $forwardedNames = array_map(
-            fn (string $header) => strtolower(explode(':', $header, 2)[0]),
-            $forwardedHeaders,
+        $this->assertSame(
+            ['Authorization: Bearer test-key', 'User-Agent: ai-sdk/6.0'],
+            $transport->curlOptions[CURLOPT_HTTPHEADER],
         );
-        $this->assertNotContains('anthropic-beta', $forwardedNames);
-        $this->assertNotContains('cookie', $forwardedNames);
-    }
-
-    #[Test]
-    public function drops_auth_headers_without_the_api_key_marker(): void
-    {
-        $transport = new FakeProxyTransport();
-
-        // Site-level HTTP auth makes the browser attach its own credentials
-        // to the same-origin proxy request; Anthropic and Google leave
-        // `Authorization` untouched, so forwarding would leak them upstream.
-        $this->createProxy($transport, [
-            'HTTP_AUTHORIZATION' => 'Basic ' . base64_encode('site:secret'),
-            'HTTP_X_API_KEY' => '__KIRBY_COPILOT_PROXY__',
-        ])->handle();
-
-        $forwardedHeaders = $transport->curlOptions[CURLOPT_HTTPHEADER];
-
-        $this->assertContains('X-Api-Key: test-key', $forwardedHeaders);
-
-        $forwardedNames = array_map(
-            fn (string $header) => strtolower(explode(':', $header, 2)[0]),
-            $forwardedHeaders,
-        );
-        $this->assertNotContains('authorization', $forwardedNames);
     }
 
     #[Test]

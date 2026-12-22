@@ -44,6 +44,15 @@ enum ProviderName: string
         return (string)parse_url($this->defaultBaseUrl(), PHP_URL_HOST);
     }
 
+    public function authHeader(string $apiKey): string
+    {
+        return match ($this) {
+            self::OpenAI, self::Mistral => 'Authorization: Bearer ' . $apiKey,
+            self::Anthropic => 'X-Api-Key: ' . $apiKey,
+            self::Google => 'X-Goog-Api-Key: ' . $apiKey,
+        };
+    }
+
     /**
      * Resolves the `provider` option, which no fallback replaces: another
      * provider would receive the content of the site.

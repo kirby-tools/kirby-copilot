@@ -358,6 +358,28 @@ describe('runTextGeneration', () => {
     )
   })
 
+  it('sends the request to the proxy without an Authorization header', async () => {
+    pluginContext.config = {
+      provider: 'openai',
+      providers: { openai: { model: 'test', hasApiKey: true } },
+    }
+    const fetchProxy = vi.fn(
+      async (_url: string, _init: RequestInit) => new Response('{}', { status: 400 }),
+    )
+    vi.stubGlobal('fetch', fetchProxy)
+
+    const run = runTextGeneration({
+      streamOptions: { userPrompt: 'Write' },
+      sink: { write: () => {} },
+    })
+
+    await run!.done
+
+    const headers = new Headers(fetchProxy.mock.calls[0]![1].headers)
+    expect(headers.get('x-proxy-target')).toBe('https://api.openai.com/v1/responses')
+    expect(headers.has('authorization')).toBe(false)
+  })
+
   it('notifies about an empty result instead of saving blank text', async () => {
     const persistFinal = vi.fn()
 
