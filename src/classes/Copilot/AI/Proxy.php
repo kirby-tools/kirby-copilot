@@ -50,8 +50,11 @@ final class Proxy
     {
         $kirby = $this->kirby;
 
-        // Ensure PHP doesn't time out during long AI generations.
-        @set_time_limit(0);
+        // Ensure PHP doesn't time out during long AI generations. A host can
+        // disable the function, which removes it instead of making it fail.
+        if (function_exists('set_time_limit')) {
+            set_time_limit(0);
+        }
 
         // PHP would otherwise end the script inside the write callback, where
         // the upstream request stays open and the provider keeps generating.
