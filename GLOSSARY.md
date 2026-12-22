@@ -32,8 +32,12 @@ The text an editor has selected in a field, sent as is next to an editor prompt.
 **Field selection**:
 The fields an editor lets a run from the view button change; not the selection.
 
+**View content**:
+The field values of the open Panel view, unsaved changes included, which a run from the view button sends along.
+_Avoid_: page context, full-page context, current content
+
 **Prompt context**:
-Everything assembled around a prompt before a run: system prompt, skills, referenced pages, selection, attached files, response format, content language.
+Everything assembled around a prompt before a run: system prompt, skills, referenced pages, view content, selection, attached files, response format, content language, and the session's earlier prompts and results.
 _Avoid_: payload, request context
 
 ### Generation
