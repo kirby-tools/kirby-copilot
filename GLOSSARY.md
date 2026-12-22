@@ -109,6 +109,9 @@ A change an agent makes to one Kirby model's content in one language – prepari
 A Kirby model's edited content in one language that is not published yet.
 _Avoid_: changes version
 
+**Kirby model**:
+A page, a file, a user, or the site. "The model" alone is the AI model.
+
 **Blueprint instructions**:
 Rules for agents on writing a field or block type, set on it in a blueprint; unlike `help` and `info` texts, hidden from editors.
 _Avoid_: agent instructions, guidance
