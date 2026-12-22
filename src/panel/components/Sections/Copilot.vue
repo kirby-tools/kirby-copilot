@@ -41,6 +41,7 @@ import {
   getResponseFormat,
   loadAISDK,
   openFilePicker,
+  withAppendedText,
 } from "../../utils";
 
 const propsDefinition = {
@@ -296,14 +297,16 @@ async function generate() {
             text += textPart;
 
             await updateContent(
-              { [fieldName]: currentFieldContent.value + text },
+              {
+                [fieldName]: withAppendedText(currentFieldContent.value, text),
+              },
               // Disable saving content to storage in Kirby 5.
               false,
             );
           },
           persistFinal: () =>
             updateContent({
-              [fieldName]: currentFieldContent.value + text,
+              [fieldName]: withAppendedText(currentFieldContent.value, text),
             }),
         },
       });

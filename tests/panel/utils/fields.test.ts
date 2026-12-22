@@ -4,6 +4,7 @@ import {
   findFieldDefinition,
   getFieldPath,
   getResponseFormat,
+  withAppendedText,
 } from "../../../src/panel/utils/fields";
 import { blocksField, field, layoutField, structureField } from "../utils";
 
@@ -20,6 +21,30 @@ describe("getResponseFormat", () => {
   it("falls back to `text` for unmapped field types", () => {
     expect(getResponseFormat("text")).toBe("text");
     expect(getResponseFormat("unknown-field-type")).toBe("text");
+  });
+});
+
+describe("withAppendedText", () => {
+  it("sets a space after text", () => {
+    expect(withAppendedText("Quiet pond.", "A frog.")).toBe(
+      "Quiet pond. A frog.",
+    );
+  });
+
+  it.each([
+    {
+      label: "HTML",
+      content: "<p>Quiet pond.</p>",
+      expected: "<p>Quiet pond.</p>A frog.",
+    },
+    {
+      label: "a line break",
+      content: "Quiet pond.\n",
+      expected: "Quiet pond.\nA frog.",
+    },
+    { label: "an empty string", content: "", expected: "A frog." },
+  ])("sets no space after $label", ({ content, expected }) => {
+    expect(withAppendedText(content, "A frog.")).toBe(expected);
   });
 });
 

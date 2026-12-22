@@ -31,6 +31,13 @@ export function getResponseFormat(fieldType: string): OutputFormat {
   return FIELD_TYPE_RESPONSE_FORMAT[fieldType] ?? "text";
 }
 
+/** Text that ends on a tag, like a writer's paragraph or a list, takes no space. */
+export function withAppendedText(content: unknown, text: string) {
+  const keptText = String(content ?? "");
+
+  return keptText + (/[^\s>]$/.test(keptText) ? " " : "") + text;
+}
+
 /**
  * Resolves a field definition from its path, which names the fields and
  * fieldsets the field sits in, as Kirby's field API endpoints do:
