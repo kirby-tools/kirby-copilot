@@ -36,6 +36,41 @@ describe("keepAgentWrites", () => {
     });
   });
 
+  it("saves what the editor changes in a field while a save of it runs", async () => {
+    const { panel, requests, server } = createPanel({ writtenAt: null });
+    // Kirby's blocks field changes its value in place.
+    const blocks = [{ content: { text: "First" } }];
+    let finishSave!: () => void;
+    server.runningSave = new Promise<void>((resolve) => {
+      finishSave = resolve;
+    });
+
+    const firstSave = panel.content.update({ blocks });
+    blocks[0]!.content.text = "First and second";
+    finishSave();
+    await firstSave;
+    await panel.content.update();
+
+    expect(requests.at(-1)).toEqual({
+      method: "save",
+      values: { blocks: [{ content: { text: "First and second" } }] },
+    });
+  });
+
+  it("saves a field the editor changes back to its loaded value after a save of it failed", async () => {
+    const { panel, requests, server } = createPanel({ writtenAt: null });
+
+    server.runningSave = Promise.reject(new Error("The request was aborted"));
+    await expect(panel.content.update({ text: "Edited" })).rejects.toThrow();
+    server.runningSave = undefined;
+    await panel.content.update({ text: "Draft" });
+
+    expect(requests.at(-1)).toEqual({
+      method: "save",
+      values: { text: "Draft" },
+    });
+  });
+
   it("saves only the fields the editor changed since the view reloaded", async () => {
     const { panel, requests, server } = createPanel({ writtenAt: null });
 
@@ -122,6 +157,7 @@ function createPanel({
   const server = {
     latest: { title: "Hello", text: "" },
     changes: { title: "Hello", text: "Draft" },
+    runningSave: undefined as Promise<void> | undefined,
   };
   const loadVersions = () => ({
     latest: { ...server.latest },
@@ -152,7 +188,9 @@ function createPanel({
       isCurrent: () => true,
       cancelSaving() {},
       async request(method: string, values: Record<string, unknown>) {
-        requests.push({ method, values });
+        // Kirby serializes the values when it sends them.
+        requests.push({ method, values: JSON.parse(JSON.stringify(values)) });
+        if (method === "save") await server.runningSave;
       },
       async update(values = {}) {
         const { versions } = panel.view.props;

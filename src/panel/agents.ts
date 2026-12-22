@@ -69,15 +69,25 @@ export function keepAgentWrites(panel: Panel) {
     }
 
     // The server takes the other fields from the content it holds.
-    const changedValues = Object.fromEntries(
-      Object.entries(values).filter(
-        ([field, value]) => knownValues.get(field) !== JSON.stringify(value),
-      ),
-    );
+    const changedValues: Record<string, unknown> = {};
+    // Kirby's fields change a list or an object in place, also while the request runs.
+    const sentValues = new Map<string, string>();
+
+    for (const [field, value] of Object.entries(values)) {
+      const sentValue = JSON.stringify(value);
+
+      if (knownValues.get(field) !== sentValue) {
+        changedValues[field] = value;
+        sentValues.set(field, sentValue);
+        // The server may have written a save that fails or is aborted.
+        knownValues.delete(field);
+      }
+    }
+
     const response = await request.call(content, method, changedValues, env);
 
-    for (const [field, value] of Object.entries(changedValues)) {
-      knownValues.set(field, JSON.stringify(value));
+    for (const [field, sentValue] of sentValues) {
+      knownValues.set(field, sentValue);
     }
 
     return response;
