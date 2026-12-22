@@ -1,5 +1,23 @@
-import { PROXY_ERROR_MARKER } from '../constants'
+import { PROXY_ERROR_MARKER, PROXY_UPSTREAM_HEADER } from '../constants'
 import { CopilotError } from './error'
+
+/** Keeps the SDK from retrying on a web server's error, each attempt a new generation. */
+export function throwOnWebServerError(response: Response) {
+  // The proxy marks what the provider answers and reports its own errors as JSON.
+  const isWebServerError =
+    response.status >= 500 &&
+    !response.headers.has(PROXY_UPSTREAM_HEADER) &&
+    !response.headers.get('content-type')?.startsWith('application/json')
+  if (!isWebServerError) return
+
+  const status = [response.status, response.statusText].filter(Boolean).join(' ')
+
+  throw new CopilotError(
+    response.status === 504
+      ? `The web server stopped waiting for the AI model (${status}). Raise its timeout for PHP requests, such as "fastcgi_read_timeout" in nginx.`
+      : `The web server answered with an error (${status}) instead of the response of the AI model.`,
+  )
+}
 
 /**
  * Fails the response stream with the proxy's message when the upstream

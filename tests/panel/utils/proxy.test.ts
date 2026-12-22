@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
-import { PROXY_ERROR_MARKER } from '../../../src/panel/constants'
+import { PROXY_ERROR_MARKER, PROXY_UPSTREAM_HEADER } from '../../../src/panel/constants'
 import { CopilotError } from '../../../src/panel/utils/error'
-import { watchForProxyError } from '../../../src/panel/utils/proxy'
+import { throwOnWebServerError, watchForProxyError } from '../../../src/panel/utils/proxy'
 
 vi.mock('kirbyuse', () => ({
   loadPluginModule: vi.fn(),
@@ -59,5 +59,36 @@ describe('watchForProxyError', () => {
     const chunks = [`: ${PROXY_ERROR_MARKER} Upstream request failed`]
 
     await expect(pipe(chunks)).rejects.toThrow('Upstream request failed')
+  })
+})
+
+describe('throwOnWebServerError', () => {
+  it('throws on a 524 plain-text error', () => {
+    const response = new Response('error code: 524', {
+      status: 524,
+      headers: { 'content-type': 'text/plain' },
+    })
+
+    expect(() => throwOnWebServerError(response)).toThrow(
+      'The web server answered with an error (524) instead of the response of the AI model.',
+    )
+  })
+
+  it("passes a 502 HTML page that the proxy marks as the provider's", () => {
+    const response = new Response('<html>502 Bad gateway</html>', {
+      status: 502,
+      headers: { 'content-type': 'text/html', [PROXY_UPSTREAM_HEADER]: '1' },
+    })
+
+    expect(() => throwOnWebServerError(response)).not.toThrow()
+  })
+
+  it('passes a 502 JSON error', () => {
+    const response = new Response('{"error":{"message":"Upstream request failed"}}', {
+      status: 502,
+      headers: { 'content-type': 'application/json' },
+    })
+
+    expect(() => throwOnWebServerError(response)).not.toThrow()
   })
 })

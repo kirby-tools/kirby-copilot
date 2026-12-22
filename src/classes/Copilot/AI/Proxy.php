@@ -24,6 +24,12 @@ final class Proxy
 
     public const API_KEY_MARKER = '__KIRBY_COPILOT_PROXY__';
 
+    /**
+     * Response header that tells the Panel a status is not from a web server
+     * in front of the site.
+     */
+    public const UPSTREAM_HEADER = 'X-Copilot-Upstream';
+
     public function __construct(
         private readonly App $kirby,
         private readonly ProxyTransport $transport,
@@ -166,6 +172,7 @@ final class Proxy
                     $lastStatus = $statusCode;
                     if (!headers_sent()) {
                         http_response_code($statusCode);
+                        header(self::UPSTREAM_HEADER . ': 1');
                     }
                     $isContentTypeSet = false;
                     return strlen($header);

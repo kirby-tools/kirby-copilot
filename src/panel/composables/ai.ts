@@ -24,7 +24,7 @@ import { createHtmlChunking } from '../utils/html-chunking'
 import { jsonToolMiddleware } from '../utils/json-tool'
 import { parseProviderPrefix } from '../utils/models'
 import { extractPageRefIds } from '../utils/page-tokens'
-import { watchForProxyError } from '../utils/proxy'
+import { throwOnWebServerError, watchForProxyError } from '../utils/proxy'
 import { extractSkillRefIds, stripSkillRefTokens } from '../utils/skill-tokens'
 import { resolvePlaceholders } from '../utils/template'
 import { useLogger } from './logger'
@@ -486,6 +486,8 @@ async function createProviderClient({
         }),
       },
     )
+
+    throwOnWebServerError(response)
 
     return response.body
       ? new Response(response.body.pipeThrough(watchForProxyError()), response)

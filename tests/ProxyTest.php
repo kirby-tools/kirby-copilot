@@ -11,6 +11,8 @@ use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\Attributes\Test;
 
+require_once __DIR__ . '/ProxyHeaderSpy.php';
+
 #[RunTestsInSeparateProcesses]
 #[PreserveGlobalState(false)]
 final class ProxyTest extends ApiRouteTestCase
@@ -217,6 +219,21 @@ final class ProxyTest extends ApiRouteTestCase
 
         $contentType = "Content-Type: application/json\r\n";
         $this->assertSame(strlen($contentType), $headerCallback(null, $contentType));
+    }
+
+    #[Test]
+    public function marks_the_status_of_the_upstream_with_a_header_of_its_own(): void
+    {
+        $transport = new FakeProxyTransport();
+        $this->createProxy($transport)->handle();
+
+        $headerCallback = $transport->curlOptions[CURLOPT_HEADERFUNCTION];
+
+        $headerCallback(null, "HTTP/1.1 103 Early Hints\r\n");
+        $this->assertNotContains('X-Copilot-Upstream: 1', $GLOBALS['proxyHeaders'] ?? []);
+
+        $headerCallback(null, "HTTP/1.1 502 Bad Gateway\r\n");
+        $this->assertContains('X-Copilot-Upstream: 1', $GLOBALS['proxyHeaders'] ?? []);
     }
 }
 
