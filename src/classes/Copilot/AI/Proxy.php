@@ -40,9 +40,9 @@ final class Proxy
      * Validates and forwards the current request to the upstream provider.
      *
      * Returns a 502 JSON response when the transport fails before any output
-     * reached the client, `null` otherwise – either because the response
-     * streamed cleanly or because the failure was appended to it as a marker
-     * line.
+     * reached the client, `null` otherwise – because the response streamed
+     * cleanly, the failure was appended to it as a marker line, or the client
+     * went away.
      *
      * @throws InvalidArgumentException When the provider, its API key or the requested proxy target is invalid
      */
@@ -52,6 +52,10 @@ final class Proxy
 
         // Ensure PHP doesn't time out during long AI generations.
         @set_time_limit(0);
+
+        // PHP would otherwise end the script inside the write callback, where
+        // the upstream request stays open and the provider keeps generating.
+        ignore_user_abort(true);
 
         $providerParameter = $kirby->request()->query()->get('provider');
         $provider = ProviderName::tryFrom((string)$providerParameter)
@@ -199,7 +203,8 @@ final class Proxy
                 $hasStreamStarted = true;
                 echo $chunk;
                 flush();
-                return strlen($chunk);
+                // Any other length makes cURL end the upstream request.
+                return connection_aborted() === 1 ? 0 : strlen($chunk);
             },
             CURLOPT_CONNECTTIMEOUT => 10,
             CURLOPT_TIMEOUT => 0,
@@ -221,6 +226,11 @@ final class Proxy
         }
 
         $result = $this->transport->stream($targetUrl, $curlOptions);
+
+        // The editor stopped the run, so nobody is left to report to.
+        if (connection_aborted() === 1) {
+            return null;
+        }
 
         if ($result->errorCode !== 0) {
             error_log("Kirby Copilot proxy cURL error ({$result->errorCode}): " . $result->errorMessage);

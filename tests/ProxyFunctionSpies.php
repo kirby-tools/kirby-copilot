@@ -12,3 +12,12 @@ function header(string $header): void
 {
     $GLOBALS['proxyHeaders'][] = $header;
 }
+
+/**
+ * Stands in for PHP's `connection_aborted()`, since the CLI has no client
+ * that could go away.
+ */
+function connection_aborted(): int
+{
+    return $GLOBALS['proxyConnectionAborted'] ?? 0;
+}

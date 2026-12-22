@@ -11,7 +11,7 @@ use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\Attributes\Test;
 
-require_once __DIR__ . '/ProxyHeaderSpy.php';
+require_once __DIR__ . '/ProxyFunctionSpies.php';
 
 #[RunTestsInSeparateProcesses]
 #[PreserveGlobalState(false)]
@@ -194,6 +194,26 @@ final class ProxyTest extends ApiRouteTestCase
             ': ' . Proxy::ERROR_MARKER . ' Upstream request failed: Operation timed out' . "\n\n",
             $output,
         );
+    }
+
+    #[Test]
+    public function ends_the_upstream_request_without_a_report_once_the_client_is_gone(): void
+    {
+        $chunk = "data: {\"delta\":\"Hi\"}\n\n";
+        $transport = new FakeProxyTransport(
+            new ProxyTransportResult(23, 'Failure writing output to destination'),
+            streamedChunk: $chunk,
+        );
+        $GLOBALS['proxyConnectionAborted'] = 1;
+
+        ob_start();
+        $response = $this->createProxy($transport)->handle();
+        $writtenLength = $transport->curlOptions[CURLOPT_WRITEFUNCTION](null, $chunk);
+        $output = ob_get_clean();
+
+        $this->assertNull($response);
+        $this->assertSame(0, $writtenLength);
+        $this->assertSame($chunk . $chunk, $output);
     }
 
     #[Test]
