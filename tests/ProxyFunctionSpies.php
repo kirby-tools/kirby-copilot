@@ -28,19 +28,33 @@ function function_exists(string $function): bool
 
 function set_time_limit(int $seconds): bool
 {
-    if (!function_exists('set_time_limit')) {
-        throw new \Error('Call to undefined function set_time_limit()');
-    }
+    failWhenDisabled('set_time_limit');
 
     return \set_time_limit($seconds);
 }
 
+function ignore_user_abort(bool $enable): int
+{
+    failWhenDisabled('ignore_user_abort');
+
+    return \ignore_user_abort($enable);
+}
+
 function connection_aborted(): int
 {
+    failWhenDisabled('connection_aborted');
+
     return $GLOBALS['proxyConnectionAborted'] ?? 0;
 }
 
 function microtime(bool $asFloat = false): string|float
 {
     return $GLOBALS['proxyClock'] ?? \microtime($asFloat);
+}
+
+function failWhenDisabled(string $function): void
+{
+    if (!function_exists($function)) {
+        throw new \Error("Call to undefined function {$function}()");
+    }
 }

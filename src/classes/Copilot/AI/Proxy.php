@@ -40,15 +40,17 @@ final class Proxy
      */
     public function handle(): void
     {
-        // A host can disable the function, which removes it instead of making
-        // it fail.
+        // A host can disable either function, which removes it instead of
+        // making it fail.
         if (function_exists('set_time_limit')) {
             set_time_limit(0);
         }
 
         // PHP would otherwise end the script inside the relay's write, where
         // the upstream request stays open and the provider keeps generating.
-        ignore_user_abort(true);
+        if (function_exists('ignore_user_abort')) {
+            ignore_user_abort(true);
+        }
 
         $providerParameter = $this->kirby->request()->query()->get('provider');
         $provider = ProviderName::tryFrom((string)$providerParameter)

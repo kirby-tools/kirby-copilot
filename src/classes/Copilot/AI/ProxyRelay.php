@@ -125,7 +125,7 @@ final class ProxyRelay
 
     public function isClientGone(): bool
     {
-        return connection_aborted() === 1;
+        return function_exists('connection_aborted') && connection_aborted() === 1;
     }
 
     private function isBetweenEvents(): bool

@@ -113,14 +113,17 @@ final class ProxyTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function streams_on_a_host_that_disables_set_time_limit(): void
+    public function streams_on_a_host_that_disables_set_time_limit_ignore_user_abort_and_connection_aborted(): void
     {
-        $transport = new FakeProxyTransport();
-        $GLOBALS['proxyDisabledFunctions'] = ['set_time_limit'];
+        $chunk = "data: {\"delta\":\"Hi\"}\n\n";
+        $transport = new FakeProxyTransport(chunks: [$chunk]);
+        $GLOBALS['proxyDisabledFunctions'] = ['set_time_limit', 'ignore_user_abort', 'connection_aborted'];
 
+        ob_start();
         $this->createProxy($transport)->handle();
+        $output = ob_get_clean();
 
-        $this->assertSame('https://api.openai.com/v1/responses', $transport->request?->url);
+        $this->assertSame($chunk, $output);
     }
 
     #[Test]
