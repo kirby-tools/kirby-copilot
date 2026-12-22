@@ -7,8 +7,12 @@ export async function handleStreamError(error: Error) {
   const panel = usePanel();
   const { AISDKError } = await loadAISDK();
 
-  if (error instanceof CopilotError || AISDKError.isInstance(error)) {
-    let message = error.message;
+  // The SDK wraps a failure of the response body, such as the proxy's
+  // mid-stream error, in a generic `APICallError`.
+  const shownError = error?.cause instanceof CopilotError ? error.cause : error;
+
+  if (shownError instanceof CopilotError || AISDKError.isInstance(shownError)) {
+    let message = shownError.message;
 
     if (message.includes("levels of nesting exceeds limit")) {
       message =
