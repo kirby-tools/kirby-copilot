@@ -19,8 +19,8 @@ export const guardAgentWrites: PluginFunction<any> = () => {
 };
 
 /**
- * The login view can't load the plugin context and the Panel logs in without
- * a page load, so each view load asks again until the context answers.
+ * The plugin context answers only a logged-in user, and the Panel logs in
+ * without a page load.
  */
 export function whenAgentsEnabled(panel: Panel, guard: () => void) {
   let hasAnswer = false;
@@ -28,7 +28,7 @@ export function whenAgentsEnabled(panel: Panel, guard: () => void) {
   watch(
     () => panel.view.timestamp,
     async () => {
-      if (hasAnswer) return;
+      if (hasAnswer || !panel.user.id) return;
 
       const context = await usePluginContext().catch(() => undefined);
       if (!context || hasAnswer) return;
