@@ -39,3 +39,8 @@ function connection_aborted(): int
 {
     return $GLOBALS['proxyConnectionAborted'] ?? 0;
 }
+
+function microtime(bool $asFloat = false): string|float
+{
+    return $GLOBALS['proxyClock'] ?? \microtime($asFloat);
+}

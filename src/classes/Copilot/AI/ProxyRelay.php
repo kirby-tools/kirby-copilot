@@ -21,9 +21,18 @@ final class ProxyRelay
      */
     public const UPSTREAM_HEADER = 'X-Copilot-Upstream';
 
+    /**
+     * Seconds. Web servers in front of the site end a silent response:
+     * mod_fcgid after 40 by default, nginx and Apache after 60.
+     */
+    private const HEARTBEAT_INTERVAL = 15;
+
     private int $status = 0;
     private bool $isContentTypeSet = false;
+    private bool $isEventStream = false;
     private bool $hasStarted = false;
+    private float $silentSince = 0;
+    private string $bodyTail = '';
 
     public function header(string $line): void
     {
@@ -40,6 +49,8 @@ final class ProxyRelay
             if ($status >= 200) {
                 $this->status = $status;
                 $this->isContentTypeSet = false;
+                $this->isEventStream = false;
+                $this->silentSince = microtime(true);
                 http_response_code($status);
                 header(self::UPSTREAM_HEADER . ': 1');
             }
@@ -50,6 +61,7 @@ final class ProxyRelay
         if (!$this->isContentTypeSet && preg_match('/^Content-Type:\s*(.+?)\s*$/i', $line, $matches)) {
             header('Content-Type: ' . $matches[1]);
             $this->isContentTypeSet = true;
+            $this->isEventStream = $this->status === 200 && str_starts_with(strtolower($matches[1]), 'text/event-stream');
         }
 
         // The AI SDK's retry honors the provider's backoff.
@@ -61,11 +73,31 @@ final class ProxyRelay
     public function write(string $chunk): bool
     {
         $this->hasStarted = true;
+        $this->silentSince = microtime(true);
+        $this->bodyTail = substr($this->bodyTail . $chunk, -4);
 
         echo $chunk;
         flush();
 
         return !$this->isClientGone();
+    }
+
+    /**
+     * Keeps a silent event stream alive with a comment line that every SSE
+     * parser drops. Before the status has arrived, a heartbeat would spend the
+     * status line, and inside an event it would break the event apart.
+     */
+    public function keepAlive(): bool
+    {
+        if (
+            !$this->isEventStream ||
+            !$this->isBetweenEvents() ||
+            microtime(true) - $this->silentSince < self::HEARTBEAT_INTERVAL
+        ) {
+            return true;
+        }
+
+        return $this->write(": keepalive\n\n");
     }
 
     /**
@@ -94,5 +126,12 @@ final class ProxyRelay
     public function isClientGone(): bool
     {
         return connection_aborted() === 1;
+    }
+
+    private function isBetweenEvents(): bool
+    {
+        return $this->bodyTail === '' ||
+            str_ends_with($this->bodyTail, "\n\n") ||
+            str_ends_with($this->bodyTail, "\r\n\r\n");
     }
 }
