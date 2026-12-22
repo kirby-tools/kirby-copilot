@@ -123,3 +123,7 @@ _Avoid_: changes version
 
 **Published content**:
 What visitors see.
+
+**Blueprint instructions**:
+Rules for agents on writing a field or block type, set on it in a blueprint; unlike `help` and `info` texts, hidden from editors.
+_Avoid_: agent instructions, guidance
