@@ -16,6 +16,8 @@ export const PROXY_API_KEY_MARKER = "__KIRBY_COPILOT_PROXY__";
 // upstream request fails after the response has started streaming.
 export const PROXY_ERROR_MARKER = "__KIRBY_COPILOT_PROXY_ERROR__";
 
+export const PROXY_UPSTREAM_HEADER = "x-copilot-upstream";
+
 export const STORAGE_KEY_PREFIX = "kirby$copilot$";
 
 export const LOG_LEVELS = ["error", "warn", "info", "debug"] as const;

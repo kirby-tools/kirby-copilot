@@ -5,7 +5,7 @@ declare(strict_types = 1);
 namespace JohannSchopplich\Copilot\AI;
 
 use Kirby\Cms\App;
-use Kirby\Cms\Response;
+use Kirby\Exception\Exception;
 use Kirby\Exception\InvalidArgumentException;
 
 /**
@@ -24,6 +24,12 @@ final class Proxy
 
     public const API_KEY_MARKER = '__KIRBY_COPILOT_PROXY__';
 
+    /**
+     * Response header that tells the Panel a status is the provider's, not
+     * that of the site or of a web server in front of it.
+     */
+    public const UPSTREAM_HEADER = 'X-Copilot-Upstream';
+
     public function __construct(
         private readonly App $kirby,
         private readonly ProxyTransport $transport,
@@ -33,14 +39,13 @@ final class Proxy
     /**
      * Validates and forwards the current request to the upstream provider.
      *
-     * Returns a 502 JSON response when the transport fails before any output
-     * reached the client, `null` otherwise – either because the response
-     * streamed cleanly or because the failure was appended to it as a marker
-     * line.
+     * Returns once the response has streamed or the failure of the transport
+     * was appended to it as a marker line.
      *
      * @throws InvalidArgumentException When the provider, its API key or the requested proxy target is invalid
+     * @throws Exception When the transport fails before any output reached the client
      */
-    public function handle(): Response|null
+    public function handle(): void
     {
         $kirby = $this->kirby;
 
@@ -166,6 +171,7 @@ final class Proxy
                     $lastStatus = $statusCode;
                     if (!headers_sent()) {
                         http_response_code($statusCode);
+                        header(self::UPSTREAM_HEADER . ': 1');
                     }
                     $contentTypeSet = false;
                     return strlen($header);
@@ -215,31 +221,30 @@ final class Proxy
 
         $result = $this->transport->stream($targetUrl, $curlOptions);
 
-        if ($result->errorCode !== 0) {
-            error_log("Kirby Copilot proxy cURL error ({$result->errorCode}): " . $result->errorMessage);
-
-            $message = 'Upstream request failed: ' . $result->errorMessage;
-
-            // Once a byte has gone out the status line is spent, so the failure
-            // has to travel in the stream itself, as a comment line that every
-            // SSE parser drops before any provider schema sees it. Without it
-            // the truncated stream reads as a finished generation.
-            if ($streamStarted) {
-                echo ': ' . self::ERROR_MARKER . ' ' . preg_replace('/\s+/', ' ', $message) . "\n\n";
-                flush();
-
-                return null;
-            }
-
-            // Nothing streamed yet, so the Panel can still be told outright.
-            return Response::json([
-                'error' => [
-                    'message' => $message,
-                    'code'    => $result->errorCode,
-                ],
-            ], 502);
+        if ($result->errorCode === 0) {
+            return;
         }
 
-        return null;
+        error_log("Kirby Copilot proxy cURL error ({$result->errorCode}): " . $result->errorMessage);
+
+        $message = 'Upstream request failed: ' . $result->errorMessage;
+
+        // Nothing streamed yet, so the Panel can still be told outright.
+        if (!$streamStarted) {
+            // Keeps the Panel from reading the proxy's failure as the provider's.
+            header_remove(self::UPSTREAM_HEADER);
+            header_remove('Retry-After');
+            header_remove('Retry-After-Ms');
+
+            // Kirby 4 takes the arguments of an exception as an array.
+            throw new Exception(['fallback' => $message, 'httpCode' => 502]);
+        }
+
+        // Once a byte has gone out the status line is spent, so the failure
+        // has to travel in the stream itself, as a comment line that every
+        // SSE parser drops before any provider schema sees it. Without it
+        // the truncated stream reads as a finished generation.
+        echo ': ' . self::ERROR_MARKER . ' ' . preg_replace('/\s+/', ' ', $message) . "\n\n";
+        flush();
     }
 }

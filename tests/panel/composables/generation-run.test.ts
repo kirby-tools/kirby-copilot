@@ -18,6 +18,7 @@ const pluginContext = vi.hoisted(() => ({
 
 const panel = {
   isLoading: false,
+  api: { endpoint: "/api", csrf: "csrf" },
   view: { title: "Test Page" },
   language: { code: null },
   t: (key: string) => key,
@@ -41,7 +42,7 @@ vi.mock("kirbyuse", async () => {
 
 // Load the real AI SDK so runs stream through the same code path as production.
 vi.mock("../../../src/panel/utils/ai", () => ({
-  loadAISDK: () => import("ai"),
+  loadAISDK: async () => ({ ...(await import("ai")), createOpenAI }),
 }));
 
 // Tests inject their model directly, so the generation run's context fetch
@@ -295,6 +296,64 @@ describe("runTextGeneration", () => {
 
     await run!.done;
 
+    expect(panel.notification.error).toHaveBeenCalledWith(
+      "Upstream request failed: Operation too slow",
+    );
+  });
+
+  it("reports a 504 HTML page of the web server without requesting the generation again", async () => {
+    pluginContext.config = {
+      provider: "openai",
+      providers: { openai: { model: "test", hasApiKey: true } },
+    };
+    const fetchProxy = vi.fn(
+      async () =>
+        new Response("<html>504 Gateway Time-out</html>", {
+          status: 504,
+          statusText: "Gateway Time-out",
+          headers: { "content-type": "text/html" },
+        }),
+    );
+    vi.stubGlobal("fetch", fetchProxy);
+
+    const run = runTextGeneration({
+      streamOptions: { userPrompt: "Write" },
+      sink: { write: () => {} },
+    });
+
+    await run!.done;
+
+    expect(fetchProxy).toHaveBeenCalledTimes(1);
+    expect(panel.notification.error).toHaveBeenCalledWith(
+      'The web server stopped waiting for the AI model (504 Gateway Time-out). Raise its timeout for PHP requests, such as "fastcgi_read_timeout" in nginx.',
+    );
+  });
+
+  it("reports a failure of the proxy with its message, without requesting the generation again", async () => {
+    pluginContext.config = {
+      provider: "openai",
+      providers: { openai: { model: "test", hasApiKey: true } },
+    };
+    const fetchProxy = vi.fn(
+      async () =>
+        new Response(
+          '{"status":"error","message":"Upstream request failed: Operation too slow","code":502}',
+          {
+            status: 502,
+            headers: { "content-type": "application/json; charset=UTF-8" },
+          },
+        ),
+    );
+    vi.stubGlobal("fetch", fetchProxy);
+
+    const run = runTextGeneration({
+      streamOptions: { userPrompt: "Write" },
+      sink: { write: () => {} },
+    });
+
+    await run!.done;
+
+    expect(fetchProxy).toHaveBeenCalledTimes(1);
     expect(panel.notification.error).toHaveBeenCalledWith(
       "Upstream request failed: Operation too slow",
     );

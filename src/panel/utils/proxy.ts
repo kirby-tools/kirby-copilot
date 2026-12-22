@@ -1,5 +1,32 @@
-import { PROXY_ERROR_MARKER } from "../constants";
+import { PROXY_ERROR_MARKER, PROXY_UPSTREAM_HEADER } from "../constants";
 import { CopilotError } from "./error";
+
+/**
+ * Keeps the SDK from retrying on an error of the site itself – Kirby, the
+ * proxy, or the web server in front of them – each attempt a new generation.
+ */
+export async function throwOnSiteError(response: Response) {
+  if (response.status < 400 || response.headers.has(PROXY_UPSTREAM_HEADER))
+    return;
+
+  if (response.headers.get("content-type")?.startsWith("application/json")) {
+    const body = await response.json().catch(() => undefined);
+
+    if (typeof body?.message === "string" && body.message) {
+      throw new CopilotError(body.message);
+    }
+  }
+
+  const status = [response.status, response.statusText]
+    .filter(Boolean)
+    .join(" ");
+
+  throw new CopilotError(
+    response.status === 504
+      ? `The web server stopped waiting for the AI model (${status}). Raise its timeout for PHP requests, such as "fastcgi_read_timeout" in nginx.`
+      : `The web server answered with an error (${status}) instead of the response of the AI model.`,
+  );
+}
 
 /**
  * Fails the response stream with the proxy's message when the upstream

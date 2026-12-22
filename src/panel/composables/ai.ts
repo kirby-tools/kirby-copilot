@@ -33,7 +33,7 @@ import { CopilotError } from "../utils/error";
 import { createHtmlChunking } from "../utils/html-chunking";
 import { jsonToolMiddleware } from "../utils/json-tool";
 import { parseGatewayPrefix } from "../utils/models";
-import { watchForProxyError } from "../utils/proxy";
+import { throwOnSiteError, watchForProxyError } from "../utils/proxy";
 import { extractSkillRefIds, stripSkillRefTokens } from "../utils/skill-tokens";
 import { resolvePlaceholders } from "../utils/template";
 import { useLogger } from "./logger";
@@ -510,6 +510,8 @@ async function createProviderClient({
         }),
       },
     );
+
+    await throwOnSiteError(response);
 
     return response.body
       ? new Response(response.body.pipeThrough(watchForProxyError()), response)

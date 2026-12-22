@@ -5,10 +5,12 @@ declare(strict_types = 1);
 use JohannSchopplich\Copilot\AI\Proxy;
 use JohannSchopplich\Copilot\AI\ProxyTransport;
 use JohannSchopplich\Copilot\AI\ProxyTransportResult;
-use Kirby\Cms\Response;
+use Kirby\Exception\Exception;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\Attributes\Test;
+
+require_once __DIR__ . '/ProxyFunctionSpies.php';
 
 #[RunTestsInSeparateProcesses]
 #[PreserveGlobalState(false)]
@@ -37,13 +39,12 @@ final class ProxyTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function streams_to_the_validated_target_and_returns_null_on_success(): void
+    public function streams_to_the_validated_target(): void
     {
         $transport = new FakeProxyTransport();
 
-        $response = $this->createProxy($transport)->handle();
+        $this->createProxy($transport)->handle();
 
-        $this->assertNull($response);
         $this->assertSame('https://api.openai.com/v1/responses', $transport->targetUrl);
     }
 
@@ -52,13 +53,12 @@ final class ProxyTest extends ApiRouteTestCase
     {
         $transport = new FakeProxyTransport();
 
-        $response = $this->createProxy(
+        $this->createProxy(
             $transport,
             ['HTTP_X_PROXY_TARGET' => 'https://gateway.example.com/v1/responses'],
             ['apiKey' => 'test-key', 'baseUrl' => 'https://gateway.example.com/v1'],
         )->handle();
 
-        $this->assertNull($response);
         $this->assertSame('https://gateway.example.com/v1/responses', $transport->targetUrl);
     }
 
@@ -191,25 +191,61 @@ final class ProxyTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function returns_502_json_when_the_transport_fails_before_output(): void
+    public function throws_a_502_when_the_transport_fails_before_output(): void
     {
+        $this->expectErrorLog();
+
         $transport = new FakeProxyTransport(
             new ProxyTransportResult(7, 'Failed to connect'),
         );
 
-        $response = $this->createProxy($transport)->handle();
+        try {
+            $this->createProxy($transport)->handle();
+            $this->fail('The failure of the transport went unreported.');
+        } catch (Exception $exception) {
+            $this->assertSame(502, $exception->getHttpCode());
+            $this->assertSame('Upstream request failed: Failed to connect', $exception->getMessage());
+        }
+    }
 
-        $this->assertInstanceOf(Response::class, $response);
-        $this->assertSame(502, $response->code());
+    #[Test]
+    public function drops_X_Copilot_Upstream_and_Retry_After_when_the_transport_fails_before_output(): void
+    {
+        $this->expectErrorLog();
 
-        $body = json_decode($response->body(), true);
-        $this->assertSame(7, $body['error']['code']);
-        $this->assertStringContainsString('Failed to connect', $body['error']['message']);
+        $transport = new FakeProxyTransport(
+            new ProxyTransportResult(18, 'Transfer closed'),
+            headerLines: ["HTTP/1.1 429 Too Many Requests\r\n", "Retry-After: 7\r\n"],
+        );
+
+        try {
+            $this->createProxy($transport)->handle();
+        } catch (Exception) {
+        }
+
+        $this->assertSame([], $GLOBALS['proxyHeaders']);
+    }
+
+    #[Test]
+    public function marks_the_status_of_the_upstream_with_X_Copilot_Upstream(): void
+    {
+        $transport = new FakeProxyTransport();
+        $this->createProxy($transport)->handle();
+
+        $headerCallback = $transport->curlOptions[CURLOPT_HEADERFUNCTION];
+
+        $headerCallback(null, "HTTP/1.1 103 Early Hints\r\n");
+        $this->assertNotContains('X-Copilot-Upstream: 1', $GLOBALS['proxyHeaders'] ?? []);
+
+        $headerCallback(null, "HTTP/1.1 502 Bad Gateway\r\n");
+        $this->assertContains('X-Copilot-Upstream: 1', $GLOBALS['proxyHeaders'] ?? []);
     }
 
     #[Test]
     public function appends_the_error_marker_when_the_transport_fails_mid_stream(): void
     {
+        $this->expectErrorLog();
+
         $chunk = "data: {\"delta\":\"Hi\"}\n\n";
         $transport = new FakeProxyTransport(
             new ProxyTransportResult(28, 'Operation timed out'),
@@ -217,10 +253,9 @@ final class ProxyTest extends ApiRouteTestCase
         );
 
         ob_start();
-        $response = $this->createProxy($transport)->handle();
+        $this->createProxy($transport)->handle();
         $output = ob_get_clean();
 
-        $this->assertNull($response);
         $this->assertStringStartsWith($chunk, $output);
         $this->assertStringContainsString(
             ': ' . Proxy::ERROR_MARKER . ' Upstream request failed: Operation timed out' . "\n\n",
@@ -272,9 +307,13 @@ final class FakeProxyTransport implements ProxyTransport
     /** @var array<int, mixed> */
     public array $curlOptions = [];
 
+    /**
+     * @param list<string> $headerLines
+     */
     public function __construct(
         private readonly ProxyTransportResult $result = new ProxyTransportResult(0, ''),
         private readonly string $streamedChunk = '',
+        private readonly array $headerLines = [],
     ) {
     }
 
@@ -282,6 +321,10 @@ final class FakeProxyTransport implements ProxyTransport
     {
         $this->targetUrl = $targetUrl;
         $this->curlOptions = $curlOptions;
+
+        foreach ($this->headerLines as $headerLine) {
+            $curlOptions[CURLOPT_HEADERFUNCTION](null, $headerLine);
+        }
 
         if ($this->streamedChunk !== '') {
             $curlOptions[CURLOPT_WRITEFUNCTION](null, $this->streamedChunk);
