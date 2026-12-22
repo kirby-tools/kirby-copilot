@@ -331,6 +331,22 @@ describe('runTextGeneration', () => {
     )
   })
 
+  it('notifies about an empty result instead of saving blank text', async () => {
+    const persistFinal = vi.fn()
+
+    const run = runTextGeneration({
+      streamOptions: { userPrompt: 'Write', model: createTextModel([' ', '\n']) },
+      sink: { write: () => {}, persistFinal },
+    })
+
+    expect(await run!.done).toBeUndefined()
+    expect(persistFinal).not.toHaveBeenCalled()
+    expect(panel.notification.info).toHaveBeenCalledWith(
+      'johannschopplich.copilot.notification.empty',
+    )
+    expect(panel.notification.success).not.toHaveBeenCalled()
+  })
+
   it('persists the result once after streaming when the sink provides persistFinal', async () => {
     const events: string[] = []
 
@@ -496,6 +512,53 @@ describe('runStructuredGeneration', () => {
     expect(persistedResults).toEqual([{ title: 'Quiet garden' }])
     expect(panel.notification.success).toHaveBeenCalledOnce()
     expect(panel.notification.error).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    { label: 'empty strings', answer: '{"title":"","tags":[],"meta":{"description":" "}}' },
+    { label: 'a null value', answer: '{"title":null}' },
+  ])('notifies about an empty result instead of saving an output of $label', async ({ answer }) => {
+    const persistFinal = vi.fn()
+
+    const run = runStructuredGeneration({
+      streamOptions: {
+        userPrompt: 'Fill the fields',
+        model: createTextModel([answer]),
+        output: Output.object({
+          schema: z.object({
+            title: z.string().nullable(),
+            tags: z.array(z.string()).optional(),
+            meta: z.object({ description: z.string() }).optional(),
+          }),
+        }),
+      },
+      sink: { writePartial: () => {}, persistFinal },
+    })
+
+    expect(await run!.done).toBeUndefined()
+    expect(persistFinal).not.toHaveBeenCalled()
+    expect(panel.notification.info).toHaveBeenCalledWith(
+      'johannschopplich.copilot.notification.empty',
+    )
+    expect(panel.notification.success).not.toHaveBeenCalled()
+  })
+
+  it('saves an output that holds only 0 and false', async () => {
+    const persistFinal = vi.fn()
+
+    const run = runStructuredGeneration({
+      streamOptions: {
+        userPrompt: 'Fill the fields',
+        model: createTextModel(['{"rating":0,"featured":false}']),
+        output: Output.object({ schema: z.object({ rating: z.number(), featured: z.boolean() }) }),
+      },
+      sink: { writePartial: () => {}, persistFinal },
+    })
+
+    await run!.done
+
+    expect(persistFinal).toHaveBeenCalledOnce()
+    expect(panel.notification.success).toHaveBeenCalledOnce()
   })
 
   it('resolves done with the answer as generated when persistFinal adds an ID to it', async () => {

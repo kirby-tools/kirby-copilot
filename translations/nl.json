@@ -39,6 +39,7 @@
   "johannschopplich.copilot.session.revise": "Herzien",
   "johannschopplich.copilot.session.followUp": "Vraag om een wijziging…",
   "johannschopplich.copilot.notification.success": "Inhoud gegenereerd",
+  "johannschopplich.copilot.notification.empty": "Het AI-model heeft geen inhoud geleverd",
   "johannschopplich.copilot.notification.error": "Kon geen tekst genereren. Controleer de console logs.",
   "johannschopplich.copilot.notification.running": "Generatie al bezig",
   "johannschopplich.copilot.licenseToast": "Bevalt Copilot? Activeer je licentie.",

@@ -39,6 +39,7 @@
   "johannschopplich.copilot.session.revise": "Revise",
   "johannschopplich.copilot.session.followUp": "Ask for a change…",
   "johannschopplich.copilot.notification.success": "Content generated",
+  "johannschopplich.copilot.notification.empty": "The AI model returned no content",
   "johannschopplich.copilot.notification.error": "Could not generate text. Please check console logs.",
   "johannschopplich.copilot.notification.running": "Generation already in progress",
   "johannschopplich.copilot.licenseToast": "Enjoying Copilot? Activate your license.",

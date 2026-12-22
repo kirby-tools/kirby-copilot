@@ -39,6 +39,7 @@
   "johannschopplich.copilot.session.revise": "Überarbeiten",
   "johannschopplich.copilot.session.followUp": "Um eine Änderung bitten…",
   "johannschopplich.copilot.notification.success": "Content generiert",
+  "johannschopplich.copilot.notification.empty": "Das KI-Modell hat keinen Inhalt geliefert",
   "johannschopplich.copilot.notification.error": "Text konnte nicht generiert werden. Bitte Konsolenprotokolle prüfen.",
   "johannschopplich.copilot.notification.running": "Generierung läuft bereits",
   "johannschopplich.copilot.licenseToast": "Gefällt dir Copilot? Aktiviere deine Lizenz.",

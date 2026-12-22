@@ -27,7 +27,7 @@ export type GenerationStreamOptions = Omit<
 export interface GenerationRun {
   /**
    * Promise that settles when the run ends, with nothing for a run that was
-   * aborted, failed, or whose save Kirby refused.
+   * aborted, failed, answered with no content, or whose save Kirby refused.
    */
   done: Promise<ConversationMessage[] | undefined>
   abort: () => void
@@ -90,6 +90,10 @@ export function runTextGeneration({
     }
 
     if (signal.aborted) return
+    if (isEmptyOutput(text)) {
+      notifyEmptyOutput()
+      return
+    }
     if ((await sink.persistFinal?.()) === false) return
 
     return [userMessage, { role: 'assistant', content: text }]
@@ -127,6 +131,10 @@ export function runStructuredGeneration({
 
     // Abort must never reach the persisting write.
     if (signal.aborted) return
+    if (isEmptyOutput(structuredOutput)) {
+      notifyEmptyOutput()
+      return
+    }
 
     // The sink may add fields to this object that the schema refuses, and a
     // follow-up repeats what its history holds.
@@ -137,10 +145,21 @@ export function runStructuredGeneration({
   })
 }
 
+function isEmptyOutput(output: unknown): boolean {
+  if (output == null) return true
+  if (typeof output === 'string') return output.trim() === ''
+  if (Array.isArray(output)) return output.every(isEmptyOutput)
+  if (typeof output === 'object') return Object.values(output).every(isEmptyOutput)
+
+  return false
+}
+
+function notifyEmptyOutput() {
+  const panel = usePanel()
+  panel.notification.info(panel.t('johannschopplich.copilot.notification.empty'))
+}
+
 function startGenerationRun(
-  // Resolves with nothing for a run that was aborted or whose save Kirby
-  // refused: for a lock, which its dialog explains, or for a newer save that
-  // took over.
   execute: (signal: AbortSignal) => Promise<ConversationMessage[] | undefined>,
 ): GenerationRun | undefined {
   if (hasActiveRun) {
@@ -166,6 +185,7 @@ function startGenerationRun(
 
     try {
       const messages = await execute(signal)
+      // Kirby's dialog explains a save refused for a lock.
       if (signal.aborted || !messages) return
 
       panel.notification.success({

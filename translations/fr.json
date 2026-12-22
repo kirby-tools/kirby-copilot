@@ -39,6 +39,7 @@
   "johannschopplich.copilot.session.revise": "Réviser",
   "johannschopplich.copilot.session.followUp": "Demander une modification…",
   "johannschopplich.copilot.notification.success": "Contenu généré",
+  "johannschopplich.copilot.notification.empty": "Le modèle d’IA n’a renvoyé aucun contenu",
   "johannschopplich.copilot.notification.error": "Impossible de générer le texte. Veuillez vérifier les journaux de la console.",
   "johannschopplich.copilot.notification.running": "Génération déjà en cours",
   "johannschopplich.copilot.licenseToast": "Vous aimez Copilot ? Activez votre licence.",

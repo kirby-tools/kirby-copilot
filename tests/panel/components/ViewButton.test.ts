@@ -197,6 +197,27 @@ it('sends the view content with a run, the fields it cannot write included', asy
   )
 })
 
+it('sends the view content as it is when a prompt starts the history over', async () => {
+  const fieldModel = createAnswerModel(
+    JSON.stringify({ text: '' }),
+    JSON.stringify({ text: 'About us' }),
+  )
+  model.current = fieldModel
+  content.value = { title: 'About', text: '', author: 'Ada' }
+  const request = await clickButton()
+  request.fieldSelection!.names.value = ['text']
+  const session = request.onFirstPrompt!({ insertMode: 'replace' })
+
+  // An answer with no content leaves no result for the next prompt to revise.
+  await session.run('Write the text')
+  content.value = { ...content.value, author: 'Grace' }
+  await session.run('Write the text')
+
+  expect(lastUserPrompt(fieldModel, 1)).toBe(
+    'Write the text\n\n<view_content>\n{"title":"About","author":"Grace"}\n</view_content>',
+  )
+})
+
 it.each([
   { button: false, global: true, isSent: false },
   { button: undefined, global: false, isSent: false },

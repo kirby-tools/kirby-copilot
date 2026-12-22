@@ -176,7 +176,7 @@ function createSession({
       if (isEnded) return false
 
       if (!messages) {
-        // Aborted or failed: back to the result that was on screen.
+        // Back to the result that was on screen.
         if (hasShown) await sink.render(revisedResult, { isFinal: true })
         return false
       }
