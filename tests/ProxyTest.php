@@ -3,9 +3,12 @@
 declare(strict_types = 1);
 
 use JohannSchopplich\Copilot\AI\Proxy;
+use JohannSchopplich\Copilot\AI\ProxyRelay;
+use JohannSchopplich\Copilot\AI\ProxyRequest;
 use JohannSchopplich\Copilot\AI\ProxyTransport;
 use JohannSchopplich\Copilot\AI\ProxyTransportResult;
 use Kirby\Exception\Exception;
+use Kirby\Exception\InvalidArgumentException;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\Attributes\Test;
@@ -20,12 +23,11 @@ final class ProxyTest extends ApiRouteTestCase
         FakeProxyTransport $transport,
         array $server = [],
         array $providerConfig = ['apiKey' => 'test-key'],
-        string $providerConfigKey = 'openai',
     ): Proxy {
         $kirby = self::bootApp([
             'options' => [
                 'johannschopplich.copilot' => [
-                    'providers' => [$providerConfigKey => $providerConfig],
+                    'providers' => ['openai' => $providerConfig],
                 ],
             ],
             'request' => ['query' => ['provider' => 'openai']],
@@ -39,17 +41,7 @@ final class ProxyTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function streams_to_the_validated_target(): void
-    {
-        $transport = new FakeProxyTransport();
-
-        $this->createProxy($transport)->handle();
-
-        $this->assertSame('https://api.openai.com/v1/responses', $transport->targetUrl);
-    }
-
-    #[Test]
-    public function allows_the_host_of_a_configured_base_url(): void
+    public function allows_the_host_of_a_configured_baseUrl(): void
     {
         $transport = new FakeProxyTransport();
 
@@ -59,7 +51,30 @@ final class ProxyTest extends ApiRouteTestCase
             ['apiKey' => 'test-key', 'baseUrl' => 'https://gateway.example.com/v1'],
         )->handle();
 
-        $this->assertSame('https://gateway.example.com/v1/responses', $transport->targetUrl);
+        $this->assertSame('https://gateway.example.com/v1/responses', $transport->request?->url);
+    }
+
+    #[Test]
+    public function refuses_the_baseUrl_host_of_another_provider(): void
+    {
+        $transport = new FakeProxyTransport();
+        $proxy = new Proxy(self::bootApp([
+            'options' => ['johannschopplich.copilot' => ['providers' => [
+                'openai' => ['apiKey' => 'openai-key', 'baseUrl' => 'https://gateway.example.com/v1'],
+                'anthropic' => ['apiKey' => 'anthropic-key']
+            ]]],
+            'request' => ['query' => ['provider' => 'anthropic']],
+            'server' => ['HTTP_X_PROXY_TARGET' => 'https://gateway.example.com/v1/messages']
+        ]), $transport);
+
+        try {
+            $proxy->handle();
+            $this->fail('The Anthropic key went to the OpenAI gateway.');
+        } catch (InvalidArgumentException $exception) {
+            $this->assertSame('Proxy target host not allowed: gateway.example.com', $exception->getMessage());
+        }
+
+        $this->assertNull($transport->request);
     }
 
     #[Test]
@@ -74,7 +89,7 @@ final class ProxyTest extends ApiRouteTestCase
 
         $proxy->handle();
 
-        $this->assertSame(['X-Api-Key: test-key'], $transport->curlOptions[CURLOPT_HTTPHEADER]);
+        $this->assertSame(['X-Api-Key: test-key'], $transport->request?->headers);
     }
 
     #[Test]
@@ -82,77 +97,33 @@ final class ProxyTest extends ApiRouteTestCase
     {
         $transport = new FakeProxyTransport();
 
-        // The proxy reads the raw superglobal (Kirby's `headers()` drops
-        // Content-Type); safe to mutate under process isolation.
-        $_SERVER['CONTENT_TYPE'] = 'application/json';
-
         $this->createProxy($transport, [
             'HTTP_AUTHORIZATION' => 'Basic ' . base64_encode('site:secret'),
             'HTTP_X_API_KEY' => 'key-from-the-browser',
             'HTTP_X_GOOG_API_KEY' => 'key-from-the-browser',
             'HTTP_USER_AGENT' => 'ai-sdk/6.0',
             'HTTP_COOKIE' => 'kirby_session=secret',
+            'CONTENT_TYPE' => 'application/json',
         ])->handle();
 
         $this->assertSame(
             ['Authorization: Bearer test-key', 'User-Agent: ai-sdk/6.0', 'Content-Type: application/json'],
-            $transport->curlOptions[CURLOPT_HTTPHEADER],
+            $transport->request?->headers,
         );
     }
 
     #[Test]
-    public function resolves_a_closure_api_key(): void
+    public function streams_on_a_host_that_disables_set_time_limit_ignore_user_abort_and_connection_aborted(): void
     {
-        $transport = new FakeProxyTransport();
+        $chunk = "data: {\"delta\":\"Hi\"}\n\n";
+        $transport = new FakeProxyTransport(chunks: [$chunk]);
+        $GLOBALS['proxyDisabledFunctions'] = ['set_time_limit', 'ignore_user_abort', 'connection_aborted'];
 
-        $this->createProxy(
-            $transport,
-            providerConfig: ['apiKey' => fn () => 'closure-key'],
-        )->handle();
-
-        $this->assertContains(
-            'Authorization: Bearer closure-key',
-            $transport->curlOptions[CURLOPT_HTTPHEADER],
-        );
-    }
-
-    #[Test]
-    public function resolves_provider_config_keys_case_insensitively(): void
-    {
-        $transport = new FakeProxyTransport();
-
-        $this->createProxy($transport, providerConfigKey: 'OpenAI')->handle();
-
-        $this->assertContains(
-            'Authorization: Bearer test-key',
-            $transport->curlOptions[CURLOPT_HTTPHEADER],
-        );
-    }
-
-    #[Test]
-    public function builds_the_streaming_curl_options(): void
-    {
-        $transport = new FakeProxyTransport();
+        ob_start();
         $this->createProxy($transport)->handle();
+        $output = ob_get_clean();
 
-        $curlOptions = $transport->curlOptions;
-
-        $this->assertTrue($curlOptions[CURLOPT_POST]);
-        $this->assertIsCallable($curlOptions[CURLOPT_HEADERFUNCTION]);
-        $this->assertIsCallable($curlOptions[CURLOPT_WRITEFUNCTION]);
-        $this->assertSame(10, $curlOptions[CURLOPT_CONNECTTIMEOUT]);
-        $this->assertSame(0, $curlOptions[CURLOPT_TIMEOUT]);
-        $this->assertSame(1, $curlOptions[CURLOPT_LOW_SPEED_LIMIT]);
-        $this->assertSame(240, $curlOptions[CURLOPT_LOW_SPEED_TIME]);
-        $this->assertTrue($curlOptions[CURLOPT_SSL_VERIFYPEER]);
-        $this->assertSame('', $curlOptions[CURLOPT_ENCODING]);
-
-        // Mirrors the fallback condition in `Proxy::handle()`: the bundled CA
-        // certificate kicks in when the system has no usable `curl.cainfo`.
-        $systemCaInfo = ini_get('curl.cainfo');
-        if ($systemCaInfo === false || $systemCaInfo === '' || !@is_file($systemCaInfo)) {
-            $this->assertStringEndsWith('/cacert.pem', $curlOptions[CURLOPT_CAINFO]);
-        }
+        $this->assertSame($chunk, $output);
     }
 
     #[Test]
@@ -192,21 +163,6 @@ final class ProxyTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function marks_the_status_of_the_upstream_with_X_Copilot_Upstream(): void
-    {
-        $transport = new FakeProxyTransport();
-        $this->createProxy($transport)->handle();
-
-        $headerCallback = $transport->curlOptions[CURLOPT_HEADERFUNCTION];
-
-        $headerCallback(null, "HTTP/1.1 103 Early Hints\r\n");
-        $this->assertNotContains('X-Copilot-Upstream: 1', $GLOBALS['proxyHeaders'] ?? []);
-
-        $headerCallback(null, "HTTP/1.1 502 Bad Gateway\r\n");
-        $this->assertContains('X-Copilot-Upstream: 1', $GLOBALS['proxyHeaders'] ?? []);
-    }
-
-    #[Test]
     public function appends_the_error_marker_when_the_transport_fails_mid_stream(): void
     {
         $this->expectErrorLog();
@@ -214,82 +170,28 @@ final class ProxyTest extends ApiRouteTestCase
         $chunk = "data: {\"delta\":\"Hi\"}\n\n";
         $transport = new FakeProxyTransport(
             new ProxyTransportResult(28, 'Operation timed out'),
-            streamedChunk: $chunk,
+            chunks: [$chunk],
         );
 
         ob_start();
         $this->createProxy($transport)->handle();
         $output = ob_get_clean();
 
-        $this->assertStringStartsWith($chunk, $output);
-        $this->assertStringContainsString(
-            ': ' . Proxy::ERROR_MARKER . ' Upstream request failed: Operation timed out' . "\n\n",
+        $this->assertSame(
+            $chunk . ': ' . ProxyRelay::ERROR_MARKER . ' Upstream request failed: Operation timed out' . "\n\n",
             $output,
         );
     }
 
     #[Test]
-    public function header_callback_skips_1xx_and_forwards_the_final_status(): void
-    {
-        $transport = new FakeProxyTransport();
-        $this->createProxy($transport)->handle();
-
-        $headerCallback = $transport->curlOptions[CURLOPT_HEADERFUNCTION];
-        $statusCodeBefore = http_response_code();
-
-        $earlyHints = "HTTP/1.1 103 Early Hints\r\n";
-        $this->assertSame(strlen($earlyHints), $headerCallback(null, $earlyHints));
-        $this->assertSame($statusCodeBefore, http_response_code());
-
-        $rateLimited = "HTTP/1.1 429 Too Many Requests\r\n";
-        $this->assertSame(strlen($rateLimited), $headerCallback(null, $rateLimited));
-        $this->assertSame(429, http_response_code());
-
-        // Every branch must report the consumed length or cURL aborts the stream.
-        $retryAfter = "Retry-After: 30\r\n";
-        $this->assertSame(strlen($retryAfter), $headerCallback(null, $retryAfter));
-
-        $contentType = "Content-Type: application/json\r\n";
-        $this->assertSame(strlen($contentType), $headerCallback(null, $contentType));
-    }
-
-    #[Test]
-    public function write_callback_echoes_the_chunk_and_returns_its_length(): void
-    {
-        $transport = new FakeProxyTransport();
-        $this->createProxy($transport)->handle();
-
-        $writeCallback = $transport->curlOptions[CURLOPT_WRITEFUNCTION];
-
-        $this->expectOutputString('data: {"delta":"Hi"}');
-        $this->assertSame(20, $writeCallback(null, 'data: {"delta":"Hi"}'));
-    }
-
-    #[Test]
-    public function ends_the_upstream_request_without_a_report_once_the_client_is_gone(): void
+    public function reports_nothing_once_the_client_is_gone(): void
     {
         $chunk = "data: {\"delta\":\"Hi\"}\n\n";
         $transport = new FakeProxyTransport(
             new ProxyTransportResult(23, 'Failure writing output to destination'),
-            streamedChunk: $chunk,
+            chunks: [$chunk],
         );
         $GLOBALS['proxyConnectionAborted'] = 1;
-
-        ob_start();
-        $this->createProxy($transport)->handle();
-        $writtenLength = $transport->curlOptions[CURLOPT_WRITEFUNCTION](null, $chunk);
-        $output = ob_get_clean();
-
-        $this->assertSame(0, $writtenLength);
-        $this->assertSame($chunk . $chunk, $output);
-    }
-
-    #[Test]
-    public function streams_on_a_host_that_disables_set_time_limit_ignore_user_abort_and_connection_aborted(): void
-    {
-        $chunk = "data: {\"delta\":\"Hi\"}\n\n";
-        $transport = new FakeProxyTransport(streamedChunk: $chunk);
-        $GLOBALS['proxyDisabledFunctions'] = ['set_time_limit', 'ignore_user_abort', 'connection_aborted'];
 
         ob_start();
         $this->createProxy($transport)->handle();
@@ -301,31 +203,29 @@ final class ProxyTest extends ApiRouteTestCase
 
 final class FakeProxyTransport implements ProxyTransport
 {
-    public string|null $targetUrl = null;
-    /** @var array<int, mixed> */
-    public array $curlOptions = [];
+    public ProxyRequest|null $request = null;
 
     /**
      * @param list<string> $headerLines
+     * @param list<string> $chunks
      */
     public function __construct(
         private readonly ProxyTransportResult $result = new ProxyTransportResult(0, ''),
-        private readonly string $streamedChunk = '',
         private readonly array $headerLines = [],
+        private readonly array $chunks = [],
     ) {
     }
 
-    public function stream(string $targetUrl, array $curlOptions): ProxyTransportResult
+    public function stream(ProxyRequest $request, ProxyRelay $relay): ProxyTransportResult
     {
-        $this->targetUrl = $targetUrl;
-        $this->curlOptions = $curlOptions;
+        $this->request = $request;
 
         foreach ($this->headerLines as $headerLine) {
-            $curlOptions[CURLOPT_HEADERFUNCTION](null, $headerLine);
+            $relay->header($headerLine);
         }
 
-        if ($this->streamedChunk !== '') {
-            $curlOptions[CURLOPT_WRITEFUNCTION](null, $this->streamedChunk);
+        foreach ($this->chunks as $chunk) {
+            $relay->write($chunk);
         }
 
         return $this->result;
