@@ -259,6 +259,8 @@ final class GetContent
     private static function slimFields(array $fields, array &$hints): array
     {
         return array_map(function (array $field) use (&$hints) {
+            unset($field['hiddenFieldsets']);
+
             foreach (self::DEFAULT_FLAGS as $flag => $default) {
                 if (($field[$flag] ?? null) === $default) {
                     unset($field[$flag]);
@@ -306,9 +308,11 @@ final class GetContent
             $field = &$result['fields'][$index];
 
             if (in_array($field['type'], ['blocks', 'layout'], true) && is_array($field['value'])) {
+                // The result's field has lost its `hiddenFieldsets`, which the outline needs for stored blocks of a hidden type.
+                $digestField = $digest->fields[$field['name']];
                 $field['outline'] = $field['type'] === 'blocks'
-                    ? array_map(fn (array $block) => self::outlineBlock($digest, $field, $block), $field['value'])
-                    : self::outlineLayout($digest, $field, $field['value']);
+                    ? array_map(fn (array $block) => self::outlineBlock($digest, $digestField, $block), $field['value'])
+                    : self::outlineLayout($digest, $digestField, $field['value']);
             }
 
             unset($field['value']);

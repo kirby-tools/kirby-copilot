@@ -44,15 +44,28 @@ final class FieldDigest
     /** @var array<string, array> */
     private array $fieldsets = [];
 
+    /** @var array<string, array> */
+    private array $hiddenFieldsets = [];
+
+    private bool $isInHiddenFieldset = false;
+
+    /** @var list<string> */
+    private readonly array $excludedBlocks;
+
     private function __construct(
         private readonly ModelWithContent $model
     ) {
+        $excludedBlocks = App::instance()->option('johannschopplich.copilot.excludedBlocks');
+        $this->excludedBlocks = is_array($excludedBlocks) ? $excludedBlocks : [];
     }
 
     /**
      * Each blocks and layout field names its fieldsets by key, and
      * `fieldsets` describes each once. A fieldset type that two fields
-     * define differently gets a suffixed key, like `text-2`.
+     * define differently gets a suffixed key, like `text-2`. The types in
+     * the `excludedBlocks` option are hidden, as are the types nested in
+     * them: a field names them in `hiddenFieldsets`, and `hiddenFieldsets`
+     * describes them, for the blocks the content already holds.
      *
      * Nested fields follow Kirby's current language, as in `Fields::for()`,
      * so a caller digesting another language sets it as current first.
@@ -63,7 +76,7 @@ final class FieldDigest
      * `info` holds the texts of the info fields and visible info sections of
      * all tabs; nested info stays with its fieldset or field.
      *
-     * @return array{fields: list<array>, info: list<array{label?: string, text: string, when?: array}>, fieldsets: array<string, array>, unhinted: list<array{name: string, type: string, label: string|null}>}
+     * @return array{fields: list<array>, info: list<array{label?: string, text: string, when?: array}>, fieldsets: array<string, array>, hiddenFieldsets: array<string, array>, unhinted: list<array{name: string, type: string, label: string|null}>}
      */
     public static function for(ModelWithContent $model, Language|string|null $language = null): array
     {
@@ -83,6 +96,7 @@ final class FieldDigest
             'fields' => $fields,
             'info' => [...self::infoOf($props), ...$digest->sectionInfo()],
             'fieldsets' => $digest->fieldsets,
+            'hiddenFieldsets' => $digest->hiddenFieldsets,
             'unhinted' => $unhinted
         ];
     }
@@ -244,7 +258,8 @@ final class FieldDigest
         }
 
         if (in_array($type, ['blocks', 'layout'], true)) {
-            $field['fieldsets'] = $this->digestFieldsets($props['fieldsets'] ?? []);
+            [$field['fieldsets'], $hiddenFieldsets] = $this->digestFieldsets($props['fieldsets'] ?? []);
+            $field['hiddenFieldsets'] = $hiddenFieldsets ?: null;
         }
 
         if ($type === 'layout') {
@@ -271,23 +286,35 @@ final class FieldDigest
     }
 
     /**
-     * @return list<string> The keys of the fieldsets in `$this->fieldsets`
+     * @return array{0: list<string>, 1: list<string>} The keys of the fieldsets in `$this->fieldsets`, then of those in `$this->hiddenFieldsets`
      */
     private function digestFieldsets(array $fieldsets): array
     {
         $keys = [];
+        $hiddenKeys = [];
+        $isParentHidden = $this->isInHiddenFieldset;
 
         foreach ($fieldsets as $type => $fieldset) {
+            $isHidden = $isParentHidden || in_array($type, $this->excludedBlocks, true);
+            $this->isInHiddenFieldset = $isHidden;
             $fields = self::mergeTabFields($fieldset['tabs'] ?? []);
-            $keys[] = $this->addFieldset(array_filter([
+            $digest = array_filter([
                 'type' => $type,
                 'name' => $fieldset['name'],
                 'fields' => $this->digestFields($fields),
                 'info' => self::infoOf($fields) ?: null
-            ], fn (mixed $value) => $value !== null));
+            ], fn (mixed $value) => $value !== null);
+
+            if ($isHidden) {
+                $hiddenKeys[] = self::addFieldset($this->hiddenFieldsets, $digest);
+            } else {
+                $keys[] = self::addFieldset($this->fieldsets, $digest);
+            }
         }
 
-        return $keys;
+        $this->isInHiddenFieldset = $isParentHidden;
+
+        return [$keys, $hiddenKeys];
     }
 
     private function sectionInfo(): array
@@ -308,16 +335,19 @@ final class FieldDigest
         return array_values(array_filter($info));
     }
 
-    private function addFieldset(array $fieldset): string
+    /**
+     * @param array<string, array> $fieldsets
+     */
+    private static function addFieldset(array &$fieldsets, array $fieldset): string
     {
         $key = $fieldset['type'];
         $suffix = 1;
 
-        while (isset($this->fieldsets[$key]) && $this->fieldsets[$key] !== $fieldset) {
+        while (isset($fieldsets[$key]) && $fieldsets[$key] !== $fieldset) {
             $key = $fieldset['type'] . '-' . ++$suffix;
         }
 
-        $this->fieldsets[$key] = $fieldset;
+        $fieldsets[$key] = $fieldset;
 
         return $key;
     }

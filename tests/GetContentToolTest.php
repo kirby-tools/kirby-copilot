@@ -114,6 +114,16 @@ final class GetContentToolTest extends McpToolTestCase
     }
 
     #[Test]
+    public function leaves_the_block_types_in_excludedBlocks_out_of_a_field(): void
+    {
+        $props = array_replace_recursive($this->props(), ['options' => ['johannschopplich.copilot' => ['excludedBlocks' => ['image']]]]);
+        $body = $this->getContent(['model' => 'notes/first'], props: $props)['fields'][3];
+
+        $this->assertSame(['heading'], $body['fieldsets']);
+        $this->assertArrayNotHasKey('hiddenFieldsets', $body);
+    }
+
+    #[Test]
     public function compacts_the_blocks_in_the_columns_of_a_layout(): void
     {
         $sections = $this->getContent(['model' => 'notes/first'])['fields'][5];
@@ -263,6 +273,23 @@ final class GetContentToolTest extends McpToolTestCase
 
         $block = $this->getContent(['model' => 'notes/first', 'id' => 'b1'], $prepare);
         $this->assertSame(['body', str_repeat('a', 90_000), ['heading']], [$block['field'], $block['item']['content']['text'], array_keys($block['fieldsets'])]);
+    }
+
+    #[Test]
+    public function outlines_a_stored_block_of_a_type_in_excludedBlocks_with_its_text(): void
+    {
+        $props = array_replace_recursive($this->props(), ['options' => ['johannschopplich.copilot' => ['excludedBlocks' => ['heading']]]]);
+        $content = $this->getContent(['model' => 'notes/first'], function (App $kirby) {
+            $kirby->page('notes/first')->version('changes')->save([
+                'title' => 'First note',
+                'body' => json_encode([
+                    ['id' => 'b1', 'type' => 'text', 'isHidden' => false, 'content' => ['text' => '<p>' . str_repeat('a', 90_000) . '</p>']],
+                    ['id' => 'b2', 'type' => 'heading', 'isHidden' => false, 'content' => ['level' => 'h2', 'text' => 'Kept heading']]
+                ])
+            ]);
+        }, $props);
+
+        $this->assertSame(['id' => 'b2', 'type' => 'heading', 'level' => 'h2', 'text' => 'Kept heading'], $content['fields'][3]['outline'][1]);
     }
 
     #[Test]

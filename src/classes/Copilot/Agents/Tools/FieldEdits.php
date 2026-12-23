@@ -293,7 +293,7 @@ final class FieldEdits
      */
     private function newBlock(array $field, BlocksField $kirbyField, string $type, array $content): array
     {
-        $fieldset = $this->digest->fieldset($field, $type);
+        $fieldset = $this->digest->listedFieldset($field, $type);
 
         if ($fieldset === null) {
             throw new ToolError(FieldInput::unknownBlockTypeReason($this->digest, $field, $type));
