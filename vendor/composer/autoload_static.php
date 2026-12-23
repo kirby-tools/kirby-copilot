@@ -4,7 +4,7 @@
 
 namespace Composer\Autoload;
 
-class ComposerStaticInit4c36472b2fd94c8be41d6ee960e8f83f
+class ComposerStaticInit72c17f1bd869c3d2df3976301fdb04e6
 {
     public static $files = array (
         '6e3fae29631ef280660b3cdad06f25a8' => __DIR__ . '/..' . '/symfony/deprecation-contracts/function.php',
@@ -1426,6 +1426,8 @@ class ComposerStaticInit4c36472b2fd94c8be41d6ee960e8f83f
         'JohannSchopplich\\Copilot\\AI\\Providers\\Provider' => __DIR__ . '/../..' . '/src/classes/Copilot/AI/Providers/Provider.php',
         'JohannSchopplich\\Copilot\\AI\\Providers\\ResponseBodyNormalizer' => __DIR__ . '/../..' . '/src/classes/Copilot/AI/Providers/ResponseBodyNormalizer.php',
         'JohannSchopplich\\Copilot\\AI\\Proxy' => __DIR__ . '/../..' . '/src/classes/Copilot/AI/Proxy.php',
+        'JohannSchopplich\\Copilot\\AI\\ProxyRelay' => __DIR__ . '/../..' . '/src/classes/Copilot/AI/ProxyRelay.php',
+        'JohannSchopplich\\Copilot\\AI\\ProxyRequest' => __DIR__ . '/../..' . '/src/classes/Copilot/AI/ProxyRequest.php',
         'JohannSchopplich\\Copilot\\AI\\ProxyTransport' => __DIR__ . '/../..' . '/src/classes/Copilot/AI/ProxyTransport.php',
         'JohannSchopplich\\Copilot\\AI\\ProxyTransportResult' => __DIR__ . '/../..' . '/src/classes/Copilot/AI/ProxyTransportResult.php',
         'JohannSchopplich\\Copilot\\AI\\Resolver' => __DIR__ . '/../..' . '/src/classes/Copilot/AI/Resolver.php',
@@ -2197,9 +2199,9 @@ class ComposerStaticInit4c36472b2fd94c8be41d6ee960e8f83f
     public static function getInitializer(ClassLoader $loader)
     {
         return \Closure::bind(function () use ($loader) {
-            $loader->prefixLengthsPsr4 = ComposerStaticInit4c36472b2fd94c8be41d6ee960e8f83f::$prefixLengthsPsr4;
-            $loader->prefixDirsPsr4 = ComposerStaticInit4c36472b2fd94c8be41d6ee960e8f83f::$prefixDirsPsr4;
-            $loader->classMap = ComposerStaticInit4c36472b2fd94c8be41d6ee960e8f83f::$classMap;
+            $loader->prefixLengthsPsr4 = ComposerStaticInit72c17f1bd869c3d2df3976301fdb04e6::$prefixLengthsPsr4;
+            $loader->prefixDirsPsr4 = ComposerStaticInit72c17f1bd869c3d2df3976301fdb04e6::$prefixDirsPsr4;
+            $loader->classMap = ComposerStaticInit72c17f1bd869c3d2df3976301fdb04e6::$classMap;
 
         }, null, ClassLoader::class);
     }

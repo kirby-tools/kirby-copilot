@@ -1315,6 +1315,8 @@ return array(
     'JohannSchopplich\\Copilot\\AI\\Providers\\Provider' => $baseDir . '/src/classes/Copilot/AI/Providers/Provider.php',
     'JohannSchopplich\\Copilot\\AI\\Providers\\ResponseBodyNormalizer' => $baseDir . '/src/classes/Copilot/AI/Providers/ResponseBodyNormalizer.php',
     'JohannSchopplich\\Copilot\\AI\\Proxy' => $baseDir . '/src/classes/Copilot/AI/Proxy.php',
+    'JohannSchopplich\\Copilot\\AI\\ProxyRelay' => $baseDir . '/src/classes/Copilot/AI/ProxyRelay.php',
+    'JohannSchopplich\\Copilot\\AI\\ProxyRequest' => $baseDir . '/src/classes/Copilot/AI/ProxyRequest.php',
     'JohannSchopplich\\Copilot\\AI\\ProxyTransport' => $baseDir . '/src/classes/Copilot/AI/ProxyTransport.php',
     'JohannSchopplich\\Copilot\\AI\\ProxyTransportResult' => $baseDir . '/src/classes/Copilot/AI/ProxyTransportResult.php',
     'JohannSchopplich\\Copilot\\AI\\Resolver' => $baseDir . '/src/classes/Copilot/AI/Resolver.php',
