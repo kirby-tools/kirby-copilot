@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Anthropic\Beta;
+namespace Anthropic\Beta\Organization\ClaudeTag;
 
 use Anthropic\Core\Attributes\Required;
 use Anthropic\Core\Concerns\SdkModel;
@@ -10,20 +10,20 @@ use Anthropic\Core\Contracts\BaseModel;
 use Anthropic\Core\Conversion\ConstantOf;
 
 /**
- * Anthropic has not approved customer-managed encryption keys for the organization, project or user profile this request applies to, or has paused or withdrawn its approval. If you did not expect this, contact Anthropic.
+ * The organization has reached the limit on Bundles.
  *
- * @phpstan-type BetaCMEKNotApprovedErrorDetailsShape = array{
- *   errorCode: 'cmek_not_approved'
+ * @phpstan-type BundleLimitExceededErrorDetailsShape = array{
+ *   errorCode: 'bundle_limit_exceeded'
  * }
  */
-final class BetaCMEKNotApprovedErrorDetails implements BaseModel
+final class BundleLimitExceededErrorDetails implements BaseModel
 {
-    /** @use SdkModel<BetaCMEKNotApprovedErrorDetailsShape> */
+    /** @use SdkModel<BundleLimitExceededErrorDetailsShape> */
     use SdkModel;
 
-    /** @var 'cmek_not_approved' $errorCode */
-    #[Required('error_code', type: new ConstantOf('cmek_not_approved'))]
-    public string $errorCode = 'cmek_not_approved';
+    /** @var 'bundle_limit_exceeded' $errorCode */
+    #[Required('error_code', type: new ConstantOf('bundle_limit_exceeded'))]
+    public string $errorCode = 'bundle_limit_exceeded';
 
     public function __construct()
     {
@@ -41,7 +41,7 @@ final class BetaCMEKNotApprovedErrorDetails implements BaseModel
     }
 
     /**
-     * @param 'cmek_not_approved' $errorCode
+     * @param 'bundle_limit_exceeded' $errorCode
      */
     public function withErrorCode(string $errorCode): self
     {

@@ -14,6 +14,11 @@ use Anthropic\Beta\Messages\BetaRawContentBlockStopEvent;
 use Anthropic\Beta\Messages\BetaRawMessageDeltaEvent;
 use Anthropic\Beta\Messages\BetaRawMessageStartEvent;
 use Anthropic\Beta\Messages\BetaRawMessageStopEvent;
+use Anthropic\Beta\Messages\BetaResumptionRequestChangedException;
+use Anthropic\Beta\Messages\BetaResumptionTokenCheckUnavailableException;
+use Anthropic\Beta\Messages\BetaResumptionTokenInvalidException;
+use Anthropic\Beta\Messages\BetaResumptionTokenRequiredException;
+use Anthropic\Beta\Messages\BetaResumptionTokenUnusableException;
 use Anthropic\Beta\Messages\MessageCountTokensParams;
 use Anthropic\Beta\Messages\MessageCreateParams;
 use Anthropic\ClaudeCodeKeyCreatorNotMemberException;
@@ -21,6 +26,7 @@ use Anthropic\ClaudeCodeVersionTooOldException;
 use Anthropic\CMEKKeyDisabledException;
 use Anthropic\CMEKKeyNetworkBlockedException;
 use Anthropic\CMEKKeyUnreachableException;
+use Anthropic\CMEKNotApprovedException;
 use Anthropic\ContractSpendLimitReachedException;
 use Anthropic\Core\Contracts\BaseResponse;
 use Anthropic\Core\Contracts\BaseStream;
@@ -85,6 +91,7 @@ interface MessagesRawContract
      * @throws ClaudeCodeVersionTooOldException
      * @throws CMEKKeyDisabledException
      * @throws CMEKKeyNetworkBlockedException
+     * @throws CMEKNotApprovedException
      * @throws CompactionBlockAmbiguousException
      * @throws CompactionBlockMisplacedException
      * @throws CompactionContentMismatchException
@@ -103,6 +110,10 @@ interface MessagesRawContract
      * @throws RequestBodyEncodingInvalidException
      * @throws RequestBodyEncodingUnsupportedException
      * @throws RequestJSONValuesLimitExceededException
+     * @throws BetaResumptionRequestChangedException
+     * @throws BetaResumptionTokenInvalidException
+     * @throws BetaResumptionTokenRequiredException
+     * @throws BetaResumptionTokenUnusableException
      * @throws ThreadAlreadyContinuedException
      * @throws ThreadContinueInFlightException
      * @throws ThreadFingerprintMismatchException
@@ -127,6 +138,7 @@ interface MessagesRawContract
      * @throws CMEKKeyUnreachableException
      * @throws StorageNotReadyException
      * @throws CompactionUnavailableException
+     * @throws BetaResumptionTokenCheckUnavailableException
      * @throws APIException
      */
     public function create(
@@ -147,6 +159,7 @@ interface MessagesRawContract
      * @throws ClaudeCodeVersionTooOldException
      * @throws CMEKKeyDisabledException
      * @throws CMEKKeyNetworkBlockedException
+     * @throws CMEKNotApprovedException
      * @throws CompactionBlockAmbiguousException
      * @throws CompactionBlockMisplacedException
      * @throws CompactionContentMismatchException
@@ -165,6 +178,10 @@ interface MessagesRawContract
      * @throws RequestBodyEncodingInvalidException
      * @throws RequestBodyEncodingUnsupportedException
      * @throws RequestJSONValuesLimitExceededException
+     * @throws BetaResumptionRequestChangedException
+     * @throws BetaResumptionTokenInvalidException
+     * @throws BetaResumptionTokenRequiredException
+     * @throws BetaResumptionTokenUnusableException
      * @throws ThreadAlreadyContinuedException
      * @throws ThreadContinueInFlightException
      * @throws ThreadFingerprintMismatchException
@@ -189,6 +206,7 @@ interface MessagesRawContract
      * @throws CMEKKeyUnreachableException
      * @throws StorageNotReadyException
      * @throws CompactionUnavailableException
+     * @throws BetaResumptionTokenCheckUnavailableException
      * @throws APIException
      */
     public function createStream(
@@ -220,6 +238,10 @@ interface MessagesRawContract
      * @throws RequestBodyEncodingInvalidException
      * @throws RequestBodyEncodingUnsupportedException
      * @throws RequestJSONValuesLimitExceededException
+     * @throws BetaResumptionRequestChangedException
+     * @throws BetaResumptionTokenInvalidException
+     * @throws BetaResumptionTokenRequiredException
+     * @throws BetaResumptionTokenUnusableException
      * @throws ToolNameConflictException
      * @throws ToolReferenceUnresolvedException
      * @throws BetaOrganizationMCPServersDisabledException
@@ -227,6 +249,7 @@ interface MessagesRawContract
      * @throws RequestBodyTooLargeAfterDecodingException
      * @throws EnforcedSpendLimitReachedException
      * @throws CompactionUnavailableException
+     * @throws BetaResumptionTokenCheckUnavailableException
      * @throws APIException
      */
     public function countTokens(

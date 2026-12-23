@@ -10,21 +10,21 @@ use Anthropic\Core\Exceptions\BadRequestException;
 use Anthropic\Core\Util;
 
 /**
- * Anthropic has not approved customer-managed encryption keys for the organization, project or user profile this request applies to, or has paused or withdrawn its approval. If you did not expect this, contact Anthropic.
+ * The Bundle holds as many credentials as it can. Only a create returns this.
  */
-final class BetaCMEKNotApprovedException extends BadRequestException
+final class BetaCredentialLimitExceededException extends BadRequestException
 {
     /** @var string */
-    protected const DESC = 'Anthropic Beta CMEK Not Approved Exception';
+    protected const DESC = 'Anthropic Beta Credential Limit Exceeded Exception';
 
     /**
      * `error.details.error_code` from the response body.
      *
-     * @return 'cmek_not_approved'
+     * @return 'credential_limit_exceeded'
      */
     public function getErrorCode(): string
     {
-        return 'cmek_not_approved';
+        return 'credential_limit_exceeded';
     }
 
     /**
@@ -32,14 +32,14 @@ final class BetaCMEKNotApprovedException extends BadRequestException
      *
      * @throws AnthropicException
      */
-    public function getDetails(): BetaCMEKNotApprovedErrorDetails
+    public function getDetails(): BetaCredentialLimitExceededErrorDetails
     {
         $details = Conversion::coerce(
-            BetaCMEKNotApprovedErrorDetails::class,
+            BetaCredentialLimitExceededErrorDetails::class,
             value: Util::dig(Util::dig($this->body, 'error'), 'details'),
         );
 
-        if (!$details instanceof BetaCMEKNotApprovedErrorDetails) {
+        if (!$details instanceof BetaCredentialLimitExceededErrorDetails) {
             throw new AnthropicException(
                 'The response body has no `error.details` object.'
             );

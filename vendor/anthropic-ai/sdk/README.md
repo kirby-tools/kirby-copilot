@@ -13,7 +13,7 @@ Full documentation is available at **[platform.claude.com/docs/en/api/sdks/php](
 <!-- x-release-please-start-version -->
 
 ```sh
-composer require "anthropic-ai/sdk:^1.23.0"
+composer require "anthropic-ai/sdk:^1.25.0"
 ```
 
 <!-- x-release-please-end -->
@@ -39,7 +39,7 @@ $client = new Client(
 $message = $client->messages->create(
   maxTokens: 1024,
   messages: [['role' => 'user', 'content' => 'Hello, Claude']],
-  model: Model::CLAUDE_OPUS_5_5,
+  model: Model::CLAUDE_OPUS_5_6,
 );
 
 var_dump($message->content);

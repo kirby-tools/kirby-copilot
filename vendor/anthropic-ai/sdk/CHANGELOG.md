@@ -1,5 +1,64 @@
 # Changelog
 
+## [1.25.0](https://github.com/anthropics/anthropic-sdk-php/compare/v1.24.0...v1.25.0) (2026-12-22)
+
+### Features
+
+* **api:** add schema_enforcement_failed to the beta stop_details types
+* **api:** add support for Claude Tag Bundle credentials and domains
+* **api:** add support for creating and renaming Claude Tag Bundles
+* **api:** add support for resumption and server timeouts
+
+  Send the `resumption-2026-10-08` beta and enable `resumption` to continue a response that stopped at a limit. `server_timeout_minutes` sets how long the server works on a request. In the beta types, `stop_details` is now a union, so check its type before reading a refusal's fields.
+
+* **middleware:** add BetaAutoResumeMiddleware to resume stopped turns
+* **threads:** resume a turn from its token
+
+
+### Bug Fixes
+
+* **client:** correct recent regressions in local file handling
+* **client:** hide a request's headers in the stack traces of the Bedrock, Foundry and Google Cloud clients
+* **client:** hide the methods that a cloud platform lacks from its client
+* **client:** send every `$client->request()` call from the Bedrock, Vertex and AWS clients
+* **tools:** continue a paused turn before a new tool runner sends tool changes or a compaction
+
+
+### Chores
+
+* **docs:** describe how analytics reports round date ranges
+* **internal:** keep the AWS client's refused requests as they are in released versions
+
+
+### Documentation
+
+* **api:** describe who can set Workspace safeguards_storage to none
+* **api:** say when analytics reports withhold a former member's email address
+* use Claude Opus 5.6 and Sonnet 5.6 in examples
+
+## [1.24.0](https://github.com/anthropics/anthropic-sdk-php/compare/v1.23.0...v1.24.0) (2026-12-21)
+
+### Features
+
+* **api:** add claude-opus-5-6, claude-sonnet-5-6, the schema_enforcement_failed stop reason, and thinking titles (beta)
+* **api:** add resource-named ID fields to more delete responses and deprecate `id`
+* **api:** add support for Academy enrollments
+* **api:** add the cmek_not_approved error code to message creation
+* **api:** remove the endpoint that deletes Admin API keys
+* **client:** add beta to the Foundry and Bedrock Mantle clients
+
+
+### Chores
+
+* **internal:** check every resource that the Bedrock Mantle client lacks
+
+
+### Documentation
+
+* **api:** note that adjacent AI research can trigger frontier_llm refusals
+* **api:** say which credentials can read a compliance review item
+* **api:** update the frontier_llm refusal category description
+
 ## [1.23.0](https://github.com/anthropics/anthropic-sdk-php/compare/v1.22.0...v1.23.0) (2026-12-18)
 
 ### Features
