@@ -1,0 +1,5 @@
+:8401 {
+	root * /var/www/html
+	encode gzip
+	php_fastcgi fpm83:9000
+}

@@ -11,6 +11,7 @@ composer test          # PHPUnit
 composer csfix         # php-cs-fixer, lives in tools/phpcs/vendor/bin/, not vendor/bin/
 pnpm run test --run    # Vitest
 pnpm run test:types    # typecheck
+pnpm run test:proxy-matrix  # after a change to the proxy; needs Docker
 pnpm run lint          # ESLint
 ```
 
