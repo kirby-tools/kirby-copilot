@@ -43,6 +43,23 @@ final class ModelFieldsRouteTest extends ApiRouteTestCase
     }
 
     #[Test]
+    public function returns_the_copilot_options_of_a_field_in_a_block_type_with_a_null_tab(): void
+    {
+        $fields = $this->callModelFieldsRoute(['path' => 'site'], [
+            'blueprints' => ['site' => ['fields' => [
+                'body' => ['type' => 'blocks', 'fieldsets' => [
+                    'note' => ['name' => 'Note', 'tabs' => [
+                        'content' => ['fields' => ['text' => ['type' => 'writer', 'copilot' => ['userPrompt' => 'Write a note']]]],
+                        'settings' => null
+                    ]]
+                ]]
+            ]]]
+        ]);
+
+        $this->assertSame(['userPrompt' => 'Write a note'], $fields['body']['fieldsets']['note']['tabs']['content']['fields']['text']['copilot']);
+    }
+
+    #[Test]
     public function returns_the_copilot_options_of_fields_nested_in_blocks_and_structures(): void
     {
         $fields = $this->callModelFieldsRoute(['path' => 'site'], [

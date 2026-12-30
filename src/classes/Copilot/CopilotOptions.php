@@ -6,6 +6,7 @@ namespace JohannSchopplich\Copilot;
 
 use Kirby\Blueprint\Blueprint;
 use Kirby\Cms\App;
+use Kirby\Cms\Fieldset;
 use Kirby\Cms\Fieldsets;
 use Kirby\Cms\ModelWithContent;
 use Kirby\Toolkit\I18n;
@@ -72,7 +73,7 @@ final class CopilotOptions
             if (is_array($fields[$name]['settings']['tabs'] ?? null) && isset($definition['settings'])) {
                 $fields[$name]['settings']['tabs'] = self::mergeTabs(
                     $fields[$name]['settings']['tabs'],
-                    Blueprint::extend($definition['settings'])
+                    [...Blueprint::extend($definition['settings']), 'type' => 'layout']
                 );
             }
         }
@@ -132,7 +133,7 @@ final class CopilotOptions
             }
 
             if (is_array($fieldsets[$type]['tabs'] ?? null)) {
-                $fieldsets[$type]['tabs'] = self::mergeTabs($fieldsets[$type]['tabs'], $definition);
+                $fieldsets[$type]['tabs'] = self::mergeTabs($fieldsets[$type]['tabs'], [...$definition, 'type' => $type]);
             }
         }
 
@@ -141,16 +142,10 @@ final class CopilotOptions
 
     private static function mergeTabs(array $tabs, array $definition): array
     {
-        // Mirrors `Fieldset::createTabs()`, which builds a single `content` tab from
-        // `fields` when `tabs` is empty.
-        $definitionTabs = empty($definition['tabs']) ? ['content' => ['fields' => $definition['fields'] ?? []]] : $definition['tabs'];
-
-        foreach ($definitionTabs as $tabName => $tab) {
-            if ($tab === false || !is_array($tabs[$tabName]['fields'] ?? null)) {
-                continue;
+        foreach ((new Fieldset($definition))->tabs() as $tabName => $tab) {
+            if (is_array($tabs[$tabName]['fields'] ?? null)) {
+                $tabs[$tabName]['fields'] = self::merge($tabs[$tabName]['fields'], $tab['fields']);
             }
-
-            $tabs[$tabName]['fields'] = self::merge($tabs[$tabName]['fields'], Blueprint::extend($tab)['fields'] ?? []);
         }
 
         return $tabs;
