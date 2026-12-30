@@ -106,6 +106,19 @@ final class ModelFieldsRouteTest extends ApiRouteTestCase
     }
 
     #[Test]
+    public function returns_the_description_of_a_block_type_in_a_blocks_field_without_fieldsets(): void
+    {
+        $fields = $this->callModelFieldsRoute(['path' => 'site'], [
+            'blueprints' => [
+                'blocks/text' => ['name' => 'Text', 'description' => 'A paragraph of running text', 'fields' => ['text' => ['type' => 'writer']]],
+                'site' => ['fields' => ['body' => ['type' => 'blocks']]]
+            ]
+        ]);
+
+        $this->assertSame('A paragraph of running text', $fields['body']['fieldsets']['text']['description']);
+    }
+
+    #[Test]
     public function returns_the_copilot_options_of_a_layout_settings_field(): void
     {
         $fields = $this->callModelFieldsRoute(['path' => 'site'], [

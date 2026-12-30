@@ -5,9 +5,7 @@ declare(strict_types = 1);
 namespace JohannSchopplich\Copilot;
 
 use Kirby\Blueprint\Blueprint;
-use Kirby\Cms\App;
 use Kirby\Cms\Fieldset;
-use Kirby\Cms\Fieldsets;
 use Kirby\Cms\ModelWithContent;
 use Kirby\Toolkit\I18n;
 
@@ -64,16 +62,16 @@ final class CopilotOptions
             }
 
             if (is_array($fields[$name]['fieldsets'] ?? null)) {
-                $fields[$name]['fieldsets'] = self::mergeFieldsets(
+                $fields[$name]['fieldsets'] = self::mergeBlockTypes(
                     $fields[$name]['fieldsets'],
-                    $definition['fieldsets'] ?? App::instance()->option('blocks.fieldsets', Fieldsets::DEFAULT)
+                    BlockTypes::factory($definition['fieldsets'] ?? null)
                 );
             }
 
             if (is_array($fields[$name]['settings']['tabs'] ?? null) && isset($definition['settings'])) {
                 $fields[$name]['settings']['tabs'] = self::mergeTabs(
                     $fields[$name]['settings']['tabs'],
-                    [...Blueprint::extend($definition['settings']), 'type' => 'layout']
+                    new Fieldset([...Blueprint::extend($definition['settings']), 'type' => 'layout'])
                 );
             }
         }
@@ -81,43 +79,17 @@ final class CopilotOptions
         return $fields;
     }
 
-    /**
-     * Resolves the fieldset definitions as `Fieldsets::createFieldsets()`
-     * does, which Kirby keeps protected.
-     */
-    private static function mergeFieldsets(array $fieldsets, mixed $definitions): array
+    private static function mergeBlockTypes(array $fieldsets, BlockTypes $blockTypes): array
     {
-        if (!is_array($definitions)) {
-            return $fieldsets;
-        }
-
-        foreach ($definitions as $type => $definition) {
-            if (is_int($type) && is_string($definition)) {
-                $type = $definition;
-                $definition = 'blocks/' . $type;
-            }
-
-            if ($definition === false) {
-                continue;
-            }
-
-            if ($definition === true || $definition === null) {
-                $definition = 'blocks/' . $type;
-            }
-
-            $definition = Blueprint::extend($definition);
-            $type = $definition['type'] ?? $type;
-
-            if ($type === 'group') {
-                $fieldsets = self::mergeFieldsets($fieldsets, $definition['fieldsets'] ?? []);
-                continue;
-            }
+        foreach ($blockTypes as $blockType) {
+            $type = $blockType->type();
 
             if (!is_array($fieldsets[$type] ?? null)) {
                 continue;
             }
 
-            $description = $definition['description'] ?? null;
+            $params = $blockType->params();
+            $description = $params['description'] ?? null;
 
             // Translated as Kirby translates a label: by key or per language.
             if (is_string($description) || is_array($description)) {
@@ -128,21 +100,21 @@ final class CopilotOptions
                 $fieldsets[$type]['description'] = $description;
             }
 
-            if (isset($definition['copilot'])) {
-                $fieldsets[$type]['copilot'] = $definition['copilot'];
+            if (isset($params['copilot'])) {
+                $fieldsets[$type]['copilot'] = $params['copilot'];
             }
 
             if (is_array($fieldsets[$type]['tabs'] ?? null)) {
-                $fieldsets[$type]['tabs'] = self::mergeTabs($fieldsets[$type]['tabs'], [...$definition, 'type' => $type]);
+                $fieldsets[$type]['tabs'] = self::mergeTabs($fieldsets[$type]['tabs'], $blockType);
             }
         }
 
         return $fieldsets;
     }
 
-    private static function mergeTabs(array $tabs, array $definition): array
+    private static function mergeTabs(array $tabs, Fieldset $fieldset): array
     {
-        foreach ((new Fieldset($definition))->tabs() as $tabName => $tab) {
+        foreach ($fieldset->tabs() as $tabName => $tab) {
             if (is_array($tabs[$tabName]['fields'] ?? null)) {
                 $tabs[$tabName]['fields'] = self::merge($tabs[$tabName]['fields'], $tab['fields']);
             }
