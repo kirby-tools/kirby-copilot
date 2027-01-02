@@ -414,12 +414,14 @@ function resolveProviderSelection(config: PluginConfig, isInlineSuggestion: bool
   const isPlayground = __PLAYGROUND__ && !window.location.hostname.includes('localhost')
   let reasoningEffortOverride: ReasoningEffort | undefined
 
-  if (!isInlineSuggestion && __PLAYGROUND__) {
+  if (__PLAYGROUND__) {
     config = JSON.parse(JSON.stringify(config))
-    const { currentContent } = useContent()
+    config.provider = getPlaygroundProvider()
+  }
 
-    const selectedProvider = getPlaygroundProvider()
-    config.provider = selectedProvider
+  if (!isInlineSuggestion && __PLAYGROUND__) {
+    const { currentContent } = useContent()
+    const selectedProvider = config.provider
 
     // Widened lookup: the content-sourced provider is unvalidated here.
     const providerDefinitions: Record<string, ProviderDefinition | undefined> = PROVIDER_REGISTRY

@@ -382,13 +382,19 @@ describe('resolveLanguageModel', () => {
       vi.unstubAllGlobals()
     })
 
-    it('sends the picked provider its own API key', async () => {
-      await resolveLanguageModel()
+    it.each([
+      { name: 'a generation run', isInlineSuggestion: false },
+      { name: 'an inline suggestion', isInlineSuggestion: true },
+    ])(
+      'sends $name to the picked provider with its own API key',
+      async ({ isInlineSuggestion }) => {
+        await resolveLanguageModel({ isInlineSuggestion })
 
-      expect(mockCreateAnthropic).toHaveBeenCalledWith(
-        expect.objectContaining({ apiKey: 'anthropic-key' }),
-      )
-    })
+        expect(mockCreateAnthropic).toHaveBeenCalledWith(
+          expect.objectContaining({ apiKey: 'anthropic-key' }),
+        )
+      },
+    )
   })
 
   describe('reasoning and provider options', () => {
