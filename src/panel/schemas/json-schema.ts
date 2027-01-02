@@ -10,6 +10,9 @@ import { jsonSchema, zodSchema } from 'ai'
  * The AI SDK inlines a recurring part each time it recurs and asks zod for
  * draft-07, which keeps the referenced parts in `definitions`. Gemini resolves
  * references into `$defs` only and ignores the schema behind any other.
+ *
+ * Gemini expands the references again, so they don't keep a schema under its
+ * "too many states" limit.
  */
 export function toReferencedJsonSchema<T>(schema: z.ZodType<T>) {
   const referencedSchema = zodSchema(schema, { useReferences: true })

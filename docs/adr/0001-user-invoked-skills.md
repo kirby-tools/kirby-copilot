@@ -9,4 +9,5 @@ We chose user-invoked over model-invoked because a Panel generation run is one-s
 - Skills resolve in every editor prompt (`resolveEditorPrompt`), whichever surface sent it; the typeahead and highlighting exist only in the composer.
 - A follow-up or a retry keeps the skills of the prompts it continues: it revises a result those instructions shaped, and each run sends its system prompt anew.
 - The model never sees a skill list or the `@skill://` token – only the injected `<skill>` blocks. There is no metadata tier, so nothing needs progressive disclosure.
+- An agent connected over MCP gets no skills either; a theme's rules reach it as blueprint instructions (ADR `0006-blueprint-instructions.md`).
 - A future model-invoked mode (description field plus on-demand loading) stays possible on top of the same config shape, but is out of scope until users show up with skill libraries large enough to justify the round-trip.
