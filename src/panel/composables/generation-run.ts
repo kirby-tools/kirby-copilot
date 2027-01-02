@@ -7,8 +7,8 @@ import {
   DEFAULT_SYSTEM_PROMPT,
   FOLLOW_UP_SYSTEM_PROMPT,
   LOG_LEVELS,
-  STORAGE_KEY_PREFIX,
 } from '../constants'
+import { getPlaygroundProvider, toApiKeyStorageKey } from '../playground'
 import { handleStreamError } from '../utils/error'
 import { resolveEditorPrompt, useStreamText } from './ai'
 import { usePluginContext } from './plugin'
@@ -58,7 +58,7 @@ export function ensurePlaygroundApiKey(): boolean {
     return true
   }
 
-  if (sessionStorage.getItem(`${STORAGE_KEY_PREFIX}apiKey`)) {
+  if (sessionStorage.getItem(toApiKeyStorageKey(getPlaygroundProvider()))) {
     return true
   }
 

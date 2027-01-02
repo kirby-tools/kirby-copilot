@@ -7,6 +7,7 @@ import {
   resolveLanguageModel,
   useStreamText,
 } from '../../../src/panel/composables/ai'
+import { toApiKeyStorageKey } from '../../../src/panel/playground'
 import { CopilotError } from '../../../src/panel/utils/error'
 
 const mockPagesGet = vi.fn()
@@ -356,6 +357,37 @@ describe('resolveLanguageModel', () => {
 
       expect(error).toBeInstanceOf(CopilotError)
       expect(error.message).toMatch(/completionModel/)
+    })
+  })
+
+  describe('playground', () => {
+    beforeEach(() => {
+      vi.stubGlobal('__PLAYGROUND__', true)
+      vi.stubGlobal('window', { location: { hostname: 'play.example.com' } })
+      const apiKeys = new Map([
+        [toApiKeyStorageKey('google'), 'google-key'],
+        [toApiKeyStorageKey('anthropic'), 'anthropic-key'],
+      ])
+      vi.stubGlobal('sessionStorage', { getItem: (key: string) => apiKeys.get(key) ?? null })
+      mockUsePluginContext.mockReturnValue(
+        createPluginConfig({
+          provider: 'google',
+          providers: { anthropic: { model: 'claude-sonnet-5-6' } },
+        }),
+      )
+      mockCurrentContent = { modelprovider: 'anthropic' }
+    })
+
+    afterEach(() => {
+      vi.unstubAllGlobals()
+    })
+
+    it('sends the picked provider its own API key', async () => {
+      await resolveLanguageModel()
+
+      expect(mockCreateAnthropic).toHaveBeenCalledWith(
+        expect.objectContaining({ apiKey: 'anthropic-key' }),
+      )
     })
   })
 

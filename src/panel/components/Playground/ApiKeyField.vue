@@ -1,7 +1,7 @@
 <script lang="ts">
 import { after as _after, before as _before, help as _help, label as _label } from 'kirbyuse/props'
 import { computed } from 'vue'
-import { STORAGE_KEY_PREFIX } from '../../constants'
+import { getPlaygroundProvider, toApiKeyStorageKey } from '../../playground'
 
 const propsDefinition = {
   ..._label,
@@ -22,17 +22,17 @@ defineProps(propsDefinition)
 // `input` event bubbling up from the field would reach the form as its value.
 defineEmits<{ (event: 'input', value: unknown): void }>()
 
-const STORAGE_KEY = `${STORAGE_KEY_PREFIX}apiKey`
+const storageKey = computed(() => toApiKeyStorageKey(getPlaygroundProvider()))
 
 const apiKey = computed({
   get() {
-    return sessionStorage.getItem(STORAGE_KEY) || ''
+    return sessionStorage.getItem(storageKey.value) || ''
   },
   set(value) {
     if (value) {
-      sessionStorage.setItem(STORAGE_KEY, value)
+      sessionStorage.setItem(storageKey.value, value)
     } else {
-      sessionStorage.removeItem(STORAGE_KEY)
+      sessionStorage.removeItem(storageKey.value)
     }
   },
 })
@@ -42,6 +42,7 @@ const apiKey = computed({
   <k-field input="apiKey" :label="label" :help="help" required>
     <k-input
       id="apiKey"
+      :key="storageKey"
       :value="apiKey"
       type="password"
       icon="lock"

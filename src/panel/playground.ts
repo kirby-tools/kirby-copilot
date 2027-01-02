@@ -1,12 +1,21 @@
 import type { Panel } from 'kirby-types'
 import type { Plugin } from 'vue'
 import type { ProviderDefinition } from './constants'
-import { usePanel } from 'kirbyuse'
+import { useContent, usePanel } from 'kirbyuse'
 import { watch } from 'vue'
 import { PROVIDER_REGISTRY, STORAGE_KEY_PREFIX } from './constants'
 
-const STORAGE_KEY = `${STORAGE_KEY_PREFIX}playgroundSettings`
+const SETTINGS_STORAGE_KEY = `${STORAGE_KEY_PREFIX}playgroundSettings`
 const PROVIDER_FIELD = 'modelprovider'
+const DEFAULT_PROVIDER = 'google'
+
+export function getPlaygroundProvider(): string {
+  return useContent().currentContent.value[PROVIDER_FIELD] || DEFAULT_PROVIDER
+}
+
+export function toApiKeyStorageKey(provider: string) {
+  return `${STORAGE_KEY_PREFIX}apiKey$${provider}`
+}
 
 export const keepPlaygroundSettings: Plugin = () => {
   // Plugins install before `window.panel` is the Panel.
@@ -15,7 +24,7 @@ export const keepPlaygroundSettings: Plugin = () => {
 
 /**
  * The shared demo stores no unsaved change, so every view load would bring the
- * defaults back and send the visitor's API key to the default provider.
+ * defaults back.
  */
 export function persistPlaygroundSettings(panel: Panel) {
   watch(
@@ -26,11 +35,11 @@ export function persistPlaygroundSettings(panel: Panel) {
       // Kirby replaces the versions with a view load and changes them in place
       // with an edit or a discard.
       if (versions === previousSources?.[0]) {
-        sessionStorage.setItem(STORAGE_KEY, settings)
+        sessionStorage.setItem(SETTINGS_STORAGE_KEY, settings)
         return
       }
 
-      const storedSettings = sessionStorage.getItem(STORAGE_KEY)
+      const storedSettings = sessionStorage.getItem(SETTINGS_STORAGE_KEY)
       if (storedSettings && storedSettings !== settings) {
         panel.content.merge(JSON.parse(storedSettings))
       }

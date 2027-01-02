@@ -15,9 +15,9 @@ import {
   PROVIDER_REGISTRY,
   PROXY_STAND_IN_API_KEY,
   REASONING_EFFORTS,
-  STORAGE_KEY_PREFIX,
   SUPPORTED_PROVIDERS,
 } from '../constants'
+import { getPlaygroundProvider, toApiKeyStorageKey } from '../playground'
 import { loadAIModule } from '../utils/ai'
 import { createContentContext, createReferencePageContent } from '../utils/content'
 import { CopilotError } from '../utils/error'
@@ -31,8 +31,6 @@ import { resolvePlaceholders } from '../utils/template'
 import { useLogger } from './logger'
 import { usePluginContext } from './plugin'
 import { resolveSkillRefs } from './skills'
-
-const DEFAULT_PLAYGROUND_MODEL_PROVIDER = 'google'
 
 export type ConversationMessage =
   | {
@@ -420,7 +418,7 @@ function resolveProviderSelection(config: PluginConfig, isInlineSuggestion: bool
     config = JSON.parse(JSON.stringify(config))
     const { currentContent } = useContent()
 
-    const selectedProvider = currentContent.value.modelprovider || DEFAULT_PLAYGROUND_MODEL_PROVIDER
+    const selectedProvider = getPlaygroundProvider()
     config.provider = selectedProvider
 
     // Widened lookup: the content-sourced provider is unvalidated here.
@@ -503,7 +501,7 @@ async function createProviderClient({
     baseURL: providerConfig.baseUrl || undefined,
     apiKey: !isPlayground
       ? PROXY_STAND_IN_API_KEY
-      : (sessionStorage.getItem(`${STORAGE_KEY_PREFIX}apiKey`) ?? undefined),
+      : (sessionStorage.getItem(toApiKeyStorageKey(provider)) ?? undefined),
     fetch: !isPlayground ? proxyFetch : undefined,
     ...(provider === 'anthropic' && isPlayground
       ? { headers: { 'anthropic-dangerous-direct-browser-access': 'true' } }
